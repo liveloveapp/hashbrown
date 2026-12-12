@@ -22,7 +22,7 @@
       },
       "configurations": {
         "production": {
-          "mode": "production"
+          "env": { "NODE_ENV": "production" }
         }
       }
     },
