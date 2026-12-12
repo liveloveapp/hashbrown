@@ -6,10 +6,10 @@
     "test": "node --test *.spec.mjs"
   },
   "devDependencies": {
-    "@ag-ui/client": "1.0.3",
+    "@ag-ui/client": "1.0.5",
     "@ag-ui/core": "1.0.3",
     "@ag-ui/langgraph": "0.0.45",
-    "@ag-ui/mastra": "2.0.1",
+    "@ag-ui/mastra": "2.1.1",
     "@langchain/core": "1.3.2",
     "@langchain/langgraph": "1.5.3",
     "@mastra/client-js": "1.57.0",
