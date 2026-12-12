@@ -43,15 +43,25 @@
       "cache": true
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"]
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/eslint.angular.config.mjs"
+      ],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint --config packages/anthropic/eslint.config.mjs \"packages/anthropic\"",
+        "cwd": "."
+      }
     },
     "test": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "options": {
-        "jestConfig": "packages/anthropic/jest.config.ts",
-        "passWithNoTests": false
+        "command": "jest --config packages/anthropic/jest.config.ts --maxWorkers=2",
+        "cwd": "."
       },
       "cache": true,
       "inputs": [
@@ -65,11 +75,11 @@
       ]
     },
     "e2e": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "options": {
-        "jestConfig": "packages/anthropic/jest.e2e.config.ts",
-        "passWithNoTests": true
+        "command": "jest --config packages/anthropic/jest.e2e.config.ts --passWithNoTests --maxWorkers=2",
+        "cwd": "."
       }
     },
     "record-fixtures": {

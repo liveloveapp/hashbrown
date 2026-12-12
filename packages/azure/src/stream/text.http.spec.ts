@@ -103,8 +103,8 @@ test.each([
       file_id: 'file-http',
       container_id: 'container-http',
       filename: 'answer.csv',
-      start_index: 0,
-      end_index: 4,
+      start_index: 11,
+      end_index: 15,
     };
     const answer = {
       type: 'message',
@@ -112,7 +112,11 @@ test.each([
       role: 'assistant',
       status: 'completed',
       content: [
-        { type: 'output_text', text: 'File ready', annotations: [annotation] },
+        {
+          type: 'output_text',
+          text: '{"answer":"File ready"}',
+          annotations: [annotation],
+        },
       ],
     };
     const app = {
@@ -311,7 +315,12 @@ test.each([
           },
         ],
         citations: [
-          { sourceId: 'run:assistant:cite:0', quote: 'File', start: 0, end: 4 },
+          {
+            sourceId: 'run:assistant:cite:0',
+            quote: 'File',
+            start: 11,
+            end: 15,
+          },
         ],
       });
       expect(bodies[1]).toMatchObject({
@@ -328,7 +337,11 @@ test.each([
             role: 'assistant',
             status: 'completed',
             content: [
-              { type: 'output_text', text: 'File ready', annotations: [] },
+              {
+                type: 'output_text',
+                text: '{"answer":"File ready"}',
+                annotations: [],
+              },
             ],
           },
           {

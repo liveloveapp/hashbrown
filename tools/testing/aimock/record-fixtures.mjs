@@ -166,7 +166,7 @@ const scanArgs = [
   'nx',
   'test',
   'testing',
-  '--testFile=recorded-fixtures',
+  '--testPathPatterns=recorded-fixtures',
   '--skip-nx-cache',
 ];
 

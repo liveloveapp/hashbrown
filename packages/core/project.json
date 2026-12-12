@@ -14,31 +14,13 @@
   "tags": ["shared"],
   "targets": {
     "compile": {
-      "outputs": ["{options.outputPath}"],
-      "executor": "@nx/rollup:rollup",
+      "cache": true,
+      "inputs": ["production", "^production", "libraryTooling"],
+      "outputs": ["{workspaceRoot}/dist/packages/core"],
+      "executor": "nx:run-commands",
       "options": {
-        "main": "packages/core/src/index.ts",
-        "tsConfig": "packages/core/tsconfig.lib.json",
-        "outputPath": "dist/packages/core",
-        "format": ["esm", "cjs"],
-        "outputFileName": "index",
-        "outputFileExtensionForEsm": ".mjs",
-        "outputFileExtensionForCjs": ".cjs",
-        "rollupConfig": "packages/core/package-output.config.cjs",
-        "sourceMap": true,
-        "assets": [
-          {
-            "input": "packages/core",
-            "glob": "LICENSE",
-            "output": "."
-          },
-          {
-            "input": "packages/core",
-            "glob": "README.md",
-            "output": "."
-          }
-        ],
-        "external": ["#development-install"]
+        "command": "rollup --config packages/core/build.config.cjs",
+        "cwd": "."
       }
     },
     "build": {
@@ -52,18 +34,25 @@
       "cache": true
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/eslint.angular.config.mjs"
+      ],
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["packages/core/**/*.ts"]
+        "command": "eslint --config packages/core/eslint.config.mjs \"packages/core/**/*.ts\"",
+        "cwd": "."
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "options": {
-        "jestConfig": "packages/core/jest.config.ts",
-        "passWithNoTests": true
+        "command": "jest --config packages/core/jest.config.ts",
+        "cwd": "."
       },
       "cache": true,
       "inputs": [
@@ -79,7 +68,7 @@
       ]
     },
     "e2e": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/packages/core-e2e"],
       "dependsOn": [
         {
@@ -88,8 +77,8 @@
         }
       ],
       "options": {
-        "jestConfig": "packages/core/jest.e2e.config.ts",
-        "passWithNoTests": false
+        "command": "jest --config packages/core/jest.e2e.config.ts --maxWorkers=2",
+        "cwd": "."
       }
     },
     "nx-release-publish": {

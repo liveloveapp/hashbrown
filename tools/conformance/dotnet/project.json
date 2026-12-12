@@ -422,12 +422,12 @@
       }
     },
     "test-harness": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "cache": true,
       "dependsOn": [],
       "options": {
-        "jestConfig": "tools/conformance/dotnet/jest.harness.config.ts",
-        "runInBand": true
+        "command": "jest --config tools/conformance/dotnet/jest.harness.config.ts --runInBand",
+        "cwd": "."
       },
       "inputs": [
         "harnessTests",
@@ -449,12 +449,12 @@
       ]
     },
     "test-runtime": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "cache": true,
       "dependsOn": ["build"],
       "options": {
-        "jestConfig": "tools/conformance/dotnet/jest.runtime.config.ts",
-        "runInBand": true
+        "command": "jest --config tools/conformance/dotnet/jest.runtime.config.ts --runInBand",
+        "cwd": "."
       },
       "inputs": [
         "runtimeTests",
@@ -476,12 +476,12 @@
       ]
     },
     "test-package": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "cache": true,
       "dependsOn": ["test-runtime"],
       "options": {
-        "jestConfig": "tools/conformance/dotnet/jest.package.config.ts",
-        "runInBand": true
+        "command": "jest --config tools/conformance/dotnet/jest.package.config.ts --runInBand",
+        "cwd": "."
       },
       "inputs": [
         "sourceTests",
@@ -503,12 +503,12 @@
       ]
     },
     "test-recovery-compatibility": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "cache": false,
       "dependsOn": ["build"],
       "options": {
-        "jestConfig": "tools/conformance/dotnet/jest.recovery-compatibility.config.ts",
-        "runInBand": true
+        "command": "jest --config tools/conformance/dotnet/jest.recovery-compatibility.config.ts --runInBand",
+        "cwd": "."
       },
       "inputs": ["recoveryCompatibilityTests"]
     },

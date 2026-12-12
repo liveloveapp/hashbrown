@@ -5,14 +5,14 @@
     "node_modules/@ag-ui/client": {
       "previousSha256": "b4ebfc7c9d6fce4e2ab07610e46e294a4c980d44b889d41a03f1b5045c557f23",
       "record": {
-        "version": "1.0.4",
-        "resolved": "https://registry.npmjs.org/@ag-ui/client/-/client-1.0.4.tgz",
-        "integrity": "sha512-bACZj5CG/B6coQL54/LT0b29RjoyZf7k+XTs1c4+PBpsZbCYCNQ/TVDE5ffvmZvZ4NnH2Zc+JjbIeGdNdYJu8w==",
+        "version": "1.0.5",
+        "resolved": "https://registry.npmjs.org/@ag-ui/client/-/client-1.0.5.tgz",
+        "integrity": "sha512-p+j69TEs9vN8JHlBEQYVNgHuTnWYCWRGWpSxk6cuamQ3POdhp3Nf0pf6cTit1P827rOf22ypdbR+M5pbvqlD9A==",
         "license": "MIT",
         "dependencies": {
-          "@ag-ui/core": "1.0.4",
-          "@ag-ui/encoder": "1.0.4",
-          "@ag-ui/proto": "1.0.4",
+          "@ag-ui/core": "1.0.5",
+          "@ag-ui/encoder": "1.0.5",
+          "@ag-ui/proto": "1.0.5",
           "@types/uuid": "^10.0.0",
           "compare-versions": "^6.1.1",
           "fast-json-patch": "^3.1.1",
@@ -28,9 +28,9 @@
     "node_modules/@ag-ui/core": {
       "previousSha256": "f96259959d51ea359b34e04d48d773ecf48f613db1a4efe5f2d52f5cfe65886c",
       "record": {
-        "version": "1.0.4",
-        "resolved": "https://registry.npmjs.org/@ag-ui/core/-/core-1.0.4.tgz",
-        "integrity": "sha512-Z/G3UXYRyZ/1LcOtCCf6RJiFPTjRqaNublW/kQ7wsfiP4Qw5oIVmvO6NkUQYoqCoMXuXggyD3MMH2Td5OVKECQ==",
+        "version": "1.0.5",
+        "resolved": "https://registry.npmjs.org/@ag-ui/core/-/core-1.0.5.tgz",
+        "integrity": "sha512-W7xg7E/bVco3svYxZCp3CMqJ6/fB15U7yAaMS3mhLCwwlJXFzZJ/bGwMqnNrx6Afmj1WmnjFKzliYds+KFXMMQ==",
         "license": "MIT",
         "peerDependencies": {
           "zod": "^3.25.18 || ^4.0.0"
@@ -45,13 +45,13 @@
     "node_modules/@ag-ui/encoder": {
       "previousSha256": "caeb7fa34869ce0b6f6c92078d23b86c9981a41fd7c9af30dcec3e7004356277",
       "record": {
-        "version": "1.0.4",
-        "resolved": "https://registry.npmjs.org/@ag-ui/encoder/-/encoder-1.0.4.tgz",
-        "integrity": "sha512-fq5kqj+kCFtpLhBhfLjv55DRTKdbduFg6Wcsw4VL3uCABSQhH+PLC36vMjbjZdDp9q+mgVrGhRvaW+JdkdfVog==",
+        "version": "1.0.5",
+        "resolved": "https://registry.npmjs.org/@ag-ui/encoder/-/encoder-1.0.5.tgz",
+        "integrity": "sha512-SKg5jOF2FCVMcl1nSNlk4hZdX9jV5Jg2nce5+jxY7lLSsMkBNMXvEpxZdQ1oWef3YI8OJCyB3cADUI3eyzplhA==",
         "license": "MIT",
         "dependencies": {
-          "@ag-ui/core": "1.0.4",
-          "@ag-ui/proto": "1.0.4"
+          "@ag-ui/core": "1.0.5",
+          "@ag-ui/proto": "1.0.5"
         },
         "peerDependencies": {
           "zod": "^3.25.18 || ^4.0.0"
@@ -61,17 +61,29 @@
     "node_modules/@ag-ui/proto": {
       "previousSha256": "5f9c05071ac18179399d9e34e8a3182ac6b98597b5313f16e22b462ce27173cc",
       "record": {
-        "version": "1.0.4",
-        "resolved": "https://registry.npmjs.org/@ag-ui/proto/-/proto-1.0.4.tgz",
-        "integrity": "sha512-+OAa2w1ELijSwNgNGvMDCIx5rFO+1NQDpwzoq1oXwE4L0qWciZnhIisocVzAKjtH7Ac/ONSyYR1t4qG3kMzRkw==",
+        "version": "1.0.5",
+        "resolved": "https://registry.npmjs.org/@ag-ui/proto/-/proto-1.0.5.tgz",
+        "integrity": "sha512-HFtYEapXepL3VtCkN2YS1KO5wndjJ8+86d3Qag3EeGp1EKxljZW/hRWN3HiILUTVI5cJ3CqGXBycE1/IAKQsGA==",
         "license": "MIT",
         "dependencies": {
-          "@ag-ui/core": "1.0.4",
+          "@ag-ui/core": "1.0.5",
           "@bufbuild/protobuf": "^2.2.5",
           "@protobuf-ts/protoc": "^2.11.1"
         },
         "peerDependencies": {
           "zod": "^3.25.18 || ^4.0.0"
+        }
+      }
+    },
+    "node_modules/@cacheplane/partial-markdown": {
+      "previousSha256": "29fe0b9c29dc9b56afc576bf430b74e5b2aecfd97f85f35c8b5c6a6ea583451d",
+      "record": {
+        "version": "0.6.1",
+        "resolved": "https://registry.npmjs.org/@cacheplane/partial-markdown/-/partial-markdown-0.6.1.tgz",
+        "integrity": "sha512-U5EIo1ywA8BSgXkTSSW6KedZIPMLY3pILrMBzUlR3pm6xcLpl7zJdktNNO8gKJJRfLH6GN6sFoWhWWgAqNZ2Rw==",
+        "license": "MIT",
+        "engines": {
+          "node": ">=20"
         }
       }
     }

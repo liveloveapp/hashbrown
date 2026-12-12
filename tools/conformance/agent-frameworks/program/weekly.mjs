@@ -20,7 +20,7 @@ const commands = [
       'nx',
       'test',
       'core',
-      '--testFile=agent-framework-display.conformance.spec.ts',
+      '--testPathPatterns=agent-framework-display.conformance.spec.ts',
       '--runInBand',
       '--passWithNoTests=false',
       '--skip-nx-cache',

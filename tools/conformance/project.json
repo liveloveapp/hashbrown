@@ -37,11 +37,11 @@
       ]
     },
     "test": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/tools/conformance"],
       "options": {
-        "jestConfig": "tools/conformance/jest.config.ts",
-        "passWithNoTests": false
+        "command": "jest --config tools/conformance/jest.config.ts --maxWorkers=2",
+        "cwd": "."
       },
       "cache": true,
       "inputs": [

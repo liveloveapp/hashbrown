@@ -13,16 +13,16 @@
       }
     },
     "build": {
-      "executor": "@nx/vite:build",
-      "outputs": ["{options.outputPath}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/tools/conformance/hosts/react"],
       "defaultConfiguration": "production",
       "options": {
-        "configFile": "tools/conformance/hosts/react/vite.config.ts",
-        "outputPath": "dist/tools/conformance/hosts/react"
+        "command": "vite build --config tools/conformance/hosts/react/vite.config.ts",
+        "cwd": "."
       },
       "configurations": {
         "production": {
-          "mode": "production"
+          "env": { "NODE_ENV": "production" }
         }
       }
     },

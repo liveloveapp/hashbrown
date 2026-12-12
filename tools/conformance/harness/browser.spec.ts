@@ -256,3 +256,49 @@ test('a later scenario monitor sees a one-shot ignore record once the earlier on
 
   await expect(later.assertClean()).resolves.toBeUndefined();
 });
+
+for (const count of [0, 1, 2]) {
+  test(`an optional request failure allowance accepts at most one event (${count})`, async () => {
+    const fakePage = createFakePage();
+    const request = createRequest();
+    const hygiene = installBrowserHygiene(fakePage.page, {
+      requestFailureAllowances: [
+        {
+          reason: 'browser-dependent body cancellation',
+          optional: true,
+          matches: (candidate) => candidate === request,
+        },
+      ],
+    });
+
+    for (let index = 0; index < count; index++) {
+      fakePage.emit('requestfailed', request);
+    }
+
+    if (count <= 1) {
+      await expect(hygiene.assertClean()).resolves.toBeUndefined();
+    } else {
+      await expect(hygiene.assertClean()).rejects.toThrow(
+        'Expected request failure allowance "browser-dependent body cancellation" at most once, observed 2',
+      );
+    }
+  });
+}
+
+test('an optional allowance still rejects unrelated failures', async () => {
+  const fakePage = createFakePage();
+  const expected = createRequest();
+  const hygiene = installBrowserHygiene(fakePage.page, {
+    requestFailureAllowances: [
+      {
+        reason: 'browser-dependent body cancellation',
+        optional: true,
+        matches: (candidate) => candidate === expected,
+      },
+    ],
+  });
+
+  fakePage.emit('requestfailed', createRequest('net::ERR_FAILED'));
+
+  await expect(hygiene.assertClean()).rejects.toThrow('net::ERR_FAILED');
+});

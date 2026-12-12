@@ -300,6 +300,21 @@ for (const provider of providers) {
       terminal?.type,
     );
     if (terminal?.type === EventType.RUN_FINISHED) {
+      // Ollama 0.40.13 can report response.completed with output: [] at the
+      // cap. Preserve that provider status only for an entirely empty run.
+      if (
+        provider === 'responses' &&
+        events.length === 2 &&
+        (terminal.metadata as { openai?: { status?: string } } | undefined)
+          ?.openai?.status === 'completed'
+      ) {
+        expect(events[0]?.type).toBe(EventType.RUN_STARTED);
+        expect(terminal).toMatchObject({
+          usage: [{ outputTokens: 5 }],
+          metadata: { hashbrown: { finishReason: 'stop' } },
+        });
+        return;
+      }
       expect(terminal).toMatchObject({
         metadata: { hashbrown: { finishReason: 'length' } },
       });

@@ -117,6 +117,8 @@ test('shows the error when the endpoint responds 500', async ({ page }) => {
       requestFailureAllowances: [
         {
           reason: 'the client abandons the intentional 500 response body',
+          // An empty error body may finish before the client cancels it.
+          optional: true,
           matches: (request) =>
             request.method() === 'POST' &&
             isDecide(request.url()) &&
@@ -150,7 +152,9 @@ test('shows the error when the endpoint responds 500', async ({ page }) => {
 
   await page.getByTestId('decision-input').fill('anything');
 
-  await expect(page.getByTestId('decision-error')).not.toHaveText('');
+  await expect(page.getByTestId('decision-error')).toHaveText(
+    'Decision request failed with status 500',
+  );
   await expect(page.getByTestId('decision-intent')).toHaveText('');
   await hygiene.assertClean();
 });

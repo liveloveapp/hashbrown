@@ -62,7 +62,18 @@
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint"
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/eslint.angular.config.mjs"
+      ],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint --config packages/angular/eslint.config.mjs \"packages/angular\"",
+        "cwd": "."
+      }
     },
     "test": {
       "executor": "@analogjs/vitest-angular:test",
@@ -81,12 +92,12 @@
       "executor": "nx:run-commands",
       "dependsOn": [
         {
-          "projects": ["angular"],
+          "projects": ["angular", "react"],
           "target": "build"
         }
       ],
       "options": {
-        "command": "node --test packages/angular/e2e/package-compatibility.e2e.test.mjs"
+        "command": "node --test packages/angular/e2e/package-compatibility.e2e.test.mjs scripts/browser-budgets.spec.mjs"
       }
     },
     "build-api-report": {

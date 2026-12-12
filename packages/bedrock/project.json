@@ -43,17 +43,25 @@
       "cache": true
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/eslint.angular.config.mjs"
+      ],
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["packages/bedrock/**/*.ts"]
+        "command": "eslint --config packages/bedrock/eslint.config.mjs \"packages/bedrock/**/*.ts\"",
+        "cwd": "."
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/packages/bedrock"],
       "options": {
-        "jestConfig": "packages/bedrock/jest.config.ts",
-        "passWithNoTests": true
+        "command": "jest --config packages/bedrock/jest.config.ts --passWithNoTests --maxWorkers=2",
+        "cwd": "."
       },
       "cache": true,
       "inputs": [
@@ -67,11 +75,11 @@
       ]
     },
     "e2e": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/packages/bedrock"],
       "options": {
-        "jestConfig": "packages/bedrock/jest.e2e.config.ts",
-        "passWithNoTests": true
+        "command": "jest --config packages/bedrock/jest.e2e.config.ts --passWithNoTests --maxWorkers=2",
+        "cwd": "."
       }
     },
     "record-fixtures": {
@@ -82,10 +90,10 @@
       }
     },
     "runtime-verification": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "options": {
-        "jestConfig": "packages/bedrock/jest.runtime.config.ts",
-        "runInBand": true
+        "command": "jest --config packages/bedrock/jest.runtime.config.ts --runInBand",
+        "cwd": "."
       }
     },
     "nx-release-publish": {

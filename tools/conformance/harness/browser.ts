@@ -12,7 +12,7 @@ export type RuntimeSmokeScenario =
   'plain' | 'tool' | 'structured' | 'ui' | 'decision';
 
 /**
- * One narrowly matched browser hygiene exception expected exactly once.
+ * One narrowly matched browser hygiene exception expected exactly once by default.
  * An event matching multiple allowances is reported as ambiguous.
  */
 export interface BrowserHygieneAllowance<T> {
@@ -20,15 +20,17 @@ export interface BrowserHygieneAllowance<T> {
   readonly reason: string;
   /** Returns true only for the exact intentional browser event. */
   readonly matches: (event: T) => boolean;
+  /** Allows zero or one occurrence for a browser-dependent event; duplicates still fail. */
+  readonly optional?: boolean;
 }
 
 /** Narrow exceptions accepted by the browser hygiene monitor. */
 export interface BrowserHygieneOptions {
-  /** Request failures that must each occur exactly once. */
+  /** Narrow request failure allowances; exactly once unless explicitly optional. */
   readonly requestFailureAllowances?: readonly BrowserHygieneAllowance<Request>[];
-  /** HTTP error responses that must each occur exactly once. */
+  /** Narrow HTTP error allowances; exactly once unless explicitly optional. */
   readonly httpErrorAllowances?: readonly BrowserHygieneAllowance<Response>[];
-  /** Console errors that must each occur exactly once. */
+  /** Narrow console error allowances; exactly once unless explicitly optional. */
   readonly consoleErrorAllowances?: readonly BrowserHygieneAllowance<ConsoleMessage>[];
 }
 
@@ -112,11 +114,14 @@ function createAllowanceTracker<T>(
         ...ambiguityViolations,
         ...allowances.flatMap((allowance, index) => {
           const observed = observations[index] ?? 0;
+          const expected = allowance.optional ? 'at most once' : 'exactly once';
+          const accepted =
+            observed === 1 || (allowance.optional && observed === 0);
 
-          return observed === 1
+          return accepted
             ? []
             : [
-                `Expected ${label} allowance "${allowance.reason}" exactly once, observed ${observed}`,
+                `Expected ${label} allowance "${allowance.reason}" ${expected}, observed ${observed}`,
               ];
         }),
       ];

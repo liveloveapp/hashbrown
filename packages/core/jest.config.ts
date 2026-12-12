@@ -1,5 +1,6 @@
 module.exports = {
   displayName: 'core',
+  maxWorkers: 2,
   preset: '../../jest.preset.js',
   testEnvironment: 'node',
   transform: {

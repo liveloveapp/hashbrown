@@ -58,7 +58,10 @@ async function* textEvents(
         })
       : new GoogleGenAI({
           apiKey: options.apiKey,
-          ...(baseUrl ? { httpOptions: { baseUrl } } : {}),
+          // Keep custom Gemini endpoints on the original replay-compatible route across SDK majors.
+          ...(baseUrl
+            ? { httpOptions: { baseUrl, apiVersion: 'v1beta' } }
+            : {}),
         });
     providerStream = await ai.models.generateContentStream(request);
     mappingStarted = true;

@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@cacheplane/partial-json": "0.3.1",
-    "@cacheplane/partial-markdown": "0.5.12"
+    "@cacheplane/partial-markdown": "0.6.1"
   },
   "sideEffects": false,
   "publishConfig": {

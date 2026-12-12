@@ -90,9 +90,21 @@ export function createNegativeSelection(
   const policy = negativeInstallPolicy(candidate, selections, mode);
   const historicalCore =
     mode === 'old-public-missing-api' && policy.sdk === '@hashbrownai/core';
-  const baseline = historicalCore
-    ? candidate.baselineLock
-    : candidate.dependencyBaselineLock;
+  const baseline = structuredClone(
+    historicalCore ? candidate.baselineLock : candidate.dependencyBaselineLock,
+  );
+  // Current frameworks always require the reviewed parser. A historical
+  // framework additionally needs its original exact parser under its own path.
+  if (mode === 'old-public-missing-api') {
+    const markdown = 'node_modules/@cacheplane/partial-markdown';
+    baseline.packages[markdown] = structuredClone(
+      candidate.dependencyBaselineLock.packages[markdown],
+    );
+    if (!historicalCore) {
+      baseline.packages['node_modules/' + policy.sdk + '/' + markdown] =
+        structuredClone(candidate.baselineLock.packages[markdown]);
+    }
+  }
   assert.ok(baseline?.packages, 'Selected candidate external graph required');
   const manifest = structuredClone(positiveManifest);
   const lock = structuredClone(positiveLock);
@@ -177,6 +189,67 @@ async function negativeRoot(parent, name, candidate) {
   return { root, environment: candidateEnvironment(root) };
 }
 
+/** Hashes all the regular files in one exact npm archive. */
+function archiveHashes(bytes) {
+  return Object.fromEntries(
+    Object.entries(archiveFiles(bytes)).map(([file, contents]) => [
+      file,
+      digest(contents),
+    ]),
+  );
+}
+
+/** Compares the full installation against the SDK and any separately pinned nested parser. */
+export function verifyNegativeFiles(actual, sdk, parser = {}) {
+  const expected = { ...sdk };
+  for (const [file, hash] of Object.entries(parser)) {
+    const location = path.join(
+      'node_modules/@cacheplane/partial-markdown',
+      file,
+    );
+    assert.ok(
+      !Object.hasOwn(sdk, location),
+      'SDK unexpectedly bundles the historical parser',
+    );
+    expected[location] = hash;
+  }
+  assert.deepEqual(
+    actual,
+    expected,
+    'Negative control did not install the selected actual package bytes',
+  );
+}
+
+/** Reads the parser tarball cached by npm ci and verifies it against the historical lock. */
+async function nestedParserHashes(subject, record) {
+  const [packed] = JSON.parse(
+    await run(
+      'npm',
+      [
+        'pack',
+        record.resolved,
+        '--offline',
+        '--ignore-scripts',
+        '--json',
+        '--pack-destination',
+        subject.root,
+      ],
+      subject.root,
+      subject.environment,
+      path.join(subject.root, 'logs/parser-pack.log'),
+    ),
+  );
+  const bytes = await readPhysical(
+    path.join(subject.root, path.basename(packed.filename)),
+  );
+  assert.equal(
+    'sha512-' + digest(bytes, 'sha512', 'base64'),
+    record.integrity,
+    'Nested parser differs from frozen integrity',
+  );
+  return archiveHashes(bytes);
+}
+
 /** Writes a controlled alternate archive selection without resolving any third-party versions. */
 async function installSelection(
   subject,
@@ -219,16 +292,15 @@ async function installSelection(
   );
   for (const [name, record] of Object.entries(selections)) {
     const expected =
-      record.expectedFiles ??
-      Object.fromEntries(
-        Object.entries(archiveFiles(await readPhysical(record.archive))).map(
-          ([file, bytes]) => [file, digest(bytes)],
-        ),
-      );
-    assert.deepEqual(
+      record.expectedFiles ?? archiveHashes(await readPhysical(record.archive));
+    const parser =
+      baseline.packages[
+        `node_modules/${name}/node_modules/@cacheplane/partial-markdown`
+      ];
+    verifyNegativeFiles(
       await tree(path.join(subject.root, 'node_modules', name)),
       expected,
-      'Negative control did not install the selected actual package bytes',
+      parser ? await nestedParserHashes(subject, parser) : undefined,
     );
   }
   return { ...policy, externalGraphSha256: digest(JSON.stringify(baseline)) };

@@ -101,7 +101,7 @@ export function createRuntimeImpl(options: {
       const [{ newQuickJSAsyncWASMModuleFromVariant }, variant] =
         await Promise.all([
           import('quickjs-emscripten-core'),
-          import('@jitl/quickjs-singlefile-browser-debug-asyncify').then(
+          import('@jitl/quickjs-singlefile-browser-release-asyncify').then(
             (m) => m.default,
           ),
         ]);
