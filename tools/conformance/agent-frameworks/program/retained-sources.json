@@ -28,6 +28,20 @@
       "path": "packages/core/project.json",
       "sha256": "fdd517e1986f36aa85cc0d6a9f34ed612ce6721e88d732e624f9a1e1bd620a7b",
       "snapshot": "retained-sources/fdd517e1986f36aa85cc0d6a9f34ed612ce6721e88d732e624f9a1e1bd620a7b.txt"
+    },
+    {
+      "profileId": "pydantic-ai/asgi-baseline",
+      "sourceCommit": "251b01b122846a86789c52cfd46b37c6d4f6b8a2",
+      "path": "tools/conformance/agent-frameworks/python/project.json",
+      "sha256": "4c5b67c7e1129ef4cca78ff2087332e1541ffcb033c12aa3726521d9f701ba69",
+      "snapshot": "retained-sources/4c5b67c7e1129ef4cca78ff2087332e1541ffcb033c12aa3726521d9f701ba69.txt"
+    },
+    {
+      "profileId": "pydantic-ai/asgi-compatibility",
+      "sourceCommit": "321ed09862352de985091d401efc11c000d4d4e1",
+      "path": "tools/conformance/agent-frameworks/python-recipe/project.json",
+      "sha256": "3078a99838a76870ddf108d8b334cb7a6707fe61908ffa0e013d254b23bb1e34",
+      "snapshot": "retained-sources/3078a99838a76870ddf108d8b334cb7a6707fe61908ffa0e013d254b23bb1e34.txt"
     }
   ]
 }

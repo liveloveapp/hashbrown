@@ -75,7 +75,7 @@
       "inputs": ["pythonFixture", "^production"],
       "cache": true,
       "options": {
-        "command": "npx nx test core --testFile=pydantic-recipe.conformance.spec.ts --runInBand --passWithNoTests=false --skip-nx-cache"
+        "command": "npx nx test core --testPathPatterns=pydantic-recipe.conformance.spec.ts --runInBand --passWithNoTests=false --skip-nx-cache"
       }
     },
     "example-e2e": {

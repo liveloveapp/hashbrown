@@ -51,7 +51,7 @@
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "options": {
-        "command": "jest --config packages/core/jest.config.ts --passWithNoTests --maxWorkers=2",
+        "command": "jest --config packages/core/jest.config.ts",
         "cwd": "."
       },
       "cache": true,

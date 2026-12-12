@@ -758,8 +758,8 @@ test('actual Nx graph serializes starter test after build and forwards the expli
     const graph = JSON.parse(await fs.readFile(graphPath, 'utf8'));
 
     assert.ok(
-      graph.tasks.dependencies['dotnet-starter:test'].includes(
-        'dotnet-starter:build',
+      graph.tasks.dependencies['dotnet-starter:test'].some(
+        (dependency) => dependency.id === 'dotnet-starter:build',
       ),
       'Starter tests must wait for actual builds in the Nx scheduler.',
     );
