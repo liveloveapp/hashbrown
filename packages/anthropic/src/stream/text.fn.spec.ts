@@ -235,7 +235,7 @@ test('awaits a transform of the final mapped request before provider creation', 
       receivedOptions = options;
       await Promise.resolve();
 
-      return { ...options, max_tokens: 123, temperature: 0 };
+      return { ...options, max_tokens: 123, stop_sequences: ['END'] };
     },
   );
 
@@ -255,7 +255,7 @@ test('awaits a transform of the final mapped request before provider creation', 
     {
       ...receivedOptions,
       max_tokens: 123,
-      temperature: 0,
+      stop_sequences: ['END'],
     },
     { signal: undefined },
   );

@@ -5,11 +5,11 @@
   "projectType": "library",
   "targets": {
     "test": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/tools/testing"],
       "options": {
-        "jestConfig": "tools/testing/jest.config.ts",
-        "passWithNoTests": false
+        "command": "jest --config tools/testing/jest.config.ts --maxWorkers=2",
+        "cwd": "."
       }
     }
   }

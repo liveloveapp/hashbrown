@@ -56,8 +56,8 @@ test('core reads the installation token through the imports map', () => {
     expect.arrayContaining(['install/*.cjs', 'development-install.*']),
   );
   expect(
-    json('packages/core/project.json').targets.compile.options.external,
-  ).toEqual(['#development-install']);
+    readFileSync(resolve(root, 'packages/core/build.config.cjs'), 'utf8'),
+  ).toMatch(/external['"]?\s*:\s*\[\s*['"]#development-install['"]/);
   expect(
     json('tsconfig.base.json').compilerOptions.paths['#development-install'],
   ).toEqual(['packages/core/src/growth/development-install.default.ts']);

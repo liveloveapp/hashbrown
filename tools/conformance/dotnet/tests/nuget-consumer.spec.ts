@@ -328,6 +328,7 @@ test('strips source fallback credential and MSBuild environment injection', () =
   const body = `
 const good = { PATH:'/bin', HOME:'/tmp', DOTNET_ROOT:'/sdk', OPENAI_API_KEY:'secret', RestoreSources:'/evil', MSBuildExtensionsPath:'/evil', NUGET_PACKAGES:'/forbidden', NODE_OPTIONS:'injected' };
 const env = v.buildEnvironment(good, '/private/tmp/owned');
+assert.equal(env.DisableImplicitLibraryPacksFolder,'true');
 assert.equal(env.RestoreSources, undefined);
 assert.equal(env.OPENAI_API_KEY, undefined);
 assert.equal(env.MSBuildExtensionsPath, undefined);

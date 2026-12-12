@@ -53,7 +53,9 @@ export type ɵExposeMarkdownRuntimeConfig =
   ɵExposeMarkdownBuiltInRuntimeConfig | ɵExposeMarkdownCustomRuntimeConfig;
 
 export const ɵHB_EXPOSE_MARKDOWN_CONFIG =
-  new InjectionToken<ɵExposeMarkdownRuntimeConfig>('HB_EXPOSE_MARKDOWN_CONFIG');
+  /* @__PURE__ */ new InjectionToken<ɵExposeMarkdownRuntimeConfig>(
+    'HB_EXPOSE_MARKDOWN_CONFIG',
+  );
 
 @Component({
   selector: 'hb-exposed-markdown',

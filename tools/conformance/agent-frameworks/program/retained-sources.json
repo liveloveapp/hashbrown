@@ -21,6 +21,13 @@
       "path": "tools/conformance/harness/select-ci-setup.ts",
       "sha256": "ca4017d699f5be846e88992605d263cd0b59a3cf6948fbd6ed3ff18253baa682",
       "snapshot": "retained-sources/ca4017d699f5be846e88992605d263cd0b59a3cf6948fbd6ed3ff18253baa682.txt"
+    },
+    {
+      "profileId": "pydantic-ai/asgi-baseline",
+      "sourceCommit": "251b01b122846a86789c52cfd46b37c6d4f6b8a2",
+      "path": "packages/core/project.json",
+      "sha256": "fdd517e1986f36aa85cc0d6a9f34ed612ce6721e88d732e624f9a1e1bd620a7b",
+      "snapshot": "retained-sources/fdd517e1986f36aa85cc0d6a9f34ed612ce6721e88d732e624f9a1e1bd620a7b.txt"
     }
   ]
 }

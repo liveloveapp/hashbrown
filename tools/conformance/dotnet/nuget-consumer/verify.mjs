@@ -136,6 +136,8 @@ export function buildEnvironment(environment, root) {
     DOTNET_MULTILEVEL_LOOKUP: '0',
     MSBUILDDISABLENODEREUSE: '1',
     UseSharedCompilation: 'false',
+    // Some SDK distributions register library-packs as an implicit third feed.
+    DisableImplicitLibraryPacksFolder: 'true',
     DOTNET_PROCESSOR_COUNT: '2',
   };
 }

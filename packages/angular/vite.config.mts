@@ -2,14 +2,15 @@
 
 import angular from '@analogjs/vite-plugin-angular';
 
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
-
 import { defineConfig } from 'vite';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   return {
-    plugins: [angular({ tsconfig: './tsconfig.spec.json' }), nxViteTsPaths()],
+    resolve: { tsconfigPaths: true },
+    plugins: [
+      angular({ tsconfig: import.meta.dirname + '/tsconfig.spec.json' }),
+    ],
     test: {
       globals: true,
       environment: 'jsdom',

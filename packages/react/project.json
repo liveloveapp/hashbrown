@@ -14,13 +14,17 @@
   "tags": [],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/eslint.angular.config.mjs"
+      ],
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": [
-          "packages/react/**/*.ts",
-          "packages/react/**/*.tsx"
-        ]
+        "command": "eslint --config packages/react/eslint.config.mjs \"packages/react/**/*.ts\" \"packages/react/**/*.tsx\"",
+        "cwd": "."
       }
     },
     "prepare": {
@@ -36,8 +40,10 @@
       "cache": true
     },
     "compile": {
-      "executor": "@nx/rollup:rollup",
-      "outputs": ["{options.outputPath}"],
+      "cache": true,
+      "inputs": ["production", "^production", "libraryTooling"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/packages/react"],
       "dependsOn": [
         {
           "projects": ["core"],
@@ -46,31 +52,8 @@
         "prepare"
       ],
       "options": {
-        "main": "packages/react/src/index.ts",
-        "tsConfig": "packages/react/tsconfig.lib.json",
-        "outputPath": "dist/packages/react",
-        "format": ["esm", "cjs"],
-        "rollupConfig": "packages/react/package-output.config.cjs",
-        "generateExportsField": false,
-        "generatePackageJson": false,
-        "sourceMap": true,
-        "assets": [
-          {
-            "input": "packages/react",
-            "glob": "package.json",
-            "output": "."
-          },
-          {
-            "input": "packages/react",
-            "glob": "LICENSE",
-            "output": "."
-          },
-          {
-            "input": "packages/react",
-            "glob": "README.md",
-            "output": "."
-          }
-        ]
+        "command": "rollup --config packages/react/build.config.cjs",
+        "cwd": "."
       }
     },
     "build": {
@@ -84,7 +67,7 @@
       "cache": true
     },
     "e2e": {
-      "executor": "@nx/jest:jest",
+      "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/packages/react-e2e"],
       "dependsOn": [
         {
@@ -93,8 +76,8 @@
         }
       ],
       "options": {
-        "jestConfig": "packages/react/jest.e2e.config.ts",
-        "passWithNoTests": false
+        "command": "jest --config packages/react/jest.e2e.config.ts --maxWorkers=2",
+        "cwd": "."
       }
     },
     "nx-release-publish": {

@@ -46,11 +46,11 @@ test('complete .NET entry point aggregates three serial Jest suites and orders r
   expect(targets['test-runtime'].dependsOn).toContain('build');
   expect(targets['test-package'].dependsOn).toContain('test-runtime');
   for (const suite of suites) {
-    expect(targets[`test-${suite}`].executor).toBe('@nx/jest:jest');
+    expect(targets[`test-${suite}`].executor).toBe('nx:run-commands');
     expect(targets[`test-${suite}`].cache).toBe(true);
     expect(targets[`test-${suite}`].options).toEqual({
-      jestConfig: `${root}/jest.${suite}.config.ts`,
-      runInBand: true,
+      command: `jest --config ${root}/jest.${suite}.config.ts --runInBand`,
+      cwd: '.',
     });
   }
 });
@@ -79,12 +79,12 @@ test('published browser recovery owns a fourth uncached explicit profile outside
     'tests/native-browser-recovery-compatibility.spec.ts',
   );
   expect(project.targets['test-recovery-compatibility']).toMatchObject({
-    executor: '@nx/jest:jest',
+    executor: 'nx:run-commands',
     cache: false,
     dependsOn: ['build'],
     options: {
-      jestConfig: `${root}/jest.recovery-compatibility.config.ts`,
-      runInBand: true,
+      command: `jest --config ${root}/jest.recovery-compatibility.config.ts --runInBand`,
+      cwd: '.',
     },
   });
   expect(project.targets.test.dependsOn).not.toContain(

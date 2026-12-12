@@ -7,6 +7,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const upgraded = ['client', 'core', 'encoder', 'proto'].map(
   (name) => `node_modules/@ag-ui/${name}`,
 );
+const markdown = 'node_modules/@cacheplane/partial-markdown';
 const removed = ['client', 'proto'].map(
   (name) => `node_modules/@ag-ui/${name}/node_modules/zod`,
 );
@@ -15,7 +16,7 @@ const removed = ['client', 'proto'].map(
  * Derives the reviewed candidate graph without changing historical evidence.
  *
  * @param historicalBytes - Exact bytes of the retained published lock.
- * @param policy - Hash-anchored AG-UI security patch retained with the source.
+ * @param policy - Hash-anchored dependency patch retained with the source.
  * @returns A separate candidate graph with all other package records preserved.
  */
 export function applyCandidateDependencyPatch(historicalBytes, policy) {
@@ -27,7 +28,7 @@ export function applyCandidateDependencyPatch(historicalBytes, policy) {
   );
   assert.deepEqual(
     Object.keys(policy.replacements).sort(),
-    [...upgraded].sort(),
+    [...upgraded, markdown].sort(),
     'Candidate dependency replacement inventory differs',
   );
   assert.deepEqual(
@@ -36,14 +37,18 @@ export function applyCandidateDependencyPatch(historicalBytes, policy) {
     'Candidate dependency removal inventory differs',
   );
   const lock = JSON.parse(historicalBytes);
-  for (const location of upgraded) {
+  for (const location of [...upgraded, markdown]) {
     const change = policy.replacements[location];
     assert.equal(
       digest(JSON.stringify(lock.packages[location])),
       change.previousSha256,
       `Historical dependency record differs: ${location}`,
     );
-    assert.equal(change.record.version, '1.0.4', 'Reviewed AG-UI pin required');
+    assert.equal(
+      change.record.version,
+      location === markdown ? '0.6.1' : '1.0.5',
+      'Reviewed dependency pin required',
+    );
     lock.packages[location] = structuredClone(change.record);
   }
   for (const location of removed) {
@@ -61,7 +66,14 @@ export function applyCandidateDependencyPatch(historicalBytes, policy) {
       '1.0.3',
       'Historical SDK pin differs',
     );
-    core.dependencies[name] = '1.0.4';
+    core.dependencies[name] = '1.0.5';
+  }
+  for (const name of ['angular', 'react']) {
+    const dependencies =
+      lock.packages['node_modules/@hashbrownai/' + name].dependencies;
+    assert.equal(dependencies['@cacheplane/partial-markdown'], '0.5.12');
+    dependencies['@cacheplane/partial-markdown'] =
+      lock.packages[markdown].version;
   }
   return lock;
 }

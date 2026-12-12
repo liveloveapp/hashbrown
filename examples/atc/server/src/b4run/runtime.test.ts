@@ -159,7 +159,10 @@ test('the real agent parks browser tools, resumes with the same schema and caps 
     undefined,
   ].entries()) {
     const response = await agent.fetch(request(history, `run-${index}`));
-    expect(response.status).toBe(200);
+    expect(
+      response.status,
+      response.status === 200 ? undefined : await response.text(),
+    ).toBe(200);
     const batch = events(await response.text());
     outputs.push(batch);
     expect(batch.at(-1)?.type, JSON.stringify(batch)).toBe('RUN_FINISHED');

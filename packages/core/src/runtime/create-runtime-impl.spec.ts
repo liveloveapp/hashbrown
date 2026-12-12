@@ -12,7 +12,7 @@ async function runIsolatedRuntimeTest(operation: string): Promise<unknown> {
 
       (async () => {
         await import('quickjs-emscripten-core');
-        await import('@jitl/quickjs-singlefile-browser-debug-asyncify');
+        await import('@jitl/quickjs-singlefile-browser-release-asyncify');
         Object.defineProperty(process.versions, 'node', { value: undefined });
         // Load and initialize WASM before starting the regression's deadline.
         const warmup = createRuntimeImpl({ functions: [], timeout: 10000 });

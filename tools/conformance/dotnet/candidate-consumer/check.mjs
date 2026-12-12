@@ -90,9 +90,21 @@ export function createNegativeSelection(
   const policy = negativeInstallPolicy(candidate, selections, mode);
   const historicalCore =
     mode === 'old-public-missing-api' && policy.sdk === '@hashbrownai/core';
-  const baseline = historicalCore
-    ? candidate.baselineLock
-    : candidate.dependencyBaselineLock;
+  const baseline = structuredClone(
+    historicalCore ? candidate.baselineLock : candidate.dependencyBaselineLock,
+  );
+  // Current frameworks always require the reviewed parser. A historical
+  // framework additionally needs its original exact parser under its own path.
+  if (mode === 'old-public-missing-api') {
+    const markdown = 'node_modules/@cacheplane/partial-markdown';
+    baseline.packages[markdown] = structuredClone(
+      candidate.dependencyBaselineLock.packages[markdown],
+    );
+    if (!historicalCore) {
+      baseline.packages['node_modules/' + policy.sdk + '/' + markdown] =
+        structuredClone(candidate.baselineLock.packages[markdown]);
+    }
+  }
   assert.ok(baseline?.packages, 'Selected candidate external graph required');
   const manifest = structuredClone(positiveManifest);
   const lock = structuredClone(positiveLock);
