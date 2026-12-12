@@ -489,3 +489,25 @@ assert.equal(JSON.stringify(policy), before);
 
   expect(result.trim()).toBe('passed');
 });
+
+test('historical framework byte checks require the exact nested parser and reject any extra files', () => {
+  const checker = pathToFileURL(
+    resolve(__dirname, '../candidate-consumer/check.mjs'),
+  ).href;
+  const body = `
+const { verifyNegativeFiles } = await import(${JSON.stringify(checker)});
+const sdk = { 'package.json': 'sdk', 'index.js': 'framework' };
+const parser = { 'package.json': 'parser', 'dist/index.js': 'markdown' };
+const prefix = 'node_modules/@cacheplane/partial-markdown/';
+const actual = { ...sdk, [prefix + 'package.json']: 'parser', [prefix + 'dist/index.js']: 'markdown' };
+verifyNegativeFiles(actual, sdk, parser);
+verifyNegativeFiles(sdk, sdk);
+for (const modified of [sdk, {...actual, 'index.js': 'changed'}, {...actual, [prefix + 'dist/index.js']: 'changed'}, {...actual, 'node_modules/other/file': 'extra'}])
+  assert.throws(() => verifyNegativeFiles(modified, sdk, parser), /package bytes/);
+assert.throws(() => verifyNegativeFiles(actual, sdk), /package bytes/);
+`;
+
+  const result = probe(body);
+
+  expect(result.trim()).toBe('passed');
+});
