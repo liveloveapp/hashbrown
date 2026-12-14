@@ -141,6 +141,56 @@ test('maps fragmented Bedrock tool input into one AG-UI tool lifecycle', async (
   ]);
 });
 
+test('maps explicit application Bedrock tool input into one AG-UI tool lifecycle', async () => {
+  const events = await collectEvents([
+    {
+      contentBlockStart: {
+        contentBlockIndex: 1,
+        start: {
+          toolUse: {
+            toolUseId: 'call-bedrock',
+            name: 'lookup',
+            type: 'tool_use' as unknown as 'server_tool_use',
+          },
+        },
+      },
+    },
+    {
+      contentBlockDelta: {
+        contentBlockIndex: 1,
+        delta: { toolUse: { input: '{"query":' } },
+      },
+    },
+    {
+      contentBlockDelta: {
+        contentBlockIndex: 1,
+        delta: { toolUse: { input: '"hashbrown"}' } },
+      },
+    },
+    { contentBlockStop: { contentBlockIndex: 1 } },
+  ]);
+
+  expect(events).toEqual([
+    {
+      type: EventType.TOOL_CALL_START,
+      toolCallId: 'call-bedrock',
+      toolCallName: 'lookup',
+      parentMessageId: 'run-bedrock:assistant',
+    },
+    {
+      type: EventType.TOOL_CALL_ARGS,
+      toolCallId: 'call-bedrock',
+      delta: '{"query":',
+    },
+    {
+      type: EventType.TOOL_CALL_ARGS,
+      toolCallId: 'call-bedrock',
+      delta: '"hashbrown"}',
+    },
+    { type: EventType.TOOL_CALL_END, toolCallId: 'call-bedrock' },
+  ]);
+});
+
 test('supplies an empty object when Bedrock emits no tool input', async () => {
   const events = await collectEvents([
     {
