@@ -253,13 +253,15 @@ export function readBedrockHistory(
           isBedrockProviderMetadata(call.metadata) ||
           (record(use) &&
             typeof use['type'] === 'string' &&
-            Boolean(use['type']))
+            Boolean(use['type']) &&
+            use['type'] !== 'tool_use')
         )
           providerCallIds.add(call.id);
         if (
           (record(use) &&
             typeof use['type'] === 'string' &&
-            Boolean(use['type'])) ||
+            Boolean(use['type']) &&
+            use['type'] !== 'tool_use') ||
           (record(step) &&
             step['kind'] === 'provider' &&
             step['provider'] === 'bedrock')
@@ -451,17 +453,20 @@ export function readBedrockHistory(
           .filter((call) => call.id === callId);
         if (
           (invocation.type === undefined ||
+            String(invocation.type) === 'tool_use' ||
             invocation.type === 'server_tool_use') &&
           canonicalCalls.length !== 1
         )
           fail('native invocation has no unique canonical carrier');
         if (
           canonicalCalls.length === 1 &&
-          Boolean(invocation.type) !== providerCallIds.has(callId)
+          (Boolean(invocation.type) &&
+            String(invocation.type) !== 'tool_use') !==
+            providerCallIds.has(callId)
         )
           fail('native invocation ownership differs from canonical call');
       }
-      if (block.toolUse?.type) {
+      if (block.toolUse?.type && String(block.toolUse.type) !== 'tool_use') {
         if (
           pending.has(
             block.toolUse.toolUseId ?? fail('missing native invocation id'),

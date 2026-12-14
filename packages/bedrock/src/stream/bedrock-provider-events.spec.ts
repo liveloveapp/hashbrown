@@ -602,3 +602,22 @@ test('emits a complete footer after the assistant END when text has an empty nat
     value: { complete: true, ownerMessageId: 'answer' },
   });
 });
+
+test('explicit application tool calls finish as tool_calls without provider ownership', async () => {
+  const { output, finish } = await collect([
+    start(4, 'lookup', 'tool_use'),
+    args,
+    stop(4),
+    { messageStop: { stopReason: 'tool_use' } },
+  ]);
+
+  expect(
+    output.find((event) => event.type === EventType.TOOL_CALL_START),
+  ).toEqual({
+    type: EventType.TOOL_CALL_START,
+    toolCallId: 'native-call',
+    toolCallName: 'lookup',
+    parentMessageId: 'answer',
+  });
+  expect(finish).toMatchObject({ finishReason: 'tool_calls' });
+});

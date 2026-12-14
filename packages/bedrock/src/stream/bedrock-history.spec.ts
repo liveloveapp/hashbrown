@@ -531,3 +531,54 @@ test('rejects assistant-native results for canonical application calls', () => {
 
   expect(act).toThrow(/application call/);
 });
+
+test('replays explicit application tool invocations without provider ownership', () => {
+  const content = [
+    {
+      toolUse: {
+        toolUseId: 'call',
+        name: 'lookup',
+        type: 'tool_use',
+        input: {},
+      },
+    },
+  ];
+  const messages = history(content, [
+    {
+      id: 'a',
+      role: 'assistant',
+      content: '',
+      toolCalls: [
+        {
+          id: 'call',
+          type: 'function',
+          function: { name: 'lookup', arguments: '{}' },
+        },
+      ],
+    },
+  ]);
+
+  const replay = readBedrockHistory(messages);
+
+  expect([...replay.responses]).toEqual([['a', content]]);
+});
+
+test('rejects explicit application tool invocations without a canonical carrier', () => {
+  const messages = history(
+    [
+      {
+        toolUse: {
+          toolUseId: 'call',
+          name: 'lookup',
+          type: 'tool_use',
+          input: {},
+        },
+      },
+    ],
+    [{ id: 'a', role: 'assistant', content: '' }],
+  );
+
+  expect(() => readBedrockHistory(messages)).toThrow(
+    /no unique canonical carrier/,
+  );
+});

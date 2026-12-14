@@ -351,7 +351,9 @@ export async function* mapBedrockEvents(
           yield rawEvent(event);
           continue;
         }
-        if (toolUse?.type) nativeProviderSeen = true;
+        // Bedrock sends tool_use even though older SDK declarations omit it.
+        if (toolUse?.type && String(toolUse.type) !== 'tool_use')
+          nativeProviderSeen = true;
         if (index !== undefined && toolUse?.type === 'server_tool_use') {
           const call = readBedrockProviderCall(
             { toolUse: { ...toolUse, input: {} } },
@@ -384,7 +386,7 @@ export async function* mapBedrockEvents(
           index !== undefined &&
           toolUse?.toolUseId &&
           toolUse.name &&
-          !toolUse.type
+          (!toolUse.type || String(toolUse.type) === 'tool_use')
         ) {
           activeBlocks.set(index, {
             kind: 'tool',
