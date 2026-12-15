@@ -133,9 +133,32 @@ Keep application checks close to the action they protect. The workbench separate
 
 ### Use another schema library
 
-Hashbrown also accepts supported Standard JSON Schema objects through the `~standard` specification. It normalizes those schemas to Skillet for parsing and validation. Unsupported keywords throw; a schema accepted by another library may use constructs outside that subset.
+Hashbrown reads the input or output shape from a library that implements [Standard JSON Schema](https://standardschema.dev/). Tools and component props use the input shape. Structured responses use the output shape. Hashbrown converts that shape to JSON Schema Draft 7, then to Skillet. See [Using Zod](/docs/react/recipes/using-zod) and [Using ArkType](/docs/react/recipes/using-arktype) for working tools.
 
-Use `s.InferSchemaInput<T>` and `s.InferSchemaOutput<T>` when a reusable type must support both Skillet and Standard JSON Schema. For explicit conversion, use `s.fromStandardJsonSchema(schema, { mode: 'input' })` or output mode as appropriate. See the [Skillet reference](/api/core/s) for supported constructs and signatures.
+**Conversion does not run the library’s validator.** A custom check can disappear during conversion. A transform can also prevent conversion entirely. Validate the completed value with your original library before acting on it. A schema with only `~standard.validate` cannot describe the shape to the model.
+
+Use `s.InferSchemaInput<T>` and `s.InferSchemaOutput<T>` for reusable types. For explicit conversion, call `s.fromStandardJsonSchema(schema, { mode: 'input' })` or select `'output'` for a response. To show a growing string or array, describe that field with [Skillet streaming markers](/docs/react/concept/streaming).
+
+### Import JSON Schema
+
+If your application already owns a JSON Schema document, convert it once with `s.fromJsonSchema()`. You can pass the result to a tool or use it as a structured response schema.
+
+```ts
+import { s } from '@hashbrownai/core';
+
+const lookup = s.fromJsonSchema({
+  type: 'object',
+  properties: { code: { type: 'string', pattern: '^HB-[0-9]+$' } },
+  required: ['code'],
+  additionalProperties: false,
+});
+
+lookup.validate({ code: 'HB-42' });
+```
+
+Every object must declare `properties`, list all keys in `required`, and set `additionalProperties: false`. Use `anyOf` with a `{ type: 'null' }` branch when a required key can hold null.
+
+The converter supports a subset of Draft 7 including primitive values, arrays with one item schema, objects, enums, literals, and `anyOf`. Unsupported keywords such as `oneOf`, `$ref`, and `minLength` throw during conversion. Invalid values throw when you call `validate()`. The inferred result is `unknown` because the definition is read at runtime. Use a typed Skillet or Standard JSON Schema definition when you need inferred fields.
 
 ### Next steps
 

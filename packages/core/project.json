@@ -97,7 +97,7 @@
         }
       ],
       "options": {
-        "command": "npx api-extractor run --local --config packages/core/api-extractor.json",
+        "command": "node tools/api/extract.mjs core",
         "parallel": true
       }
     }

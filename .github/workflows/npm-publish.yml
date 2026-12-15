@@ -25,6 +25,18 @@ jobs:
     name: Publish packages to npm
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: fixture-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Validate manual release tag
         if: github.event_name == 'workflow_dispatch'
@@ -70,8 +82,10 @@ jobs:
       - name: Setup .NET for integration checks
         if: hashFiles('tools/conformance/dotnet/global.json') != ''
         uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
         with:
-          global-json-file: tools/conformance/dotnet/global.json
+          dotnet-version: '10.0.402'
           cache: true
           cache-dependency-path: tools/conformance/dotnet/packages.lock.json
 
@@ -95,10 +109,14 @@ jobs:
 
       - name: Lint and test affected projects
         if: github.event_name != 'workflow_dispatch'
+        env:
+          DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
         run: npx nx affected -t lint,test --parallel=3
 
       - name: Lint and test release projects
         if: github.event_name == 'workflow_dispatch'
+        env:
+          DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
         run: |
           npx nx run-many -t lint,test -p angular anthropic azure bedrock core google ollama openai react typesafe dotnet-conformance vercel-bootstrap --parallel=3
           npx nx run react:eslint:lint

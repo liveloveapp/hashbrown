@@ -379,7 +379,35 @@ assert.deepEqual(expected, JSON.parse(await fs.readFile(path.join(path.dirname($
   expect(result.trim()).toBe('passed');
 });
 
-test('candidate security baseline changes only the reviewed AG-UI and Markdown graph and preserves published evidence', () => {
+test('candidate Angular requirements match the SDK and preserve the published baseline', () => {
+  const policy = pathToFileURL(
+    resolve(__dirname, '../candidate-consumer/dependency-baseline.mjs'),
+  ).href;
+  const angular = resolve(
+    __dirname,
+    '../../../../packages/angular/package.json',
+  );
+  const body = `
+const { readCandidateDependencyBaseline } = await import(${JSON.stringify(policy)});
+const sdk = JSON.parse(await fs.readFile(${JSON.stringify(angular)}, 'utf8'));
+const { lock, historicalLock } = await readCandidateDependencyBaseline();
+const key = 'node_modules/@hashbrownai/angular';
+const selected = lock.packages[key];
+const original = historicalLock.packages[key];
+for (const peer of ['@angular/core', '@angular/common']) {
+  assert.equal(original.peerDependencies[peer], '^22.0.0');
+  assert.equal(selected.peerDependencies[peer], sdk.peerDependencies[peer]);
+}
+assert.equal(original.engines.node, '>=20.0.0');
+assert.deepEqual(selected.engines, sdk.engines);
+`;
+
+  const result = probe(body);
+
+  expect(result.trim()).toBe('passed');
+});
+
+test('candidate security baseline changes only the reviewed SDK, AG-UI and Markdown graph and preserves published evidence', () => {
   const policy = pathToFileURL(
     resolve(__dirname, '../candidate-consumer/dependency-baseline.mjs'),
   ).href;

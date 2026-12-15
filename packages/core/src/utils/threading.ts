@@ -1,4 +1,4 @@
-import { Chat } from '../models';
+import type { Message } from '../models/api.models';
 import { deepEqual } from './deep-equal';
 
 /**
@@ -8,9 +8,9 @@ import { deepEqual } from './deep-equal';
  * @public
  */
 export function mergeMessagesForThread(
-  saved: Chat.Api.Message[] = [],
-  incoming: Chat.Api.Message[] = [],
-): Chat.Api.Message[] {
+  saved: Message[] = [],
+  incoming: Message[] = [],
+): Message[] {
   if (saved.length === 0) {
     return incoming.map(cloneMessage);
   }
@@ -46,10 +46,10 @@ export function mergeMessagesForThread(
   return merged;
 }
 
-function messagesEqual(a: Chat.Api.Message, b: Chat.Api.Message): boolean {
+function messagesEqual(a: Message, b: Message): boolean {
   return deepEqual(a, b);
 }
 
-function cloneMessage<T extends Chat.Api.Message>(message: T): T {
+function cloneMessage<T extends Message>(message: T): T {
   return JSON.parse(JSON.stringify(message));
 }

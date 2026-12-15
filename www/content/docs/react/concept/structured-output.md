@@ -144,6 +144,10 @@ A partial response is a preview. A failed, cancelled, truncated, stale, or alrea
 
 This example stores the accepted plan in browser memory. Enforce authorization and validation separately for any server write.
 
+### Check library-specific rules
+
+For a Standard JSON Schema response, Hashbrown reads the library’s output shape. A preview can still be incomplete. After successful completion, validate the entire value with your original library before saving it. See [Using Zod](/docs/react/recipes/using-zod) and [Using ArkType](/docs/react/recipes/using-arktype) for examples of checking application rules.
+
 ### Keep the response schema intact
 
 Hashbrown sends the schema in `RunAgentInput.forwardedProps.hashbrown.responseSchema`. The [provider adapter](/docs/react/start/platforms) uses that schema, while the client parses streamed text into typed content. Hashbrown does not add an `output` tool to request structured output.

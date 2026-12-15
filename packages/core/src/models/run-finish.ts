@@ -51,8 +51,6 @@ const USAGE_COUNTS = [
   'cacheWriteInputTokens',
 ] as const;
 
-type UsageCount = (typeof USAGE_COUNTS)[number];
-
 /**
  * Token counts as a provider reports them, before absent or invalid values are
  * dropped.
@@ -62,7 +60,17 @@ type UsageCount = (typeof USAGE_COUNTS)[number];
 export type ɵTokenUsageInput = {
   readonly provider?: string;
   readonly model?: string;
-} & { readonly [K in UsageCount]?: number | null };
+} & {
+  readonly [
+    K in
+      | 'inputTokens'
+      | 'outputTokens'
+      | 'totalTokens'
+      | 'reasoningTokens'
+      | 'cachedInputTokens'
+      | 'cacheWriteInputTokens'
+  ]?: number | null;
+};
 
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;

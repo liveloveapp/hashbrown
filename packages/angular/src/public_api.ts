@@ -74,6 +74,7 @@ export {
   type CreateRuntimeOptions,
   type CreateToolJavaScriptOptions,
   type ExposeMarkdownConfig,
+  type ExposedMarkdownComponent,
   type ExposeMarkdownBuiltInRendererConfig,
   type ExposeMarkdownCustomRendererConfig,
   type ExposedComponent,

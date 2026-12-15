@@ -105,7 +105,7 @@
         }
       ],
       "options": {
-        "command": "npx api-extractor run --local --config packages/anthropic/api-extractor.json",
+        "command": "node tools/api/extract.mjs anthropic",
         "parallel": true
       }
     }

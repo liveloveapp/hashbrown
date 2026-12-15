@@ -37,6 +37,12 @@
     "ui-kits": [
       "delivery-kit"
     ],
+    "using-zod": [
+      "lookup-order"
+    ],
+    "using-arktype": [
+      "lookup-order"
+    ],
     "ui-selection": [
       "delivery-view"
     ]

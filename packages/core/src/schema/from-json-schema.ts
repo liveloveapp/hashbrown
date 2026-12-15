@@ -77,12 +77,23 @@ const FORBIDDEN_KEYS = new Set<string>([
 ]);
 
 /**
- * Converts a draft-07 JSON Schema into a Skillet schema.
+ * Converts the supported subset of JSON Schema Draft 7 to a Skillet schema.
+ *
+ * Objects must require every property and set `additionalProperties` to false.
+ * Use `anyOf` with a null branch for nullable fields. The result type is
+ * unknown because the definition is read at runtime.
+ *
+ * @example
+ * ```ts
+ * const city = s.fromJsonSchema({ type: 'string', pattern: '^[A-Z]' });
+ * city.validate('Portland');
+ * ```
  *
  * @param schema - The JSON Schema to convert.
  * @returns A Skillet schema derived from the JSON Schema.
  * @throws If the JSON Schema uses unsupported keywords or shapes.
- * @internal
+ *
+ * @public
  */
 export function fromJsonSchema(schema: Record<string, unknown>): HashbrownType {
   return parseSchema(schema, []);

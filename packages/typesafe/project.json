@@ -98,7 +98,7 @@
         }
       ],
       "options": {
-        "command": "npx api-extractor run --local --config packages/typesafe/api-extractor.json",
+        "command": "node tools/api/extract.mjs typesafe",
         "parallel": true
       }
     }

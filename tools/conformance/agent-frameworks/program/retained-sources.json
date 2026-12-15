@@ -42,6 +42,13 @@
       "path": "tools/conformance/agent-frameworks/python-recipe/project.json",
       "sha256": "3078a99838a76870ddf108d8b334cb7a6707fe61908ffa0e013d254b23bb1e34",
       "snapshot": "retained-sources/3078a99838a76870ddf108d8b334cb7a6707fe61908ffa0e013d254b23bb1e34.txt"
+    },
+    {
+      "profileId": "pydantic-ai/asgi-compatibility",
+      "sourceCommit": "321ed09862352de985091d401efc11c000d4d4e1",
+      "path": "packages/core/src/effects/generate-message.effects.spec.ts",
+      "sha256": "7f6d3bc278a76462e276ed8b5282d0791eba839568d5ef217234ec215d73cd1e",
+      "snapshot": "retained-sources/7f6d3bc278a76462e276ed8b5282d0791eba839568d5ef217234ec215d73cd1e.txt"
     }
   ]
 }

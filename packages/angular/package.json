@@ -9,9 +9,9 @@
     "directory": "packages/angular"
   },
   "peerDependencies": {
-    "@angular/core": "^22.0.0",
+    "@angular/core": "^22.1.1",
     "@hashbrownai/core": "0.9.0",
-    "@angular/common": "^22.0.0"
+    "@angular/common": "^22.1.1"
   },
   "dependencies": {
     "@cacheplane/partial-json": "0.3.1",
@@ -29,6 +29,6 @@
     "typescript"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   }
 }

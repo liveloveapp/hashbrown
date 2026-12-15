@@ -3,13 +3,25 @@
  * dependency on B4. Every function is pure and returns fresh objects.
  */
 
-/** Metadata key that carries a {@link ɵToolStep} on a tool call or message. */
+/**
+ * Metadata key that carries a `ɵToolStep` on a tool call or message.
+ *
+ * @internal
+ */
 export const ɵTOOL_STEP_METADATA_KEY = 'b4.step';
 
-/** Metadata key that carries {@link ɵAnswerAnnotations} on an assistant message. */
+/**
+ * Metadata key that carries `ɵAnswerAnnotations` on an assistant message.
+ *
+ * @internal
+ */
 export const ɵANSWER_METADATA_KEY = 'b4.answer';
 
-/** Name of the AG-UI CUSTOM event that carries a live {@link ɵToolStep}. */
+/**
+ * Name of the AG-UI CUSTOM event that carries a live `ɵToolStep`.
+ *
+ * @internal
+ */
 export const ɵTOOL_STEP_EVENT_NAME = 'b4.step';
 
 const LABEL_MAX = 120;
@@ -19,7 +31,11 @@ const DECISIONS = ['once', 'always', 'deny'];
 
 type Metadata = Readonly<Record<string, unknown>>;
 
-/** A source produced by a tool call, referenced by citations through its id. */
+/**
+ * A source produced by a tool call, referenced by citations through its id.
+ *
+ * @internal
+ */
 export interface ɵToolStepSource {
   id: string;
   kind: 'url' | 'file' | 'document' | 'record';
@@ -31,11 +47,19 @@ export interface ɵToolStepSource {
   cited?: boolean;
 }
 
-/** The lifecycle status of a tool step. */
+/**
+ * The lifecycle status of a tool step.
+ *
+ * @internal
+ */
 export type ɵToolStepStatus =
   'running' | 'completed' | 'failed' | 'denied' | 'cancelled';
 
-/** A complete v1 tool step. */
+/**
+ * A complete v1 tool step.
+ *
+ * @internal
+ */
 export interface ɵToolStep {
   v: 1;
   toolCallId?: string;
@@ -55,15 +79,20 @@ export interface ɵToolStep {
 }
 
 /**
- * A step as read from the wire: the same as {@link ɵToolStep} except that
+ * A step as read from the wire: the same as `ɵToolStep` except that
  * `status` is absent when the producer sent none or an unknown one. A read
  * without a status never changes the status of the step it merges into.
+ * @internal
  */
 export type ɵToolStepRead = Omit<ɵToolStep, 'status'> & {
   status?: ɵToolStepStatus;
 };
 
-/** Citations, call-less sources and attribution carried on an answer. */
+/**
+ * Citations, call-less sources and attribution carried on an answer.
+ *
+ * @internal
+ */
 export interface ɵAnswerAnnotations {
   v: 1;
   citations?: Array<{
@@ -158,6 +187,7 @@ function readSources(
  * @param toolCallId - The call id to use when the value carries none.
  * @returns The step, or `undefined` when the value is not a record, has no
  *   string `status`, or has a `v` other than 1.
+ * @internal
  */
 export function ɵreadToolStep(
   value: unknown,
@@ -211,6 +241,7 @@ export function ɵreadToolStep(
  *
  * @param value - The raw metadata value.
  * @returns The annotations, or `undefined` when the value is not a v1 object.
+ * @internal
  */
 export function ɵreadAnswerAnnotations(
   value: unknown,
@@ -281,6 +312,7 @@ const BAD = ['failed', 'denied', 'cancelled'];
  * @param next - The incoming step.
  * @param source - Whether the incoming step came from a call or a message.
  * @returns The merged step; the inputs are not modified.
+ * @internal
  */
 export function ɵmergeToolStep(
   previous: ɵToolStep | undefined,
@@ -358,7 +390,7 @@ export function withProviderIdentity<T>(
     : ({ ...stored, ...identity } as T);
 }
 
-/** The metadata with its `b4.step` value kept by {@link withProviderIdentity}. */
+/** The metadata with its `b4.step` value kept by `withProviderIdentity`. */
 function withMetadataProviderIdentity(
   previous: Metadata | undefined,
   incomingRaw: unknown,
@@ -443,10 +475,10 @@ function withoutRunningFields(step: ɵToolStep): ɵToolStep {
 
 /**
  * A shallow metadata merge, like a plain spread, except that the `b4.step`
- * key goes through {@link ɵmergeToolStep}. An unreadable incoming step keeps
+ * key goes through `ɵmergeToolStep`. An unreadable incoming step keeps
  * the previous step, or its own raw value when there is none; readers ignore
  * a raw value they cannot read. The stored step goes through
- * {@link withProviderIdentity}: when either raw step states
+ * `withProviderIdentity`: when either raw step states
  * `kind: 'provider'` (even one with no status), the provider identity is
  * kept, so a provider call never turns into a client call. This diverges
  * from B4, which would read a write onto an unreadable step as a fresh
@@ -459,13 +491,14 @@ function withoutRunningFields(step: ɵToolStep): ɵToolStep {
  * @param source - Whether the incoming metadata came from a call or a message.
  * @param toolCallId - The id of the call the metadata belongs to, if known.
  * @returns The merged metadata, or `undefined` when both sides are absent.
+ * @internal
  */
 export function ɵmergeStepMetadata(
-  previous: Metadata | undefined,
-  next: Metadata | undefined,
+  previous: Readonly<Record<string, unknown>> | undefined,
+  next: Readonly<Record<string, unknown>> | undefined,
   source: 'call' | 'message',
   toolCallId?: string,
-): Metadata | undefined {
+): Readonly<Record<string, unknown>> | undefined {
   if (next === undefined) return previous;
   const merged: Record<string, unknown> = { ...previous, ...next };
   if (ɵTOOL_STEP_METADATA_KEY in next) {

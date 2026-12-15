@@ -59,3 +59,4 @@ export {
   type StandardTypedV1,
 } from './standard-json-schema';
 export { toJsonSchema } from './to-json-schema';
+export { fromJsonSchema } from './from-json-schema';

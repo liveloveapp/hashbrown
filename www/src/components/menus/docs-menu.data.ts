@@ -99,6 +99,8 @@ const DOCS_MENU: readonly DocsMenuSectionEntry[] = [
       { text: 'Threads', path: 'recipes/threads' },
       { text: 'Save text conversations', path: 'recipes/browser-history' },
       { text: 'Prose', path: 'recipes/prose' },
+      { text: 'Using Zod', path: 'recipes/using-zod' },
+      { text: 'Using ArkType', path: 'recipes/using-arktype' },
       { text: 'JSON Parser', path: 'recipes/json-parser' },
       { text: 'Threadplane', path: 'recipes/threadplane' },
       { text: 'Local Models', path: 'recipes/local-models' },

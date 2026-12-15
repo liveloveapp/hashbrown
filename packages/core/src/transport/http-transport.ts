@@ -2,7 +2,7 @@ import { isColdRecoveryRequest } from './recovery-request-policy';
 import { parseSSEStream } from '@ag-ui/client';
 import type { AGUIEvent } from '@ag-ui/core';
 import { EventSchemas } from '@ag-ui/core/schemas';
-import { Chat } from '../models';
+import type { Middleware } from '../models/public_api';
 import { observableToAsyncIterable } from './observable-to-async-iterable';
 import { raceTransportOperationWithAbort } from './race-transport-operation-with-abort';
 import {
@@ -48,7 +48,7 @@ export interface HttpTransportOptions {
    */
   baseUrl?: string;
   /** Middleware applied in declaration order before each request is fetched. */
-  middleware?: Chat.Middleware[];
+  middleware?: Middleware[];
   /** Fetch implementation used to issue requests. Defaults to global `fetch`. */
   fetchImpl?: typeof fetch;
   /** Opt-in classification and bounded retries for rejected HTTP responses. */
@@ -63,7 +63,7 @@ export interface HttpTransportOptions {
 export class HttpTransport implements Transport {
   readonly name = 'HttpTransport';
   private readonly baseUrl: string;
-  private readonly middleware?: Chat.Middleware[];
+  private readonly middleware?: Middleware[];
   private readonly fetchImpl: typeof fetch;
   private readonly retry?: HttpResponseRetryPolicy;
 

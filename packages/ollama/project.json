@@ -104,7 +104,7 @@
         }
       ],
       "options": {
-        "command": "npx api-extractor run --local --config packages/ollama/api-extractor.json",
+        "command": "node tools/api/extract.mjs ollama",
         "parallel": true
       }
     }

@@ -3267,6 +3267,8 @@ test('handles 25 sequential tool rounds before a final response', async () => {
   });
   const runtime = createChatRuntime({
     system: 'You are a test bot',
+    // Exercise repeated tool continuation without accumulating the default delay.
+    debounce: 0,
     transport: configuredTransport,
     tools: [
       {

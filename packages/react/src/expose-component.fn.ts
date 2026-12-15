@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { type ComponentFallbackProps, s, ɵtypes } from '@hashbrownai/core';
+import { type ComponentFallbackProps, s } from '@hashbrownai/core';
 import type { ComponentType } from 'react';
 
 /**
@@ -19,13 +19,12 @@ import type { ComponentType } from 'react';
  * });
  * ```
  */
-export type ComponentPropSchema<T> = ɵtypes.Prettify<
+export type ComponentPropSchema<T> =
   T extends ComponentType<infer P>
     ? {
         [K in keyof P]?: s.Schema<P[K]> | s.StandardJSONSchemaV1<P[K], P[K]>;
       }
-    : never
->;
+    : never;
 
 /**
  * This type defines the configuration for a component to be exposed to the chat.
@@ -104,7 +103,7 @@ export function exposeComponent<T extends ComponentType<any>>(
   /**
    * The configuration object for the component, excluding the component itself.
    */
-  config: ɵtypes.Prettify<Omit<ExposedComponent<T>, 'component'>>,
+  config: Omit<ExposedComponent<T>, 'component'>,
 ): ExposedComponent<T> {
   return {
     component,

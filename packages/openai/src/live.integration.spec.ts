@@ -61,10 +61,12 @@ async function runLive(
       apiKey: apiKey as string,
       model,
       input,
-      reasoning,
+      reasoning:
+        reasoning ??
+        (model === 'gpt-6-luna' ? { effort: 'medium' } : undefined),
       transformRequestOptions: (options) => {
         onRequest?.(options);
-        return { ...options, max_output_tokens: 2_000 };
+        return { ...options, max_output_tokens: 6_000 };
       },
     }),
     (event) => EventSchemas.parse(event),
@@ -91,10 +93,10 @@ async function toolRoundTrip(
 ) {
   const first = liveInput(
     runId,
-    "Look up 'alpha' and 'beta' using the lookup tool, both at once, then answer in one short sentence.",
+    'First solve which two keys have alphabet positions summing to 38 and 28 respectively among alpha, beta and gamma. Check your arithmetic before calling any tools. Look up the two matching keys using the lookup tool, both at once, then answer in one short sentence.',
   );
   first.tools = [LOOKUP_TOOL];
-  const firstEvents = await runLive('gpt-5-mini', first, reasoning);
+  const firstEvents = await runLive('gpt-6-luna', first, reasoning);
   const second: OpenAIHashbrownRunAgentInput = {
     ...first,
     runId: `${runId}-2`,
@@ -104,7 +106,7 @@ async function toolRoundTrip(
   };
   let secondRequest: OpenAI.Responses.ResponseCreateParamsStreaming | undefined;
   const secondEvents = await runLive(
-    'gpt-5-mini',
+    'gpt-6-luna',
     second,
     reasoning,
     (options) => {
@@ -122,7 +124,7 @@ function replayedItems(
 }
 
 liveTest(
-  'gpt-5-mini streams reasoning and replays it across two parallel tool calls',
+  'gpt-6-luna streams reasoning and replays it across two parallel tool calls',
   async () => {
     const runId = 'run-openai-live-parallel';
 
@@ -167,7 +169,7 @@ liveTest(
 );
 
 liveTest(
-  'gpt-5-mini replays a tool round trip with reasoning: false',
+  'gpt-6-luna replays a tool round trip with reasoning: false',
   async () => {
     const runId = 'run-openai-live-no-reasoning';
 
@@ -193,7 +195,7 @@ liveTest(
 );
 
 liveTest(
-  'gpt-5-mini accepts a tool round trip replayed without its reasoning',
+  'gpt-6-luna accepts a tool round trip replayed without its reasoning',
   async () => {
     const runId = 'run-openai-live-dropped-reasoning';
 
@@ -224,13 +226,13 @@ liveTest(
 );
 
 liveTest(
-  'gpt-5-mini replays reasoning before an assistant text message with its item id',
+  'gpt-6-luna replays reasoning before an assistant text message with its item id',
   async () => {
     const first = liveInput(
       'run-openai-live-text',
       'Pick a random fruit and name it in one word.',
     );
-    const firstEvents = await runLive('gpt-5-mini', first);
+    const firstEvents = await runLive('gpt-6-luna', first);
     const second: OpenAIHashbrownRunAgentInput = {
       ...first,
       runId: 'run-openai-live-text-2',
@@ -252,7 +254,7 @@ liveTest(
       OpenAI.Responses.ResponseCreateParamsStreaming | undefined;
 
     const secondEvents = await runLive(
-      'gpt-5-mini',
+      'gpt-6-luna',
       second,
       undefined,
       (options) => {

@@ -58,6 +58,11 @@ type TypeInternals = {
   definition: HashbrownTypeDefinition;
 };
 
+/**
+ * String Format.
+ *
+ * @public
+ */
 export type StringFormat =
   | 'date-time'
   | 'time'
@@ -251,14 +256,29 @@ export type FromJsonAstInput = {
   schema: HashbrownType;
 };
 
+/**
+ * Result of matching a parsed JSON value against a schema.
+ *
+ * @public
+ */
 export type FromJsonAstResult<T> =
   { state: 'match'; value: T } | { state: 'no-match' } | { state: 'invalid' };
 
+/**
+ * Cached schema results reused while JSON output streams.
+ *
+ * @public
+ */
 export type FromJsonAstCache = {
   byNodeId: Record<number, JsonResolvedValue>;
   byNodeIdAndSchemaId: Record<string, JsonResolvedValue>;
 };
 
+/**
+ * Schema match result and updated streaming parse cache.
+ *
+ * @public
+ */
 export type FromJsonAstOutput<T> = {
   result: FromJsonAstResult<T>;
   cache: FromJsonAstCache;
@@ -384,6 +404,11 @@ export interface StringType extends HashbrownType<string> {
   [internal]: StringTypeInternals;
 }
 
+/**
+ * Description and constraints accepted by string schemas.
+ *
+ * @public
+ */
 export type StringConstraintsInput = {
   pattern?: string | RegExp;
   format?: StringFormat;

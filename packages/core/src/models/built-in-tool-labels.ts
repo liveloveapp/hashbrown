@@ -19,6 +19,7 @@ const LABEL_MAX = 120;
  * @param status - Whether the call is running, completed or failed.
  * @param detail - The search query and the number of sources, when known.
  * @returns The label.
+ * @internal
  */
 export function ɵbuiltInToolLabel(
   builtin: string,

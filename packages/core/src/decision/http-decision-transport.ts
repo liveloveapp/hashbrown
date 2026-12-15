@@ -1,4 +1,4 @@
-import type { Chat } from '../models';
+import type { Middleware } from '../models/public_api';
 import { raceTransportOperationWithAbort } from '../transport/race-transport-operation-with-abort';
 import { TransportError } from '../transport/transport-error';
 import type { Response as DecisionResponse, Transport } from './decision.types';
@@ -16,7 +16,7 @@ export interface HttpDecisionTransportOptions {
    */
   url?: string;
   /** Middleware applied in declaration order before each request is fetched. */
-  middleware?: Chat.Middleware[];
+  middleware?: Middleware[];
   /** Fetch implementation used to issue requests. Defaults to global `fetch`. */
   fetch?: typeof fetch;
 }

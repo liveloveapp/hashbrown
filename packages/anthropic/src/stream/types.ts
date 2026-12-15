@@ -22,8 +22,15 @@ export interface AnthropicHashbrownRunAgentInput extends RunAgentInput {
   } & Record<string, unknown>;
 }
 
-/** Removes the adapter-owned name from each SDK tool version. */
-type ToolConfiguration<T> = T extends unknown ? Omit<T, 'name'> : never;
+/**
+ * Configuration for each SDK tool version, excluding the adapter-owned name.
+ * Preserves version-specific options when the SDK type is a union.
+ *
+ * @public
+ */
+export type AnthropicToolConfiguration<T> = T extends unknown
+  ? Omit<T, 'name'>
+  : never;
 
 /**
  * Anthropic server tools enabled alongside application functions.
@@ -38,19 +45,19 @@ export interface AnthropicBuiltInTools {
   /** Enables web search with the pinned default or an explicit SDK version. */
   webSearch?:
     | true
-    | ToolConfiguration<
+    | AnthropicToolConfiguration<
         Extract<Anthropic.Messages.ToolUnion, { name: 'web_search' }>
       >;
   /** Enables web fetch; the default enables citations. */
   webFetch?:
     | true
-    | ToolConfiguration<
+    | AnthropicToolConfiguration<
         Extract<Anthropic.Messages.ToolUnion, { name: 'web_fetch' }>
       >;
   /** Enables code execution with the pinned default or an explicit SDK version. */
   codeExecution?:
     | true
-    | ToolConfiguration<
+    | AnthropicToolConfiguration<
         Extract<Anthropic.Messages.ToolUnion, { name: 'code_execution' }>
       >;
 }
@@ -77,7 +84,7 @@ export interface AnthropicTextStreamOptions {
    * Sends AG-UI activity events alongside the model's output. The callback
    * starts after `RUN_STARTED`, its events merge with the model's in arrival
    * order, and the run's terminal event waits until it settles. A thrown
-   * error ends the run with `RUN_ERROR`. See {@link ActivityCallback}.
+   * error ends the run with `RUN_ERROR`. See `ActivityCallback` in `@hashbrownai/core`.
    */
   activities?: ActivityCallback;
   /** Customize the Anthropic request after AG-UI input has been mapped. */

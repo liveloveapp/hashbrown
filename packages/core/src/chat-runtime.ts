@@ -32,7 +32,16 @@ import {
   registerRuntimeBinder,
 } from './growth/runtime-binding';
 import effects from './effects';
-import { Chat, type SubagentRun } from './models';
+import type { SubagentRun } from './models';
+import type {
+  AnyMessageInput,
+  AnyTool,
+  AssistantMessage,
+  Message,
+  MessageInput,
+} from './models/public_api';
+import type { Tool as InternalTool } from './models/internal.models';
+import { toApiToolsFromInternal } from './models/internal_helpers';
 import {
   reducers,
   selectDebounce,
@@ -175,11 +184,7 @@ export function ɵsetRequestResponseSchema(
  * @typeParam Tools - The set of tools available to the chat instance.
  * @typeParam State - The JSON-compatible state synchronized with the agent.
  */
-export interface ChatRuntime<
-  Output,
-  Tools extends Chat.AnyTool,
-  State = unknown,
-> {
+export interface ChatRuntime<Output, Tools extends AnyTool, State = unknown> {
   /** Read owned trusted native request configuration without starting work. */
   getRecoveryConfiguration(): ConversationRecoveryConfiguration;
   /** Local lookup revision and acknowledged-failure recovery disposition. */
@@ -210,7 +215,7 @@ export interface ChatRuntime<
   /** Replace shared agent state without starting a generation. */
   setState(state: State): void;
 
-  messages: StateSignal<Chat.Message<Output, Tools>[]>;
+  messages: StateSignal<Message<Output, Tools>[]>;
   error: StateSignal<Error | undefined>;
   isReceiving: StateSignal<boolean>;
   isSending: StateSignal<boolean>;
@@ -243,16 +248,16 @@ export interface ChatRuntime<
    */
   lastRunFinishReason: StateSignal<FinishReason | undefined>;
   lastAssistantMessage: StateSignal<
-    Chat.AssistantMessage<Output, Tools> | undefined
+    AssistantMessage<Output, Tools> | undefined
   >;
   /** The opaque AG-UI thread identity used by the current and subsequent runs. */
   threadId: StateSignal<string | undefined>;
 
   /** Replace the current set of messages in the chat state. */
-  setMessages: (messages: Chat.MessageInput<Output, Tools>[]) => void;
+  setMessages: (messages: MessageInput<Output, Tools>[]) => void;
 
   /** Send a new message to the LLM and update state. */
-  sendMessage: (message: Chat.MessageInput<Output, Tools>) => void;
+  sendMessage: (message: MessageInput<Output, Tools>) => void;
   /** Resend messages and update state. Often used manually after an error.*/
   resendMessages: () => void;
 
@@ -292,13 +297,13 @@ export interface ChatRuntime<
  * @throws A `TypeError` when initial state is not JSON-compatible.
  */
 export function createChatRuntime<
-  Tools extends Chat.AnyTool,
+  Tools extends AnyTool,
   State = unknown,
 >(init: {
   debugName?: string;
   system: string;
   state?: State;
-  messages?: Chat.MessageInput<string, Tools>[];
+  messages?: MessageInput<string, Tools>[];
   tools?: Tools[];
   debounce?: number;
   retries?: number;
@@ -324,14 +329,14 @@ export function createChatRuntime<
  */
 export function createChatRuntime<
   Schema extends s.SchemaOutput,
-  Tools extends Chat.AnyTool,
+  Tools extends AnyTool,
   Output extends s.InferSchemaOutput<Schema> = s.InferSchemaOutput<Schema>,
   State = unknown,
 >(init: {
   debugName?: string;
   system: string;
   state?: State;
-  messages?: Chat.MessageInput<Output, Tools>[];
+  messages?: MessageInput<Output, Tools>[];
   tools?: Tools[];
   responseSchema: Schema;
   debounce?: number;
@@ -347,15 +352,15 @@ export function createChatRuntime(init: {
   debugName?: string;
   system: string;
   state?: unknown;
-  messages?: Chat.MessageInput<string, Chat.AnyTool>[];
-  tools?: Chat.AnyTool[];
+  messages?: MessageInput<string, AnyTool>[];
+  tools?: AnyTool[];
   responseSchema?: s.SchemaOutput;
   debounce?: number;
   retries?: number;
   transport?: TransportOrFactory;
   ui?: boolean;
   threadId?: string;
-}): ChatRuntime<any, Chat.AnyTool, unknown> {
+}): ChatRuntime<any, AnyTool, unknown> {
   const initialAgentState = cloneAndFreezeOptionalJsonValue(init.state);
   const initialThreadId = init.threadId;
   const transport = init.transport ?? (() => createHttpTransport({}));
@@ -370,13 +375,13 @@ export function createChatRuntime(init: {
       readonly responseSchema: s.HashbrownType | undefined;
       readonly requestResponseSchema: s.HashbrownType | undefined;
       readonly transport: TransportOrFactory | undefined;
-      readonly tools: readonly Readonly<Chat.Internal.Tool>[];
+      readonly tools: readonly Readonly<InternalTool>[];
     }
   >();
   let systemMessageId = createCanonicalId();
-  const lower = (messages: readonly Chat.AnyMessageInput[]) =>
+  const lower = (messages: readonly AnyMessageInput[]) =>
     lowerViewMessagesToAgUi(messages, { createId: createCanonicalId });
-  const lowerWithProjection = (messages: readonly Chat.AnyMessageInput[]) => {
+  const lowerWithProjection = (messages: readonly AnyMessageInput[]) => {
     const canonicalMessages = lower(messages);
     return {
       canonicalMessages,
@@ -413,11 +418,11 @@ export function createChatRuntime(init: {
   state.dispatch(
     devActions.init({
       system: init.system,
-      messages: init.messages as Chat.AnyMessageInput[],
+      messages: init.messages as AnyMessageInput[],
       canonicalMessages: initial.canonicalMessages,
       localProjection: initial.localProjection,
       systemMessage: createSystemMessage(systemMessageId, init.system),
-      tools: init.tools as Chat.AnyTool[],
+      tools: init.tools as AnyTool[],
       responseSchema: init.responseSchema,
       debounce: init.debounce,
       retries: init.retries,
@@ -654,14 +659,14 @@ export function createChatRuntime(init: {
     });
   }
 
-  function setMessages(messages: Chat.MessageInput<any, Chat.AnyTool>[]) {
+  function setMessages(messages: MessageInput<any, AnyTool>[]) {
     assertMessageSchedulingAllowed();
     const responseSchema = state.read(selectResponseSchema);
     const toolsByName = state.read(selectToolEntities);
-    const lowered = lowerWithProjection(messages as Chat.AnyMessageInput[]);
+    const lowered = lowerWithProjection(messages as AnyMessageInput[]);
     dispatchGenerationSchedulingAction(
       devActions.setMessages({
-        messages: messages as Chat.AnyMessageInput[],
+        messages: messages as AnyMessageInput[],
         canonicalMessages: lowered.canonicalMessages,
         localProjection: lowered.localProjection,
         responseSchema,
@@ -670,9 +675,9 @@ export function createChatRuntime(init: {
     );
   }
 
-  function sendMessage(message: Chat.MessageInput<any, Chat.AnyTool>) {
+  function sendMessage(message: MessageInput<any, AnyTool>) {
     assertMessageSchedulingAllowed();
-    const lowered = lowerWithProjection([message as Chat.AnyMessageInput]);
+    const lowered = lowerWithProjection([message as AnyMessageInput]);
     const canonicalAppendCompatible = (() => {
       try {
         ɵassertAgUiMessageAppendCompatibility(
@@ -689,7 +694,7 @@ export function createChatRuntime(init: {
     }
     dispatchGenerationSchedulingAction(
       devActions.sendMessage({
-        message: message as Chat.AnyMessageInput,
+        message: message as AnyMessageInput,
         canonicalMessages: lowered.canonicalMessages,
         localProjection: lowered.localProjection,
         canonicalAppendCompatible,
@@ -706,7 +711,7 @@ export function createChatRuntime(init: {
     options: Partial<{
       debugName?: string;
       system: string;
-      tools: Chat.AnyTool[];
+      tools: AnyTool[];
       responseSchema: s.SchemaOutput;
       debounce: number;
       retries: number;
@@ -770,7 +775,7 @@ export function createChatRuntime(init: {
       runId: '',
       messages: [],
       state: undefined,
-      tools: Chat.helpers.toApiToolsFromInternal(state.read(selectTools)),
+      tools: toApiToolsFromInternal(state.read(selectTools)),
       responseSchema: schema ? s.toJsonSchema(schema) : undefined,
       ui: state.read(selectUiRequested),
     });

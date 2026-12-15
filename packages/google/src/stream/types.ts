@@ -4,7 +4,7 @@ import type {
   GoogleSearch,
   ToolCodeExecution,
   UrlContext,
-} from '@google/genai';
+} from '@google/genai' with { 'resolution-mode': 'import' };
 import type { ActivityCallback } from '@hashbrownai/core';
 
 /**
@@ -103,7 +103,7 @@ export type GoogleTextStreamOptions = (
    * Sends AG-UI activity events alongside the model's output. The callback
    * starts after `RUN_STARTED`, its events merge with the model's in arrival
    * order, and the run's terminal event waits until it settles. A thrown
-   * error ends the run with `RUN_ERROR`. See {@link ActivityCallback}.
+   * error ends the run with `RUN_ERROR`. See `ActivityCallback` in `@hashbrownai/core`.
    */
   activities?: ActivityCallback;
   /** Customize the Google request after AG-UI input has been mapped. */

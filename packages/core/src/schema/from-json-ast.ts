@@ -175,6 +175,11 @@ export function unwrapPrimitiveWrapper(
   return childId ?? rootId;
 }
 
+/**
+ * Resolves a streaming JSON syntax tree against a schema.
+ *
+ * @public
+ */
 export function fromJsonAst<T extends HashbrownType>(
   schema: T,
   state: {

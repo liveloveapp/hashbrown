@@ -133,7 +133,7 @@ export type ServerToolCallSource = {
  * @public
  */
 export type Citation = {
-  /** The `id` of the {@link ServerToolCallSource} being cited. */
+  /** The `id` of the `Chat.ServerToolCallSource` being cited. */
   sourceId: string;
   /** The cited text, the most reliable anchor into the answer. */
   quote?: string;
@@ -430,9 +430,9 @@ export type ActivityMessageInput = Prettify<
 
 /**
  * A message as an app supplies it to `setMessages`, initial `messages` or
- * `sendMessage`. It is a {@link Message} whose `id` is optional: Hashbrown
+ * `sendMessage`. It is a `Chat.Message` whose `id` is optional: Hashbrown
  * keeps a supplied id, so a saved transcript restores with the same ids, and
- * mints one only when the id is absent. An {@link ActivityMessageInput} keeps
+ * mints one only when the id is absent. An `Chat.ActivityMessageInput` keeps
  * its required `id`; its optional `links` are recomputed from position,
  * except `subagentRunId`, which is kept.
  *
@@ -445,7 +445,7 @@ export type MessageInput<Output, Tools extends AnyTool> =
   | ActivityMessageInput;
 
 /**
- * A {@link MessageInput} for any output and tool set.
+ * A `Chat.MessageInput` for any output and tool set.
  *
  * @public
  */

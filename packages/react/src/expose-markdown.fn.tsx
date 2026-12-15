@@ -1,24 +1,25 @@
 import { type JsonResolvedValue, markdownComponent } from '@hashbrownai/core';
 import type { ComponentType } from 'react';
-import {
-  ProseRenderer,
-  type ProseRendererProps,
-} from './prose-renderer';
+import { ProseRenderer, type ProseRendererProps } from './prose-renderer';
 import {
   type ComponentPropSchema,
   exposeComponent,
   type ExposedComponent,
 } from './expose-component.fn';
 
-interface MarkdownNodeProp {
-  complete: boolean;
-  partialValue: JsonResolvedValue;
-  value?: string;
-}
-
-interface ExposedMarkdownComponentProps
-  extends Omit<ProseRendererProps, 'children' | 'isComplete'> {
-  children?: MarkdownNodeProp;
+/**
+ * Model-controlled props of the component returned by `exposeMarkdown`.
+ * Renderer settings are supplied through `ExposeMarkdownConfig` instead.
+ *
+ * @public
+ */
+export interface ExposedMarkdownComponentProps {
+  /** The streaming markdown node produced by the component schema. */
+  children?: {
+    complete: boolean;
+    partialValue: JsonResolvedValue;
+    value?: string;
+  };
 }
 
 /**
@@ -71,11 +72,12 @@ export function exposeMarkdown(
   const ExposedMarkdownComponent = ({
     children,
   }: ExposedMarkdownComponentProps) => {
-    const text = typeof children?.value === 'string'
-      ? children.value
-      : typeof children?.partialValue === 'string'
-        ? children.partialValue
-        : '';
+    const text =
+      typeof children?.value === 'string'
+        ? children.value
+        : typeof children?.partialValue === 'string'
+          ? children.partialValue
+          : '';
     const isComplete = children?.complete ?? false;
 
     return (
