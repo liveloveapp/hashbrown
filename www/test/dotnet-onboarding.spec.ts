@@ -75,11 +75,16 @@ test('embedded package README retains usable preview.2 installation conditional 
 
 for (const sdk of ['react', 'angular'] as const) {
   test(`${sdk} .NET guide fragments resolve against actual rendered target heading IDs`, async () => {
-    const pages = ['dotnet', 'dotnet-native-tools', 'dotnet-starter'];
+    const pages = [
+      'platform/dotnet',
+      'platform/dotnet-native-tools',
+      'platform/dotnet-starter',
+      'concept/interrupt-and-resume',
+    ];
     const parsed = new Map(
       await Promise.all(
         pages.map(async (name) => {
-          const page = readDoc(sdk, ['platform', name]);
+          const page = readDoc(sdk, name.split('/'));
           if (!page) throw new Error(`Missing ${sdk}/${name}`);
           return [name, await parseMarkdown(page.body)] as const;
         }),
@@ -103,11 +108,8 @@ for (const sdk of ['react', 'angular'] as const) {
       };
       collect(page.tree);
       for (const href of links) {
-        const url = new URL(
-          href,
-          `https://hashbrown.dev/docs/${sdk}/platform/${name}`,
-        );
-        const prefix = `/docs/${sdk}/platform/`;
+        const url = new URL(href, `https://hashbrown.dev/docs/${sdk}/${name}`);
+        const prefix = `/docs/${sdk}/`;
         const target =
           url.origin === 'https://hashbrown.dev' &&
           url.pathname.startsWith(prefix)

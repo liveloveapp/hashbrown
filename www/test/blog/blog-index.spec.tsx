@@ -27,7 +27,11 @@ test('the blog index renders every post, newest first', () => {
   const html = renderToStaticMarkup(<BlogIndexPage />);
 
   expect(postHrefs(html)).toEqual(posts.map((p) => `/blog/${p.slug}`));
-  expect(postHrefs(html)[0]).toBe('/blog/2026-11-01-web-llms');
+  expect(postHrefs(html)).toEqual(
+    posts
+      .map((post) => `/blog/${post.slug}`)
+      .sort((a, b) => b.localeCompare(a)),
+  );
 });
 
 test('the blog index is titled by one h1', () => {

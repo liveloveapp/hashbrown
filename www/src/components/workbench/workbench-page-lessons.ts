@@ -26,6 +26,7 @@ export const WORKBENCH_FREE_PAGES: Readonly<Record<string, string>> = {
   'migrations/v0-5': 'a migration guide; its video shows the current flow',
   'migrations/v0-6': 'a migration guide; its video shows the current flow',
   'migrations/v0-7': 'a migration guide; its video shows the current flow',
+  'migrations/v0-9': 'the Prose replay illustrates the new renderer names',
   'migrations/v0-8': 'a migration guide; its video shows the current flow',
   'recipes/threadplane': 'threadplane has its own video, not a lesson',
   'start/sample': 'the atc sample links several lessons, none is its subject',

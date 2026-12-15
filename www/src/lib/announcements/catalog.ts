@@ -27,6 +27,13 @@ export interface SiteAnnouncement {
 /** The announcements, in any order; the newest live one is shown. */
 export const ANNOUNCEMENTS: readonly SiteAnnouncement[] = [
   {
+    id: 'v0-9-subagents',
+    text: 'New: Follow subagents in Hashbrown v0.9',
+    href: '/blog/2026-12-15-hashbrown-v-0-9-0',
+    publishedAt: '2026-12-15T18:00:00Z',
+    expiresAt: '2027-03-15T18:00:00Z',
+  },
+  {
     id: 'v0-8-decisions',
     text: 'New: Hashbrown v0.8 adds decisions',
     href: '/blog/2026-10-22-hashbrown-v-0-8-0',

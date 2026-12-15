@@ -25,7 +25,7 @@ This page uses the stateless tool mode and application workflow confirmations. F
 
 ## Start with a runnable application
 
-The [ASP.NET Core starter](/docs/angular/platform/dotnet-starter) includes real React and Angular clients, a native approval tool, browser tools, explicit interrupt/resume and cold settlement controls. It uses the upcoming npm `0.9.0` / NuGet `0.1.0-preview.2` pair through explicitly qualified local archives until coordinated publication. The installation commands below remain for the published `0.8.3` / `0.1.0-preview.1` pair.
+The [ASP.NET Core starter](/docs/angular/platform/dotnet-starter) includes real React and Angular clients, a native approval tool, browser tools, explicit interrupt/resume and cold settlement controls. It pairs npm `0.9.0` with the unreleased NuGet package `0.1.0-preview.2`. Use the verified local archives until both packages are available. The installation commands below remain for the published `0.8.3` / `0.1.0-preview.1` pair.
 
 See the starter's [composition and compatibility tables](/docs/angular/platform/dotnet-starter#choose-the-composition) before choosing a store or upgrading. Browse the generated [C# API reference](/api/dotnet/Hashbrown.AspNetCore.NativeSessionAgentFactory) for the maintained public contracts.
 

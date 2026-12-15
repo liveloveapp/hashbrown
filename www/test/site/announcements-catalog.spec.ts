@@ -24,14 +24,15 @@ test('the shipped catalog keeps releases and support entries with site-relative 
   const entries = ANNOUNCEMENTS;
 
   expect(entries.map(({ id }) => id)).toEqual([
+    'v0-9-subagents',
     'v0-8-decisions',
     'v0-7-ag-ui-1-0',
     'get-unstuck-form-react',
     'get-unstuck-form-angular',
   ]);
   expect(entries.every(({ href }) => href.startsWith('/'))).toBe(true);
-  expect(entries[0].expiresAt).toBe('2027-01-20T18:00:00Z');
-  expect(entries[0].href).toBe('/blog/2026-10-22-hashbrown-v-0-8-0');
+  expect(entries[1].expiresAt).toBe('2027-01-20T18:00:00Z');
+  expect(entries[1].href).toBe('/blog/2026-10-22-hashbrown-v-0-8-0');
 });
 
 test('support entries reach React and Angular runtimes while the release is the current site pill', () => {

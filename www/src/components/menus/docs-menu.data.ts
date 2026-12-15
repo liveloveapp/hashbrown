@@ -144,6 +144,7 @@ const DOCS_MENU: readonly DocsMenuSectionEntry[] = [
     ordered: false,
     collapsible: true,
     entries: [
+      { text: 'Upgrade to v0.9', path: 'migrations/v0-9' },
       { text: 'Rename Markdown rendering to prose', path: 'migrations/prose' },
       { text: 'Move chat to Threadplane', path: 'migrations/threadplane' },
       { text: 'Upgrade to v0.8', path: 'migrations/v0-8' },

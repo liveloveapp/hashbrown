@@ -2,7 +2,7 @@
 title: 'Rename Markdown Rendering to Prose'
 meta:
   - name: description
-    content: 'Migrate renderer imports, types, styles and workbench URLs to prose in the next minor release.'
+    content: 'Migrate renderer imports, types, styles and workbench URLs to prose in Hashbrown 0.9.0.'
 ---
 
 # Rename Markdown rendering to prose
@@ -12,7 +12,7 @@ meta:
 
 The replay shows the current prose renderer using an existing OpenAI capture. It does not run the earlier APIs in the table below.
 
-The upcoming npm `0.9.0` release renames Magic Text to **prose**. This is a breaking rename with no deprecated exports or compatibility aliases. Rendering, streaming, parser completion and citation behavior stay the same. This guide describes the upcoming release; install its matching core and framework package versions together when it is published.
+Hashbrown 0.9.0 renames Magic Text to **Prose**. The old exports have no aliases. Rendering, streaming, parser completion and citations work as before. See [Upgrade to v0.9](/docs/angular/migrations/v0-9) for package requirements and the other breaking changes.
 
 ## Update imports and templates
 

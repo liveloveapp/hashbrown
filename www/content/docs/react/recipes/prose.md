@@ -134,4 +134,4 @@ The [workbench guide](/docs/react/start/workbench) explains setup, conversation 
 - [Shared recipe contracts](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-recipes.ts).
 - [Renderer API](/api/react/ProseRendererProps) and [exposeMarkdown](/api/react/exposeMarkdown).
 
-For the next minor release, see the [prose rename guide](/docs/react/migrations/prose). For older parser integrations, see [v0.6 parser migration notes](/docs/react/migrations/v0-6#prose-and-json-parser-internals). Continue with [Streaming](/docs/react/concept/streaming) for typed props and [Debugging](/docs/react/concept/debugging) for request failures.
+When upgrading to 0.9.0, see the [prose rename guide](/docs/react/migrations/prose). For older parser integrations, see [v0.6 parser migration notes](/docs/react/migrations/v0-6#prose-and-json-parser-internals). Continue with [Streaming](/docs/react/concept/streaming) for typed props and [Debugging](/docs/react/concept/debugging) for request failures.

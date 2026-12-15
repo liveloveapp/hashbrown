@@ -35,10 +35,7 @@ import { chatResource, Prose } from '@hashbrownai/angular';
         @if (
           message.role === 'assistant' && typeof message.content === 'string'
         ) {
-          <hb-prose
-            [text]="message.content"
-            [isComplete]="!chat.isLoading()"
-          />
+          <hb-prose [text]="message.content" [isComplete]="!chat.isLoading()" />
         }
       }
     }
@@ -140,4 +137,4 @@ The [workbench guide](/docs/angular/start/workbench) explains setup, conversatio
 - [Shared recipe contracts](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-recipes.ts).
 - [Renderer API](/api/angular/Prose) and [exposeMarkdown](/api/angular/exposeMarkdown).
 
-For the next minor release, see the [prose rename guide](/docs/angular/migrations/prose). For older parser integrations, see [v0.6 parser migration notes](/docs/angular/migrations/v0-6#prose-and-json-parser-internals). Continue with [Streaming](/docs/angular/concept/streaming) for typed props and [Debugging](/docs/angular/concept/debugging) for request failures.
+When upgrading to 0.9.0, see the [prose rename guide](/docs/angular/migrations/prose). For older parser integrations, see [v0.6 parser migration notes](/docs/angular/migrations/v0-6#prose-and-json-parser-internals). Continue with [Streaming](/docs/angular/concept/streaming) for typed props and [Debugging](/docs/angular/concept/debugging) for request failures.
