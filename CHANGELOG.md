@@ -1,4 +1,4 @@
-## 0.9.0 (Unreleased)
+## 0.9.0 (2026-12-15)
 
 ### Breaking changes
 
