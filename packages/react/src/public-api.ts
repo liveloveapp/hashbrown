@@ -1,6 +1,7 @@
 export {
   exposeMarkdown,
   type ExposeMarkdownConfig,
+  type ExposedMarkdownComponentProps,
 } from './expose-markdown.fn';
 export {
   exposeComponent,
@@ -76,6 +77,7 @@ export {
   type ToolOptionsWithInput,
   type ToolOptionsWithoutInput,
   type ToolOptionsWithUnknownSchema,
+  type ToolOptionsWithStandardSchema,
 } from './hooks/use-tool';
 export {
   useToolJavaScript,

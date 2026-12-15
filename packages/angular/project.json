@@ -28,7 +28,7 @@
     },
     "compile": {
       "executor": "@nx/angular:package",
-      "outputs": ["{workspaceRoot}/dist/packages/angular"],
+      "outputs": ["{workspaceRoot}/dist/compiled/angular"],
       "defaultConfiguration": "production",
       "options": {
         "project": "packages/angular/ng-package.json"
@@ -109,7 +109,7 @@
         }
       ],
       "options": {
-        "command": "npx api-extractor run --local --config packages/angular/api-extractor.json",
+        "command": "node tools/api/extract.mjs angular",
         "parallel": true
       }
     }

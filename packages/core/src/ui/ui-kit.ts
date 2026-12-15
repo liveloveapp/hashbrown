@@ -6,6 +6,7 @@ import {
   ExposedComponentDescriptor,
 } from './expose-component';
 
+/** Nominal marker shared by UI kits created inside core. @internal */
 const UI_KIT_SYMBOL = Symbol('hashbrown.uiKit');
 
 const UI_KIT_SCHEMA_DESCRIPTION =

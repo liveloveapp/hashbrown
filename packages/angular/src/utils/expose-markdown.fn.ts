@@ -1,6 +1,15 @@
-import { type Provider, reflectComponentType } from '@angular/core';
+import {
+  type InputSignal,
+  type Provider,
+  reflectComponentType,
+  type Type,
+} from '@angular/core';
 import type { PartialMarkdownParserOptions } from '@cacheplane/partial-markdown';
-import { markdownComponent, type SegmenterOptions } from '@hashbrownai/core';
+import {
+  type JsonResolvedValue,
+  markdownComponent,
+  type SegmenterOptions,
+} from '@hashbrownai/core';
 import {
   type ProseCitationClickEvent,
   type ProseLinkClickEvent,
@@ -18,6 +27,24 @@ import {
   exposeComponent,
   type ExposedComponent,
 } from './expose-component.fn';
+
+/**
+ * Model-controlled inputs of the component returned by `exposeMarkdown`.
+ * Renderer implementation details are not part of this contract.
+ *
+ * @public
+ */
+export interface ExposedMarkdownComponent {
+  /** The streaming markdown node produced by the component schema. */
+  children: InputSignal<
+    | {
+        complete: boolean;
+        partialValue: JsonResolvedValue;
+        value?: string;
+      }
+    | undefined
+  >;
+}
 
 /** @public */
 export type ProseExposeInputs = {
@@ -96,17 +123,14 @@ export type ExposeMarkdownConfig = {
  */
 export function exposeMarkdown(
   config: ExposeMarkdownConfig = {},
-): ExposedComponent<
-  | typeof ɵExposedMarkdownComponent
-  | typeof ɵExposedMarkdownCustomRendererComponent
-> {
+): ExposedComponent<Type<ExposedMarkdownComponent>> {
   const definition = markdownComponent({
     name: config.name,
     description: config.description,
     citations: config.citations,
   });
   const propsSchema = definition.props as unknown as ComponentPropSchema<
-    typeof ɵExposedMarkdownComponent
+    Type<ExposedMarkdownComponent>
   >;
 
   if ('renderer' in config && config.renderer) {
@@ -156,9 +180,7 @@ export function exposeMarkdown(
   });
 }
 
-function validateCustomRenderer(
-  renderer: ProseRendererComponentType,
-): void {
+function validateCustomRenderer(renderer: ProseRendererComponentType): void {
   const reflected = reflectComponentType(renderer);
   if (!reflected) {
     throw new Error('Custom markdown renderer must be an Angular component.');

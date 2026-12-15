@@ -147,13 +147,11 @@ This tool needs no arguments. Add `schema` when the model must supply values, an
 
 #### Schema Inputs
 
-The `schema` option accepts:
+Hashbrown checks completed arguments against a Skillet schema before calling your tool handler. Choose how to describe those arguments.
 
-- Skillet schemas (`s.string`, `s.object`, etc.)
-- Standard JSON Schema objects (the `~standard` spec, e.g. Zod/ArkType)
-- Raw JSON Schema objects
-
-Standard JSON Schema inputs are normalized to Skillet (draft-07) before streaming and validation. Unsupported keywords throw at runtime.
+- **Skillet** gives you typed arguments and explicit streaming markers.
+- **Standard JSON Schema** supplies the input shape. Use a strict object with all fields required. Hashbrown runs the converted Skillet checks. Run custom library checks in the handler before reading or writing data. See [Using Zod](/docs/react/recipes/using-zod) and [Using ArkType](/docs/react/recipes/using-arktype).
+- **Raw JSON Schema** describes the tool to the model. The local tool executor skips Skillet validation for raw objects. Wrap a supported definition in [`s.fromJsonSchema()`](/docs/react/concept/schema) to enable that check, or validate the arguments yourself.
 
 ---
 

@@ -17,7 +17,7 @@
     "tslib": "^2.3.0"
   },
   "peerDependencies": {
-    "@google/genai": "^2.19.0 || ^3.9.0"
+    "@google/genai": "^2.22.0 || ^3.9.0"
   },
   "sideEffects": false,
   "publishConfig": {

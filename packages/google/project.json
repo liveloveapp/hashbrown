@@ -75,6 +75,7 @@
       ]
     },
     "e2e": {
+      "dependsOn": ["build"],
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage/packages/google"],
       "options": {
@@ -105,7 +106,7 @@
         }
       ],
       "options": {
-        "command": "npx api-extractor run --local --config packages/google/api-extractor.json",
+        "command": "node tools/api/extract.mjs google",
         "parallel": true
       }
     }

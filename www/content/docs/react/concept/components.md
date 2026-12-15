@@ -148,7 +148,7 @@ Use the bottom player to revisit the first streamed JSON, parsed output, or acce
 
 Use descriptions that explain when a component is useful and what its props mean. Keep names stable. If the layout accepts children, use `children: 'any'` for any exposed child, or provide an explicit collection of exposed components. Those children still come from your trusted catalog.
 
-Skillet also accepts its supported Standard JSON Schema inputs. Read [Skillet schemas](/docs/react/concept/schema) before substituting another schema library; unsupported constructs are rejected.
+Each prop accepts a Skillet schema or a supported Standard JSON Schema input. Conversion preserves the representable shape. Keep custom checks in application code and use Skillet markers for growing values. See [Using Zod](/docs/react/recipes/using-zod) and [Using ArkType](/docs/react/recipes/using-arktype).
 
 ### Next steps
 

@@ -12,6 +12,7 @@ export type {
   AnthropicBuiltInTools,
   AnthropicHashbrownRunAgentInput,
   AnthropicTextStreamOptions,
+  AnthropicToolConfiguration,
 } from './stream/types';
 
 /**

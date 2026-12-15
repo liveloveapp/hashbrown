@@ -1,4 +1,4 @@
-export * as Chat from './public_api';
+export * as Chat from './internal_api';
 export type {
   Interrupt,
   PendingInterruptBatch,

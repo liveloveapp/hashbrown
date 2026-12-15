@@ -93,6 +93,7 @@ function noop(): void {
  *
  * @param options - The framework package's identity and development checks.
  * @returns The collector handle.
+ * @internal
  */
 export function createDevelopmentCollector(
   options: DevelopmentCollectorOptions,
@@ -217,6 +218,7 @@ export function createDevelopmentCollector(
  * @param kind - The milestone reached.
  * @param detail - Optional `transport` to report instead of the one the
  * runtime was bound with, and `durationMs` of the first stream.
+ * @internal
  */
 export function reportMilestone(
   collector: DevelopmentCollector,
@@ -236,6 +238,7 @@ export function reportMilestone(
  * back on lets later activity create a fresh queue.
  *
  * @param value - Whether collection may run.
+ * @internal
  */
 export function setDevelopmentCollectionEnabled(value: boolean): void {
   try {
@@ -253,6 +256,7 @@ export function setDevelopmentCollectionEnabled(value: boolean): void {
  * Returns the delivery counters of the page's development collector.
  *
  * @returns The counters, all zero before anything was collected.
+ * @internal
  */
 export function getDevelopmentCollectionDiagnostics(): DevelopmentCollectionDiagnostics {
   try {

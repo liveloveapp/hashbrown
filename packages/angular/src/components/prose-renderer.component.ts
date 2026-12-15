@@ -35,13 +35,7 @@ import {
 } from '@cacheplane/partial-markdown';
 import { injectProseParser } from '../utils/inject-prose-parser.fn';
 
-type ProseLinkNode =
-  MarkdownLinkNode | MarkdownAutolinkNode | MarkdownLinkReferenceNode;
-type ProseCitationNode = MarkdownCitationReferenceNode;
-
 const WORD_JOINER = '\u2060';
-
-type ProseNodeTemplateType = MarkdownNodeType | 'node';
 
 /** Metadata available when a citation node is rendered. @public */
 export type ProseCitationRenderData = {
@@ -56,14 +50,14 @@ export type ProseCitationRenderData = {
 export type ProseLinkClickEvent = {
   mouseEvent: MouseEvent;
   url: string;
-  node: ProseLinkNode;
+  node: MarkdownLinkNode | MarkdownAutolinkNode | MarkdownLinkReferenceNode;
 };
 
 /** @public */
 export type ProseCitationClickEvent = {
   mouseEvent: MouseEvent;
   citation: ProseCitationRenderData;
-  node: ProseCitationNode;
+  node: MarkdownCitationReferenceNode;
 };
 
 /** @public */
@@ -89,27 +83,24 @@ export type ProseCaretContext = {
 
 /** @public */
 export type ProseCitationRenderContext = {
-  node: ProseCitationNode;
+  node: MarkdownCitationReferenceNode;
   citation: ProseCitationRenderData;
   label: string;
   isOpen: boolean;
   isComplete: boolean;
 };
 
-type $Implicit<T> = { $implicit: T };
-
 /** @public */
 @Directive({ selector: 'ng-template[hbProseRenderNode]' })
 export class ProseRenderNode {
-  nodeType = input.required<ProseNodeTemplateType>();
+  nodeType = input.required<MarkdownNodeType | 'node'>();
 
-  readonly template =
-    inject<TemplateRef<ProseNodeRenderContext>>(TemplateRef);
+  readonly template = inject<TemplateRef<ProseNodeRenderContext>>(TemplateRef);
 
   static ngTemplateContextGuard(
     _dir: ProseRenderNode,
     _context: unknown,
-  ): _context is $Implicit<ProseNodeRenderContext> {
+  ): _context is { $implicit: ProseNodeRenderContext } {
     void _context;
 
     return true;
@@ -125,7 +116,7 @@ export class ProseRenderTextSegment {
   static ngTemplateContextGuard(
     _dir: ProseRenderTextSegment,
     _context: unknown,
-  ): _context is $Implicit<ProseTextSegmentRenderContext> {
+  ): _context is { $implicit: ProseTextSegmentRenderContext } {
     void _context;
 
     return true;
@@ -140,7 +131,7 @@ export class ProseRenderCaret {
   static ngTemplateContextGuard(
     _dir: ProseRenderCaret,
     _context: unknown,
-  ): _context is $Implicit<ProseCaretContext> {
+  ): _context is { $implicit: ProseCaretContext } {
     void _context;
 
     return true;
@@ -156,8 +147,9 @@ export class ProseRenderCitation {
   static ngTemplateContextGuard(
     _dir: ProseRenderCitation,
     _context: unknown,
-  ): _context is $Implicit<ProseCitationRenderContext> &
-    ProseCitationRenderContext {
+  ): _context is {
+    $implicit: ProseCitationRenderContext;
+  } & ProseCitationRenderContext {
     void _context;
 
     return true;
@@ -900,11 +892,9 @@ export class ProseRenderCitation {
                     [attr.data-prose-node]="node.type"
                     [attr.data-node-open]="isNodeOpen(node)"
                   >
-                    <span
-                      class="hb-prose-citation-label"
-                      role="doc-noteref"
-                      >{{ getCitationLabel(node) }}</span
-                    >
+                    <span class="hb-prose-citation-label" role="doc-noteref">{{
+                      getCitationLabel(node)
+                    }}</span>
                   </sup>
                 }
               }
@@ -916,19 +906,11 @@ export class ProseRenderCitation {
 
     <ng-template #defaultCaretTemplate let-node="node">
       @if (shouldRenderCaret(node.id)) {
-        <span
-          aria-hidden="true"
-          class="hb-prose-caret"
-          data-prose-caret
-        ></span>
+        <span aria-hidden="true" class="hb-prose-caret" data-prose-caret></span>
       }
     </ng-template>
 
-    <div
-      class="hb-prose-root"
-      [ngClass]="className()"
-      data-prose-root
-    >
+    <div class="hb-prose-root" [ngClass]="className()" data-prose-root>
       @if (rootNode(); as root) {
         <ng-container
           *ngTemplateOutlet="nodeTemplateRef; context: { node: root }"
@@ -1026,9 +1008,7 @@ class ProseComponent {
   readonly citationClick = output<ProseCitationClickEvent>();
 
   readonly nodeTemplates = contentChildren(ProseRenderNode);
-  readonly textSegmentTemplateDirective = contentChild(
-    ProseRenderTextSegment,
-  );
+  readonly textSegmentTemplateDirective = contentChild(ProseRenderTextSegment);
   readonly citationTemplateDirective = contentChild(ProseRenderCitation);
   readonly caretTemplateDirective = contentChild(ProseRenderCaret);
 
@@ -1062,7 +1042,7 @@ class ProseComponent {
 
   protected readonly nodeTemplateMap = computed(() => {
     const map = new Map<
-      ProseNodeTemplateType,
+      MarkdownNodeType | 'node',
       TemplateRef<ProseNodeRenderContext>
     >();
 
@@ -1084,7 +1064,7 @@ class ProseComponent {
     () => this.caretTemplateDirective()?.template,
   );
 
-  protected getNodeTemplate(type: ProseNodeTemplateType) {
+  protected getNodeTemplate(type: MarkdownNodeType | 'node') {
     return this.nodeTemplateMap().get(type);
   }
 
@@ -1100,9 +1080,7 @@ class ProseComponent {
     return node.status !== 'complete';
   }
 
-  protected getNodeRenderContext(
-    node: MarkdownNode,
-  ): ProseNodeRenderContext {
+  protected getNodeRenderContext(node: MarkdownNode): ProseNodeRenderContext {
     return {
       node,
       isOpen: node.status !== 'complete',
@@ -1163,14 +1141,14 @@ class ProseComponent {
 
   protected handleLinkClick(
     mouseEvent: MouseEvent,
-    node: ProseLinkNode,
+    node: MarkdownLinkNode | MarkdownAutolinkNode | MarkdownLinkReferenceNode,
     url: string,
   ): void {
     this.linkClick.emit({ mouseEvent, url, node });
   }
 
   protected getCitation(
-    node: ProseCitationNode,
+    node: MarkdownCitationReferenceNode,
   ): ProseCitationRenderData {
     const definition = this.rootNode()?.citations.get(node.refId);
 
@@ -1187,12 +1165,12 @@ class ProseComponent {
     };
   }
 
-  protected getCitationLabel(node: ProseCitationNode): string {
+  protected getCitationLabel(node: MarkdownCitationReferenceNode): string {
     return String(this.getCitation(node).number);
   }
 
   protected getCitationRenderContext(
-    node: ProseCitationNode,
+    node: MarkdownCitationReferenceNode,
   ): ProseCitationRenderContext {
     return {
       node,
@@ -1203,9 +1181,11 @@ class ProseComponent {
     };
   }
 
-  protected getCitationTemplateOutletContext(node: ProseCitationNode): {
+  protected getCitationTemplateOutletContext(
+    node: MarkdownCitationReferenceNode,
+  ): {
     $implicit: ProseCitationRenderContext;
-    node: ProseCitationNode;
+    node: MarkdownCitationReferenceNode;
     citation: ProseCitationRenderData;
     label: string;
     isOpen: boolean;
@@ -1221,7 +1201,7 @@ class ProseComponent {
 
   protected handleCitationClick(
     mouseEvent: MouseEvent,
-    node: ProseCitationNode,
+    node: MarkdownCitationReferenceNode,
   ): void {
     this.citationClick.emit({
       mouseEvent,

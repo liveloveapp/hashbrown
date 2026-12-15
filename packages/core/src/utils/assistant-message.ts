@@ -1,4 +1,8 @@
-import { Chat } from '../models';
+import type {
+  AssistantMessage,
+  CompletionChunk,
+  ToolCall,
+} from '../models/api.models';
 import { DeepPartial } from './types';
 
 /**
@@ -6,9 +10,9 @@ import { DeepPartial } from './types';
  * @public
  */
 export function mergeToolCalls(
-  existingCalls: Chat.Api.ToolCall[] = [],
-  newCalls: DeepPartial<Chat.Api.ToolCall>[] = [],
-): Chat.Api.ToolCall[] {
+  existingCalls: ToolCall[] = [],
+  newCalls: DeepPartial<ToolCall>[] = [],
+): ToolCall[] {
   const merged = [...existingCalls];
   newCalls.forEach((newCall) => {
     const index = merged.findIndex((call) => call.index === newCall.index);
@@ -36,14 +40,14 @@ export function mergeToolCalls(
         ...existing,
         function: {
           ...existing.function,
-          arguments: mergedArgs as Chat.Api.ToolCall['function']['arguments'],
+          arguments: mergedArgs as ToolCall['function']['arguments'],
         },
         metadata: newMetadata
           ? { ...(existingMetadata ?? {}), ...newMetadata }
           : existing.metadata,
       };
     } else {
-      merged.push(newCall as Chat.Api.ToolCall);
+      merged.push(newCall as ToolCall);
     }
   });
   return merged;
@@ -54,15 +58,15 @@ export function mergeToolCalls(
  * @public
  */
 export function updateAssistantMessage(
-  message: Chat.Api.AssistantMessage | null,
-  delta: Chat.Api.CompletionChunk,
-): Chat.Api.AssistantMessage | null {
+  message: AssistantMessage | null,
+  delta: CompletionChunk,
+): AssistantMessage | null {
   if (message && message.role === 'assistant' && delta.choices.length) {
     const updatedToolCalls = mergeToolCalls(
       message.toolCalls,
       delta.choices[0].delta.toolCalls ?? [],
     );
-    const updatedMessage: Chat.Api.AssistantMessage = {
+    const updatedMessage: AssistantMessage = {
       ...message,
       content: (message.content ?? '') + (delta.choices[0].delta.content ?? ''),
       toolCalls: updatedToolCalls,

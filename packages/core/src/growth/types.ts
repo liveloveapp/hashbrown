@@ -1,22 +1,38 @@
 import type { ResumeOptions } from '../models/interrupt';
 
-/** Framework integration that hosts the development collector. */
+/**
+ * Framework integration that hosts the development collector.
+ *
+ * @internal
+ */
 export type DevelopmentIntegration = 'react' | 'angular';
 
-/** First-time milestones the development collector reports once per session. */
+/**
+ * First-time milestones the development collector reports once per session.
+ *
+ * @internal
+ */
 export type DevelopmentMilestone =
   | 'runtime.first_stream_completed'
   | 'tool.first_call_executed'
   | 'component.first_rendered';
 
-/** Kind of transport the runtime used when the session started. */
+/**
+ * Kind of transport the runtime used when the session started.
+ *
+ * @internal
+ */
 export type DevelopmentTransportKind =
   'http' | 'local' | 'delegating' | 'custom';
 
-/** Options a framework package passes when it creates the development collector. */
+/**
+ * Options a framework package passes when it creates the development collector.
+ *
+ * @internal
+ */
 export interface DevelopmentCollectorOptions {
   /** Framework integration reporting the events. */
-  integration: DevelopmentIntegration;
+  integration: 'react' | 'angular';
   /** Published name of the framework package. */
   packageName: '@hashbrownai/react' | '@hashbrownai/angular';
   /** Published version of the framework package. */
@@ -45,7 +61,11 @@ export interface DevelopmentStartOptions extends DevelopmentCollectorOptions {
   installationToken?: string | null;
 }
 
-/** Collector handle a framework package attaches to each runtime it creates. */
+/**
+ * Collector handle a framework package attaches to each runtime it creates.
+ *
+ * @internal
+ */
 export interface DevelopmentCollector {
   /**
    * Observes a runtime.

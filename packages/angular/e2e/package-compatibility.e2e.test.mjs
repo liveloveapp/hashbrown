@@ -100,6 +100,14 @@ function createPackageSandbox() {
   }
 }
 
+test('the assembled Angular manifest includes the install hook', async () => {
+  const manifest = new URL('package.json', packageDirectory);
+
+  const { scripts } = JSON.parse(await readFile(manifest, 'utf8'));
+
+  assert.equal(scripts?.postinstall, 'node install/postinstall.cjs');
+});
+
 test('published package declares the Angular 22 compatibility boundary', async () => {
   const [packageContents, bundle] = await Promise.all([
     readFile(new URL('package.json', packageDirectory), 'utf8'),
@@ -110,8 +118,9 @@ test('published package declares the Angular 22 compatibility boundary', async (
   ]);
   const packageJson = JSON.parse(packageContents);
 
-  assert.equal(packageJson.peerDependencies['@angular/core'], '^22.0.0');
-  assert.equal(packageJson.peerDependencies['@angular/common'], '^22.0.0');
+  assert.equal(packageJson.peerDependencies['@angular/core'], '^22.1.1');
+  assert.equal(packageJson.peerDependencies['@angular/common'], '^22.1.1');
+  assert.equal(packageJson.engines.node, '^22.22.3 || ^24.15.0 || >=26.0.0');
   assert.equal(packageJson.dependencies['@cacheplane/partial-json'], '0.3.1');
   assert.equal(packageJson.dependencies['@cacheplane/json-stream'], undefined);
   assert.match(bundle, /from ['"]@cacheplane\/partial-json['"]/);

@@ -11,12 +11,18 @@ const standardSchemaCache = new WeakMap<
 
 /**
  * The Standard Typed interface. This is a base type extended by other specs.
+ * @public
  */
 export interface StandardTypedV1<Input = unknown, Output = Input> {
   /** The Standard properties. */
   readonly '~standard': StandardTypedV1.Props<Input, Output>;
 }
 
+/**
+ * Standard Typed V1.
+ *
+ * @public
+ */
 export declare namespace StandardTypedV1 {
   /** The Standard Typed properties interface. */
   export interface Props<Input = unknown, Output = Input> {
@@ -49,12 +55,18 @@ export declare namespace StandardTypedV1 {
 
 /**
  * The Standard JSON Schema interface.
+ * @public
  */
 export interface StandardJSONSchemaV1<Input = unknown, Output = Input> {
   /** The Standard JSON Schema properties. */
   readonly '~standard': StandardJSONSchemaV1.Props<Input, Output>;
 }
 
+/**
+ * Standard JSONSchema V1.
+ *
+ * @public
+ */
 export declare namespace StandardJSONSchemaV1 {
   /** The Standard JSON Schema properties interface. */
   export interface Props<

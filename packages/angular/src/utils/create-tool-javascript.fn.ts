@@ -33,7 +33,7 @@ export function createToolJavaScript<Result>({
   runtime,
 }: CreateToolJavaScriptOptions): Chat.Tool<
   'javascript',
-  s.Infer<typeof schema>,
+  { code: string },
   Result
 > {
   return createTool({

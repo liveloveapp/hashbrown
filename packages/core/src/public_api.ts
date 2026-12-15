@@ -16,6 +16,8 @@ export {
   ɵsetRequestResponseSchema,
   type ɵRuntimeSchedulingState,
 } from './chat-runtime';
+// Explicitly select the public Chat namespace over the core-only models barrel.
+export * as Chat from './models/public_api';
 export * from './models';
 export {
   ɵTOOL_STEP_METADATA_KEY,

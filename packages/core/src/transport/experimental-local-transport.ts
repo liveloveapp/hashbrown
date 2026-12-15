@@ -33,7 +33,7 @@ type ExperimentalLocalTransportEvents =
 export interface ExperimentalLocalTransportOptions {
   chrome?: ExperimentalChromeLocalTransportOptions;
   edge?: ExperimentalEdgeLocalTransportOptions;
-  events?: ExperimentalLocalTransportEvents;
+  events?: ExperimentalChromeLocalTransportOptions['events'];
   order?: LocalPromptAdapterName[];
 }
 

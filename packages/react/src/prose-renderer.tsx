@@ -99,17 +99,10 @@ export interface ProseCaretRenderProps {
 }
 
 /** Callback type for custom caret renderers. @public */
-export type ProseCaretRenderer = (
-  props: ProseCaretRenderProps,
-) => ReactNode;
+export type ProseCaretRenderer = (props: ProseCaretRenderProps) => ReactNode;
 
 /** Supported caret prop values. @public */
 export type ProseCaret = boolean | ReactNode | ProseCaretRenderer;
-
-type MarkdownNodeOfType<TType extends MarkdownNodeType> = Extract<
-  MarkdownNode,
-  { type: TType }
->;
 
 /** Supported key names for `nodeRenderers`. @public */
 export type ProseNodeRendererKey =
@@ -142,41 +135,39 @@ export type ProseNodeRendererKey =
   | 'autolink'
   | 'citationReference';
 
-type ProseNodeByRendererKey = {
-  node: MarkdownNode;
-  document: MarkdownNodeOfType<'document'>;
-  paragraph: MarkdownNodeOfType<'paragraph'>;
-  heading: MarkdownNodeOfType<'heading'>;
-  blockquote: MarkdownNodeOfType<'blockquote'>;
-  list: MarkdownNodeOfType<'list'>;
-  listItem: MarkdownNodeOfType<'list-item'>;
-  codeBlock: MarkdownNodeOfType<'code-block'>;
-  mathDisplay: MarkdownNodeOfType<'math-display'>;
-  htmlBlock: MarkdownNodeOfType<'html-block'>;
-  table: MarkdownNodeOfType<'table'>;
-  tableRow: MarkdownNodeOfType<'table-row'>;
-  tableCell: MarkdownNodeOfType<'table-cell'>;
-  thematicBreak: MarkdownNodeOfType<'thematic-break'>;
-  text: MarkdownNodeOfType<'text'>;
-  emphasis: MarkdownNodeOfType<'emphasis'>;
-  strong: MarkdownNodeOfType<'strong'>;
-  strikethrough: MarkdownNodeOfType<'strikethrough'>;
-  inlineCode: MarkdownNodeOfType<'inline-code'>;
-  mathInline: MarkdownNodeOfType<'math-inline'>;
-  htmlInline: MarkdownNodeOfType<'html-inline'>;
-  softBreak: MarkdownNodeOfType<'soft-break'>;
-  hardBreak: MarkdownNodeOfType<'hard-break'>;
-  image: MarkdownNodeOfType<'image'>;
-  link: MarkdownNodeOfType<'link'>;
-  linkReference: MarkdownNodeOfType<'link-reference'>;
-  autolink: MarkdownNodeOfType<'autolink'>;
-  citationReference: MarkdownNodeOfType<'citation-reference'>;
-};
-
 /** Custom renderers keyed by camelCase node names. @public */
 export type ProseNodeRenderers = Partial<{
   [TKey in ProseNodeRendererKey]: ProseNodeRenderer<
-    ProseNodeByRendererKey[TKey]
+    {
+      node: MarkdownNode;
+      document: Extract<MarkdownNode, { type: 'document' }>;
+      paragraph: Extract<MarkdownNode, { type: 'paragraph' }>;
+      heading: Extract<MarkdownNode, { type: 'heading' }>;
+      blockquote: Extract<MarkdownNode, { type: 'blockquote' }>;
+      list: Extract<MarkdownNode, { type: 'list' }>;
+      listItem: Extract<MarkdownNode, { type: 'list-item' }>;
+      codeBlock: Extract<MarkdownNode, { type: 'code-block' }>;
+      mathDisplay: Extract<MarkdownNode, { type: 'math-display' }>;
+      htmlBlock: Extract<MarkdownNode, { type: 'html-block' }>;
+      table: Extract<MarkdownNode, { type: 'table' }>;
+      tableRow: Extract<MarkdownNode, { type: 'table-row' }>;
+      tableCell: Extract<MarkdownNode, { type: 'table-cell' }>;
+      thematicBreak: Extract<MarkdownNode, { type: 'thematic-break' }>;
+      text: Extract<MarkdownNode, { type: 'text' }>;
+      emphasis: Extract<MarkdownNode, { type: 'emphasis' }>;
+      strong: Extract<MarkdownNode, { type: 'strong' }>;
+      strikethrough: Extract<MarkdownNode, { type: 'strikethrough' }>;
+      inlineCode: Extract<MarkdownNode, { type: 'inline-code' }>;
+      mathInline: Extract<MarkdownNode, { type: 'math-inline' }>;
+      htmlInline: Extract<MarkdownNode, { type: 'html-inline' }>;
+      softBreak: Extract<MarkdownNode, { type: 'soft-break' }>;
+      hardBreak: Extract<MarkdownNode, { type: 'hard-break' }>;
+      image: Extract<MarkdownNode, { type: 'image' }>;
+      link: Extract<MarkdownNode, { type: 'link' }>;
+      linkReference: Extract<MarkdownNode, { type: 'link-reference' }>;
+      autolink: Extract<MarkdownNode, { type: 'autolink' }>;
+      citationReference: Extract<MarkdownNode, { type: 'citation-reference' }>;
+    }[TKey]
   >;
 }>;
 
@@ -352,7 +343,7 @@ function resolveCaretNode(
 }
 
 function renderTextSegments(
-  node: MarkdownNodeOfType<'text'>,
+  node: Extract<MarkdownNode, { type: 'text' }>,
   context: RenderContext,
   noBreakBefore: boolean,
 ): ReactNode {
@@ -402,7 +393,9 @@ function findCitationUrl(definition?: CitationDefinition): string | undefined {
   const url = definition?.children.find(
     (
       node,
-    ): node is MarkdownNodeOfType<'link'> | MarkdownNodeOfType<'autolink'> =>
+    ): node is
+      | Extract<MarkdownNode, { type: 'link' }>
+      | Extract<MarkdownNode, { type: 'autolink' }> =>
       node.type === 'link' || node.type === 'autolink',
   )?.url;
 

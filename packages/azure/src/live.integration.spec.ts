@@ -89,7 +89,7 @@ async function runLive(
       reasoning,
       transformRequestOptions: (options) => {
         onRequest?.(options);
-        return { ...options, max_output_tokens: 2_000 };
+        return { ...options, max_output_tokens: 6_000 };
       },
     }),
     (event) => EventSchemas.parse(event),

@@ -1,6 +1,13 @@
 // Runs after each package's compile step: adds the install collector to the
 // built package in dist/packages/<name> and wires its postinstall entry.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  rmSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -83,6 +90,14 @@ export function assemblePackage(name, root = workspaceRoot) {
   }
 
   const distRoot = join(root, 'dist', 'packages', name);
+  // ng-packagr and assembly need separate cache outputs. Otherwise restoring
+  // the compiler cache can overwrite the assembled manifest and its hook.
+  if (name === 'angular') {
+    const compiled = join(root, 'dist', 'compiled', name);
+    readJson(join(compiled, 'package.json'));
+    rmSync(distRoot, { recursive: true, force: true });
+    cpSync(compiled, distRoot, { recursive: true });
+  }
   const manifestPath = join(distRoot, 'package.json');
   const manifest = readJson(manifestPath);
 

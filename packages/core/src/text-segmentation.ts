@@ -1,5 +1,3 @@
-type SegmentGranularity = 'grapheme' | 'word' | 'sentence';
-
 /**
  * Text segmentation configuration for streaming presentation.
  * @public
@@ -9,7 +7,7 @@ export type SegmenterOptions =
   | true
   | {
       locale?: string;
-      granularity?: SegmentGranularity;
+      granularity?: 'grapheme' | 'word' | 'sentence';
     };
 
 /**
@@ -22,7 +20,7 @@ export type TextSegment = {
   start: number;
   /** End offset relative to the text value supplied for segmentation. */
   end: number;
-  kind: SegmentGranularity;
+  kind: 'grapheme' | 'word' | 'sentence';
   isWhitespace: boolean;
 };
 

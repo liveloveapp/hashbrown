@@ -1,5 +1,5 @@
 import { readToolOutcome } from './tool-outcome';
-import * as Chat from './public_api';
+import * as Chat from './internal_api';
 import type { Metadata, ReasoningMessage } from '@ag-ui/core';
 import { s } from '../schema';
 import { JsonValue, resolveWithSchema } from '../utils';

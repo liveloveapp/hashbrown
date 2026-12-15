@@ -47,6 +47,8 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/.github/workflows/npm-publish.yml",
+        "{workspaceRoot}/.github/workflows/nightly.yml",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/jest.preset.js",
         "{workspaceRoot}/eslint.config.mjs"

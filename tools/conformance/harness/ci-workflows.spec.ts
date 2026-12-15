@@ -477,7 +477,26 @@ test('feature dispatch retains full affected graph selection without weakening t
   expect(config).not.toMatch(/testMatch:|grep:|shard:|fullyParallel: true/);
 });
 
-test('all four non-release .NET jobs install only the exact historical SDK into an isolated root', () => {
+test('npm checks have a healthy PostgreSQL service for both manual and tag releases', () => {
+  const job = readWorkflow('npm-publish').jobs.publish;
+  const nightly = readWorkflow('nightly').jobs.dotnet;
+  const steps = job.steps as { run?: string; env?: Record<string, string> }[];
+
+  const checks = steps.filter((step) => step.run?.includes('lint,test'));
+
+  expect(job.services?.postgres).toEqual(nightly.services.postgres);
+  expect(checks).toHaveLength(2);
+  expect(checks.some((step) => step.run?.includes('dotnet-conformance'))).toBe(
+    true,
+  );
+  for (const check of checks) {
+    expect(check.env?.DOTNET_TEST_POSTGRES).toBe(
+      nightly.env.DOTNET_TEST_POSTGRES,
+    );
+  }
+});
+
+test('CI and npm validation jobs install only the exact historical SDK into an isolated root', () => {
   const validation = readWorkflow('pr-main');
   const nightly = readWorkflow('nightly');
   const currentSdk = JSON.parse(
@@ -492,6 +511,7 @@ test('all four non-release .NET jobs install only the exact historical SDK into 
     validation.jobs['candidate-cold-recovery'],
     validation.jobs['dotnet-source-browser'],
     nightly.jobs.dotnet,
+    readWorkflow('npm-publish').jobs.publish,
   ];
   const dependencyPaths = [
     [
@@ -515,6 +535,7 @@ test('all four non-release .NET jobs install only the exact historical SDK into 
       'packages/dotnet/global.json',
       'tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json',
     ],
+    ['tools/conformance/dotnet/packages.lock.json'],
     ['tools/conformance/dotnet/packages.lock.json'],
   ];
 
