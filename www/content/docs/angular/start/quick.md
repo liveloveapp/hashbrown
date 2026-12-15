@@ -13,9 +13,11 @@ Generative UI means the model selects a component you expose and supplies schema
 
 <hb-diagram diagram="request-boundary"> </hb-diagram>
 
+Upgrading an existing app? See [Upgrade to v0.9](/docs/angular/migrations/v0-9) for supported versions and breaking changes.
+
 ## Before we start
 
-This example assumes an existing Angular 22 app using standalone components, Node.js 24, and an OpenAI API key. Choose a model your account can use with structured output.
+This example assumes an existing Angular 22 app (22.1.1 or later) using standalone components, Node.js 24.15 or later in the 24.x line, and an OpenAI API key. Choose a model your account can use with structured output.
 
 We'll run the frontend and a small Express server. The browser calls `/api/chat` on its own origin; a development proxy forwards the request to Express on port 3001. Keep the key and model on the server.
 

@@ -21,7 +21,7 @@ The [stateless .NET recipe](/docs/react/platform/dotnet) remains available for s
 
 ## Start with a runnable application
 
-The [ASP.NET Core starter](/docs/react/platform/dotnet-starter) includes real React and Angular clients, a native approval tool, browser tools, explicit interrupt/resume and cold settlement controls. It uses the upcoming npm `0.9.0` / NuGet `0.1.0-preview.2` pair through explicitly qualified local archives until coordinated publication. The installation commands below remain for the published `0.8.3` / `0.1.0-preview.1` pair.
+The [ASP.NET Core starter](/docs/react/platform/dotnet-starter) includes real React and Angular clients, a native approval tool, browser tools, explicit interrupt/resume and cold settlement controls. It pairs npm `0.9.0` with the unreleased NuGet package `0.1.0-preview.2`. Use the verified local archives until both packages are available. The installation commands below remain for the published `0.8.3` / `0.1.0-preview.1` pair.
 
 See the starter's [composition and compatibility tables](/docs/react/platform/dotnet-starter#choose-the-composition) before choosing a store or upgrading. Browse the generated [C# API reference](/api/dotnet/Hashbrown.AspNetCore.NativeSessionAgentFactory) for the maintained public contracts.
 
@@ -243,7 +243,7 @@ Operators can inspect `GET /native-sessions/{scope}/{threadId}` and submit `Nati
 
 ## Pending browser recovery (unreleased)
 
-This workflow is absent from published npm `0.8.3` and NuGet `0.1.0-preview.1`. It targets the upcoming npm `0.9.0` and NuGet `0.1.0-preview.2` pair and requires separately qualified, matching candidate server, core and framework packages until publication. Local archives are source candidates, regardless of their version labels. The [conformance reference](https://github.com/liveloveapp/hashbrown/tree/main/tools/conformance/dotnet) separates candidate acceptance from the published-package live qualification.
+This workflow is absent from published npm `0.8.3` and NuGet `0.1.0-preview.1`. It pairs npm `0.9.0` with the unreleased NuGet package `0.1.0-preview.2` and requires separately qualified, matching candidate server, core and framework packages until publication. Local archives are source candidates, regardless of their version labels. The [conformance reference](https://github.com/liveloveapp/hashbrown/tree/main/tools/conformance/dotnet) separates candidate acceptance from the published-package live qualification.
 
 PostgreSQL opts into `INativeSessionBrowserRecoveryJournal`. A custom journal must explicitly implement that optional contract; the base `INativeSessionJournal` interface alone supplies no browser recovery capability. Keep both recovery reads and continuation requests on the same compatible V2-capable deployment. Stop and drain incompatible workers before upgrading; a V2 advertisement does not qualify an older worker's continuation handling.
 

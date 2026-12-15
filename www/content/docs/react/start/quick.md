@@ -13,6 +13,8 @@ Generative UI means the model selects a component you expose and supplies schema
 
 <hb-diagram diagram="request-boundary"> </hb-diagram>
 
+Upgrading an existing app? See [Upgrade to v0.9](/docs/react/migrations/v0-9) for supported versions and breaking changes.
+
 ## Before we start
 
 This example assumes an existing React 18 or 19 app using Vite and TypeScript, Node.js 24, and an OpenAI API key. Choose a model your account can use with structured output.

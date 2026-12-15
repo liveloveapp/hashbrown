@@ -25,6 +25,8 @@ Install the Google adapter, the Google Gen AI SDK, and the AG-UI SSE encoder:
 npm install @hashbrownai/google @google/genai @ag-ui/encoder
 ```
 
+Hashbrown 0.9.0 supports `@google/genai` `^2.22.0 || ^3.9.0`. If you use 2.x, update to at least 2.22.0. Earlier 2.x declarations can fail strict TypeScript checks when the optional MCP SDK is absent.
+
 ## Authentication
 
 The adapter supports two mutually exclusive authentication modes. The model is server configuration and is not read from the client run input.
