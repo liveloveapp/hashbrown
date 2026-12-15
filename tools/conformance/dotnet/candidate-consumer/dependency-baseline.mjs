@@ -75,6 +75,13 @@ export function applyCandidateDependencyPatch(historicalBytes, policy) {
     dependencies['@cacheplane/partial-markdown'] =
       lock.packages[markdown].version;
   }
+  const angular = lock.packages['node_modules/@hashbrownai/angular'];
+  for (const peer of ['@angular/core', '@angular/common']) {
+    assert.equal(angular.peerDependencies[peer], '^22.0.0');
+    angular.peerDependencies[peer] = '^22.1.1';
+  }
+  assert.equal(angular.engines.node, '>=20.0.0');
+  angular.engines.node = '^22.22.3 || ^24.15.0 || >=26.0.0';
   return lock;
 }
 
