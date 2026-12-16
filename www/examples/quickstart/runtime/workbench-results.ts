@@ -10,12 +10,19 @@ import {
   workbenchRunChoice,
   workbenchScriptedSource,
 } from './workbench-lesson-prompts';
-import { workbenchLessons } from './workbench-lessons';
+import {
+  requiresLocalWorkbenchServer,
+  workbenchLessons,
+} from './workbench-lessons';
 import { workbenchLessonIcons } from './workbench-icons';
 import type { ResultLesson } from './workbench-guided-lessons';
 import type { WorkbenchSourceSnippet } from './workbench-source-pane';
 import type { SourceFocus } from './workbench-source-focus';
-import type { WorkbenchFrame, WorkbenchStore } from './workbench';
+import {
+  sameWorkbenchPlan,
+  type WorkbenchFrame,
+  type WorkbenchStore,
+} from './workbench';
 import { isRecord, parseWorkbenchCapture } from './workbench-capture';
 import { workbenchApplicationInput } from './workbench-recipe-input';
 import { createSourcePane } from './workbench-source-pane';
@@ -54,6 +61,18 @@ function control(label: string, icon: WorkbenchIconName, click: () => void) {
   el.setAttribute('aria-label', label);
   el.title = label;
   return el;
+}
+
+function planLabel(frame: WorkbenchFrame, proposed: boolean): string {
+  if (frame.kind === 'accept')
+    return 'Saved · Revision ' + frame.application.revision;
+  if (frame.uiComponent === 'PlanReading') {
+    return sameWorkbenchPlan(frame.props, frame.application.plan)
+      ? 'Saved plan · Revision ' + frame.application.revision
+      : 'Read-only report';
+  }
+  if (!proposed) return '';
+  return frame.application.plan ? 'Proposed update' : 'Proposed plan';
 }
 
 function showsMarkdown(tools: boolean, focus: SourceFocus) {
@@ -181,6 +200,8 @@ export function createWorkbenchResults(options: {
   const prose = lesson === 'prose';
   const extended = !tools && !prose;
   const meta = workbenchLessons.find((item) => item.id === lesson);
+  const localOnly =
+    !!meta && requiresLocalWorkbenchServer(meta, location.hostname);
   const icon = workbenchLessonIcons[lesson];
   const sdk = framework.toLowerCase();
   const panel = node('section', 'wb-results');
@@ -317,11 +338,16 @@ export function createWorkbenchResults(options: {
     code.hidden = !text;
   }
   function syncPane() {
+    // Keep the chosen Example pane when Live can only offer local setup.
+    const setupOnly =
+      localOnly && !store.getSnapshot().readOnly && !loadingExample;
+    panel.classList.toggle('is-local-setup', setupOnly);
+    stepsButton.hidden = inspect.hidden = setupOnly;
     stepsButton.setAttribute('aria-pressed', String(pane === 'closed'));
-    rail.hidden = pane !== 'closed';
+    rail.hidden = setupOnly || pane !== 'closed';
     inspect.setAttribute('aria-pressed', String(pane === 'inspect'));
     source.setAttribute('aria-pressed', String(pane === 'source'));
-    inspector.hidden = pane !== 'inspect';
+    inspector.hidden = setupOnly || pane !== 'inspect';
     const current = workspace.source ?? ownSource;
     if (current.pane.parentElement === grid) {
       current.pane.hidden = pane !== 'source';
@@ -766,15 +792,11 @@ export function createWorkbenchResults(options: {
                   ? 'Complete'
                   : 'Ready';
     state.hidden = readOnly || (!frame && !loadingExample);
-    if (
-      tools &&
-      !recorded &&
-      !reviewing &&
-      frame?.kind === 'complete' &&
-      frame.props &&
-      frame.status === 'complete'
-    )
-      state.textContent = 'Proposed';
+    const liveResult =
+      !recorded && !reviewing && !streaming && frame?.status === 'complete';
+    const proposed =
+      liveResult && lesson !== 'first-plan' && store.canAcceptPlan();
+    if (proposed) state.textContent = 'Proposed';
     if (!readOnly && snapshot.status === 'paused') state.textContent = 'Paused';
     if (!readOnly && !frame && extended && !streaming && !reviewing)
       state.textContent = 'Ready';
@@ -801,7 +823,10 @@ export function createWorkbenchResults(options: {
     example.disabled = streaming;
     output.classList.toggle('is-history', tools && snapshot.cursor !== null);
     compose.hidden =
-      recorded || reviewing || (lesson === 'javascript-runtime' && !streaming);
+      localOnly ||
+      recorded ||
+      reviewing ||
+      (lesson === 'javascript-runtime' && !streaming);
     ask.hidden = !frame;
     welcome.hidden =
       recorded ||
@@ -826,7 +851,7 @@ export function createWorkbenchResults(options: {
     latest.hidden = !reviewing;
     toggle.hidden = !frame;
     list.hidden = !frame;
-    pending.hidden = !!frame;
+    pending.hidden = !!frame || (localOnly && !recorded);
     if (extended) {
       pending.textContent = recorded
         ? 'Loading steps…'
@@ -840,21 +865,9 @@ export function createWorkbenchResults(options: {
       !!frame && !recorded && !reviewing && !streaming,
     );
     pendingOperation.hidden = true;
-    decision.hidden =
-      !frame ||
-      (!frame.props && frame.kind !== 'accept') ||
-      recorded ||
-      reviewing ||
-      streaming ||
-      frame.status !== 'complete';
-    if (frame && !decision.hidden) {
-      decisionLabel.textContent =
-        frame.kind === 'accept'
-          ? 'Saved · Revision ' + frame.application.revision
-          : frame.application.plan
-            ? 'Updated plan'
-            : 'Proposed plan';
-    }
+    const label = liveResult ? planLabel(frame, proposed) : '';
+    decision.hidden = !label;
+    decisionLabel.textContent = label;
     activity.hidden = true;
     saved.hidden = true;
     if (!frame) {

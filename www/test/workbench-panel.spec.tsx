@@ -814,12 +814,12 @@ test('production-recovery links to the b4run reference instead of Live', () => {
   fireEvent.click(liveTab());
 
   expect(document.querySelector('iframe[src*="embed=live"]')).toBeNull();
-  expect(document.body.textContent).toContain(
-    'This lesson needs the B4.run Postgres host',
-  );
+  expect(document.body.textContent).toContain('TypeScript/Postgres');
   expect(document.body.textContent).not.toContain('local server');
   expect(
-    document.querySelector('a[href="/docs/angular/platform/b4run"]'),
+    document.querySelector(
+      'a[href="/docs/angular/platform/b4run#run-the-reference"]',
+    ),
   ).not.toBeNull();
 });
 
@@ -864,14 +864,14 @@ test('every lesson is either live on the hosted workbench or links to a local ru
     if (react.live) continue;
     expect(react.href, lesson.id).toBe(
       lesson.host === 'production-reference'
-        ? '/docs/react/platform/b4run'
+        ? '/docs/react/platform/b4run#run-the-reference'
         : '/docs/react/start/workbench#run-the-example',
     );
   }
   expect(workbenchLiveAvailability('production-recovery', 'react')).toEqual({
     live: false,
     reason: 'production-reference',
-    href: '/docs/react/platform/b4run',
+    href: '/docs/react/platform/b4run#run-the-reference',
   });
   expect(workbenchLiveAvailability('tools', 'react')).toEqual({ live: true });
   expect(

@@ -83,7 +83,7 @@ export function SummaryCard(props: {
       <button
         type="button"
         className="wb-primary"
-        data-plan-action={used ? "saved" : "proposed"}
+        data-plan-action={used ? 'saved' : 'proposed'}
         disabled={!allowed}
         onClick={() => {
           if (
@@ -295,7 +295,9 @@ function WorkbenchConversation({
                 </Origin.Provider>
               ) : message.role === 'error' ? (
                 <p key={`error-${index}`} role="alert">
-                  The request failed. Send a message to try again.
+                  {lesson.id === 'debugging'
+                    ? 'The request failed.'
+                    : 'The request failed. Send a message to try again.'}
                 </p>
               ) : null,
             )}

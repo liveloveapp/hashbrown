@@ -94,7 +94,7 @@ test('ignores late events after clearing and starting a new conversation with th
 test('records a real HTTP denial and reads the gate for each new request', async () => {
   const { createServer } = await import('node:http');
   const server = createServer((req, res) => {
-    res.writeHead(403, {
+    res.writeHead(req.url?.includes('demoDenied=1') ? 403 : 503, {
       'X-Workbench-Source': 'demo-failure',
       'Content-Type': 'application/json',
     });
@@ -149,7 +149,8 @@ test('records a real HTTP denial and reads the gate for each new request', async
     expect(response?.payload).toMatchObject({
       status: 403,
       source: 'demo-failure',
-      problem: 'Demo denial is enabled. Disable Demo denial and send again.',
+      problem:
+        'Demo denial is enabled. Turn off “Deny requests for this demo” and send the prompt again.',
     });
     expect((response?.payload as { url: string }).url).toContain(
       '?demoDenied=1',
@@ -174,6 +175,12 @@ test('records a real HTTP denial and reads the gate for each new request', async
           .at(-1)?.payload as { url: string }
       ).url,
     ).not.toContain('demoDenied');
+    expect(
+      store
+        .getSnapshot()
+        .events.filter((event) => event.kind === 'response')
+        .at(-1)?.payload,
+    ).not.toHaveProperty('problem');
   } finally {
     server.closeAllConnections();
     await new Promise<void>((done) => server.close(() => done()));

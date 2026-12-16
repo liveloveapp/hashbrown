@@ -51,6 +51,7 @@ function map(
     focus: string;
     actor: string;
     title: string;
+    explanation: string;
     data: unknown;
     summary?: string;
   }> = [];
@@ -59,7 +60,7 @@ function map(
     focus,
     actor,
     title,
-    _explanation,
+    explanation,
     _marker,
     detail,
   ) => {
@@ -69,6 +70,7 @@ function map(
         focus,
         actor,
         title,
+        explanation,
         data: detail?.data,
         summary: detail?.summary,
       });
@@ -85,6 +87,42 @@ function map(
 }
 
 for (const sdk of ['angular', 'react'] as const) {
+  test(
+    sdk + ' shows the demo denial and recovery action at the failed step only',
+    () => {
+      const recording = capture('debugging', sdk);
+      const response = recording.events.find(
+        (event) => event.turn === 1 && event.kind === 'response',
+      );
+
+      const denied = map(recording, 1);
+      const retry = map(recording, 2);
+
+      expect(denied.at(-1)).toMatchObject({
+        focus: 'error',
+        explanation: expect.stringContaining(
+          'Turn off “Deny requests for this demo”',
+        ),
+        summary: expect.stringContaining('HTTP 403'),
+        data: {
+          status: 403,
+          source: 'demo-failure',
+          requestId: (response?.payload as { requestId: string }).requestId,
+        },
+      });
+      expect(denied.at(-1)?.explanation).toContain('send the prompt again');
+      expect(denied.at(-1)?.data).not.toHaveProperty('url');
+      expect(denied.at(-1)?.data).not.toHaveProperty('message');
+      expect(
+        denied.find((step) => step.focus === 'response')?.explanation,
+      ).toContain('before');
+      expect(retry.some((step) => step.focus === 'error')).toBe(false);
+      expect(JSON.stringify(retry)).not.toContain(
+        'Deny requests for this demo',
+      );
+    },
+  );
+
   for (const lesson of lessons) {
     test(
       sdk +
@@ -342,6 +380,40 @@ test('a late stream failure preserves earlier component evidence before the erro
 
   expect(steps.some((step) => step.focus === 'component')).toBe(true);
   expect(steps.at(-1)?.focus).toBe('error');
+});
+
+test('a real 403 without the demo response marker does not blame the denial switch', () => {
+  const recording = capture('debugging', 'react');
+  const events = recording.events.map((frame) =>
+    frame.kind === 'response'
+      ? { ...frame, payload: { status: 403, source: 'provider' } }
+      : frame,
+  );
+
+  const steps = map(recording, 1, events);
+
+  expect(
+    steps.find((step) => step.focus === 'response')?.explanation,
+  ).not.toContain('demo server');
+  expect(steps.at(-1)?.explanation).not.toContain('Deny requests');
+  expect(steps.at(-1)?.data).toMatchObject({
+    message: expect.stringContaining('Stream failed'),
+  });
+});
+
+test('a later request in the same turn cannot reuse an earlier demo denial', () => {
+  const recording = capture('debugging', 'angular');
+  const events = recording.events.filter((frame) => frame.turn === 1);
+  const request = events.find((frame) => frame.kind === 'request');
+  if (!request) throw new Error('Missing debugging request');
+
+  const steps = map(recording, 1, [
+    ...events.filter((frame) => frame.kind !== 'error'),
+    { ...request, payload: { requestId: 'next-attempt' } },
+    ...events.filter((frame) => frame.kind === 'error'),
+  ]);
+
+  expect(steps.at(-1)?.explanation).not.toContain('Deny requests');
 });
 
 test('kit setup can be inspected before a prompt exists', () => {

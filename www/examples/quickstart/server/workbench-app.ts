@@ -10,6 +10,7 @@ import {
 import { workbenchFormMessages } from './workbench-ui-policy';
 import { createWorkbenchThreads } from './workbench-threads';
 import { workbenchHistorySystem } from '../runtime/workbench-history';
+import { workbenchDemoProblem } from '../runtime/workbench-requests';
 import {
   isWorkbenchWorkflowState,
   workbenchWorkflowSystem,
@@ -334,10 +335,7 @@ export function createWorkbenchApp(options: WorkbenchServerOptions): Express {
             'Cache-Control': 'no-store',
             'X-Workbench-Source': 'demo-failure',
           })
-          .json({
-            error:
-              'Demo denial is enabled. Disable Demo denial and send again.',
-          });
+          .json({ error: workbenchDemoProblem });
         return;
       }
       let input: RunAgentInput;

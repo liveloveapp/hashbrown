@@ -684,6 +684,7 @@ test('historical provenance and HTTP evidence follow the selected failed turn', 
   store.record('source', { source: 'demo-failure' });
   store.record('response', {
     status: 403,
+    source: 'demo-failure',
     url: '/api/workbench/debugging?demoDenied=1',
     problem: 'demo-context-denied',
   });
@@ -712,6 +713,19 @@ test('historical provenance and HTTP evidence follow the selected failed turn', 
   expect(host.querySelector('[data-detail]')?.textContent).toContain(
     'demo-context-denied',
   );
+  const inspect = host.querySelector('.wb-result-inspect');
+  expect(inspect?.textContent).toContain('HTTP 403');
+  expect(inspect?.textContent).toContain('Deny requests for this demo');
+  expect(inspect?.textContent).not.toContain('demo-context-denied');
+  expect(
+    host.querySelector('.wb-requests [role="alert"]')?.textContent,
+  ).toContain('Deny requests for this demo');
+  expect(
+    host.querySelector('.wb-requests [role="alert"]')?.textContent,
+  ).not.toContain('Check the server');
+  store.seek(retry);
+  expect(host.querySelector('.wb-requests [role="alert"]')).toBeNull();
+  expect(inspect?.textContent).not.toContain('Deny requests for this demo');
   shell.dispose();
 });
 

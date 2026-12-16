@@ -49,6 +49,6 @@ export function decodeWorkbenchAgentTrace(
 }
 /** Two prompts exercise the independent classifier turns. */
 export const workbenchAgentPrompts = [
-  'Help me outline the trusted UI demo.',
+  'My next task is to write the outline for a new trusted UI demo. I have not prepared an outline yet. Please help me outline the demo.',
   'The outline is complete. Help me record the demo.',
 ] as const;

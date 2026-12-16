@@ -203,6 +203,8 @@ export interface WorkbenchStore {
   inspectCitation(data: WorkbenchCitation, origin: string): boolean;
   recordDecision(result: WorkbenchDecision, requestId: string): void;
   applyDecision(): boolean;
+  /** Whether the current live plan can be accepted without changing any state. */
+  canAcceptPlan(): boolean;
   accept(proposal: WorkbenchPlan): boolean;
   seek(index: number): void;
   live(): void;
@@ -334,6 +336,16 @@ export function isWorkbenchPlan(input: unknown): input is WorkbenchPlan {
         step.trim().length > 0 &&
         step.length <= 200,
     )
+  );
+}
+
+/** Compare complete plans by value, including the order of the two steps. */
+export function sameWorkbenchPlan(left: unknown, right: unknown): boolean {
+  return (
+    isWorkbenchPlan(left) &&
+    isWorkbenchPlan(right) &&
+    left.title === right.title &&
+    left.steps.every((step, i) => step === right.steps[i])
   );
 }
 
@@ -685,6 +697,45 @@ export function createWorkbenchStore(
     authoring.origin.turn === turn &&
     authoring.origin.revision === application.revision &&
     !authoring.applied;
+  function canAcceptPlan(): boolean {
+    if (
+      readOnly ||
+      cursor !== null ||
+      status !== 'complete' ||
+      finishReason !== 'stop' ||
+      appliedTurn === turn ||
+      !propsReady ||
+      !isWorkbenchPlan(props)
+    )
+      return false;
+    if (options.localModel) {
+      if (
+        format !== 'structured' ||
+        localModel?.state !== 'ready' ||
+        !localSource ||
+        uiRevision !== application.revision
+      )
+        return false;
+      try {
+        if (
+          !sameWorkbenchPlan(workbenchStructuredProps(JSON.parse(json)), props)
+        )
+          return false;
+      } catch {
+        return false;
+      }
+    }
+    if (!options.uiLesson) return true;
+    const original = decodeWorkbenchUiDocument(json, options.uiLesson);
+    return (
+      format === 'ui' &&
+      uiRevision === application.revision &&
+      !!original &&
+      original.component !== 'PlanReading' &&
+      original.component === uiComponent &&
+      sameWorkbenchPlan(original.props, props)
+    );
+  }
   return {
     recordUiKit(input) {
       if (!options.uiLesson || format !== 'ui' || cursor !== null) return false;
@@ -1408,55 +1459,9 @@ export function createWorkbenchStore(
       record('choose', application);
       return true;
     },
+    canAcceptPlan,
     accept(proposal) {
-      let localOriginal: WorkbenchFrame['props'] = null;
-      if (options.localModel) {
-        try {
-          localOriginal = workbenchStructuredProps(JSON.parse(json));
-        } catch {
-          return false;
-        }
-        if (
-          format !== 'structured' ||
-          localModel?.state !== 'ready' ||
-          !localSource ||
-          uiRevision !== application.revision ||
-          !isWorkbenchPlan(localOriginal) ||
-          localOriginal.title !== props?.title ||
-          localOriginal.steps.length !== props?.steps?.length ||
-          localOriginal.steps.some(
-            (step, index) => step !== props?.steps?.[index],
-          )
-        )
-          return false;
-      }
-      const original = options.uiLesson
-        ? decodeWorkbenchUiDocument(json, options.uiLesson)
-        : null;
-      if (
-        (options.uiLesson &&
-          (format !== 'ui' ||
-            uiRevision !== application.revision ||
-            !original ||
-            original.component === 'PlanReading' ||
-            original.component !== uiComponent ||
-            original.props.title !== props?.title ||
-            original.props.steps.length !== props?.steps?.length ||
-            original.props.steps.some(
-              (step, index) => step !== props?.steps?.[index],
-            ))) ||
-        cursor !== null ||
-        status !== 'complete' ||
-        finishReason !== 'stop' ||
-        appliedTurn === turn ||
-        !propsReady ||
-        !isWorkbenchPlan(props) ||
-        !isWorkbenchPlan(proposal) ||
-        props.title !== proposal.title ||
-        props.steps.length !== proposal.steps.length ||
-        props.steps.some((step, index) => step !== proposal.steps[index])
-      )
-        return false;
+      if (!canAcceptPlan() || !sameWorkbenchPlan(props, proposal)) return false;
       application = freeze(
         copy({
           revision: application.revision + 1,

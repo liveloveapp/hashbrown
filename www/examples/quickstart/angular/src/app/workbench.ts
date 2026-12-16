@@ -306,7 +306,13 @@ const components = [
             [origin]="session.origins()[message.id] ?? unknownOrigin"
           />
         } @else if (message.role === 'error') {
-          <p role="alert">The request failed. Send a message to try again.</p>
+          <p role="alert">
+            {{
+              lesson.id === 'debugging'
+                ? 'The request failed.'
+                : 'The request failed. Send a message to try again.'
+            }}
+          </p>
         }
       }
     </div>`,
@@ -329,10 +335,9 @@ export class WorkbenchConversation implements AfterViewInit {
     });
   }
   protected readonly session = inject(WorkbenchSession);
-  private readonly tools =
-    getWorkbenchLesson(window.location.search).id === 'tools';
+  protected readonly lesson = getWorkbenchLesson(window.location.search);
   protected readonly replayPlan = computed(() =>
-    this.tools ? resultPlan(this.session.snapshot()) : null,
+    this.lesson.id === 'tools' ? resultPlan(this.session.snapshot()) : null,
   );
   protected readonly unknownOrigin: ProposalOrigin = { turn: -1, revision: -1 };
   private readonly shell = viewChild.required<ElementRef<HTMLElement>>('shell');
@@ -344,7 +349,7 @@ export class WorkbenchConversation implements AfterViewInit {
       this.session.store,
       {
         framework: 'Angular',
-        lesson: getWorkbenchLesson(window.location.search),
+        lesson: this.lesson,
         send: (content) => this.session.send(content),
         stop: () => this.session.stop(),
         reset: () => this.session.reset(),

@@ -99,6 +99,28 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
     ? (value as Record<string, unknown>)
     : undefined;
 
+/** Only the debugging server's marked response identifies a deliberate denial. */
+export function workbenchDemoDenial(frame?: WorkbenchFrame) {
+  if (frame?.kind !== 'response') return;
+  const payload = record(frame.payload);
+  if (payload?.status !== 403 || payload.source !== 'demo-failure') return;
+  return {
+    status: payload.status,
+    source: payload.source,
+    ...(typeof payload.requestId === 'string'
+      ? { requestId: payload.requestId }
+      : {}),
+  };
+}
+
+/** Recovery for the specific switch that denied the request before generation. */
+export const workbenchDemoRecovery =
+  'Turn off “Deny requests for this demo” and send the prompt again.';
+
+/** Safe demo response text shared by the server and browser capture. */
+export const workbenchDemoProblem =
+  'Demo denial is enabled. ' + workbenchDemoRecovery;
+
 const pathname = (url: unknown): string | undefined => {
   if (typeof url !== 'string' || !url) return undefined;
   try {

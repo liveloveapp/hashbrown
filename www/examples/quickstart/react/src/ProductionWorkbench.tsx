@@ -78,7 +78,7 @@ export function ProductionWorkbenchConversation({
       reset: () => latest.current.navigation.create(),
     });
     mounted.current = shell;
-    const dispose = mountProductionControls(shell.live, store, client);
+    const dispose = mountProductionControls(shell.live, store, client, 'React');
     return () => {
       client.dispose();
       stopWorkbench(store, latest.current.chat);

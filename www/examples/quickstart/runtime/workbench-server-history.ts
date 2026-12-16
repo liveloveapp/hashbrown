@@ -1,7 +1,7 @@
 import type { WorkbenchStore } from './workbench';
 import { getWorkbenchEmbedMode } from './workbench-embed';
 import {
-  isWorkbenchLoopbackHostname,
+  requiresLocalWorkbenchServer,
   type WorkbenchLesson,
   type WorkbenchLoopbackLessonId,
 } from './workbench-lessons';
@@ -50,15 +50,13 @@ export interface WorkbenchServerHistoryState {
   readonly error: string | null;
 }
 /**
- * Whether a page may call the loopback-only server API: `session` may;
- * `replay` (a docs replay embed) shows only its capture; `hosted` (a loopback
- * lesson off a loopback host) would only get 403s.
+ * A session can call its local server. A replay embed uses its capture only.
+ * Hosted pages link to the server setup when the API is unavailable there.
  */
 export type WorkbenchServerAccess = 'session' | 'replay' | 'hosted';
 
 /**
- * Decides whether a page may call the loopback-only server API, using the
- * same loopback hostnames the server accepts.
+ * Determines access to the local history or production reference server.
  *
  * @param location - The page location, such as `window.location`.
  * @param lesson - The page's lesson.
@@ -68,8 +66,7 @@ export function getWorkbenchServerAccess(
   lesson: Pick<WorkbenchLesson, 'host'>,
 ): WorkbenchServerAccess {
   if (getWorkbenchEmbedMode(location.search) === 'replay') return 'replay';
-  return lesson.host === 'loopback' &&
-    !isWorkbenchLoopbackHostname(location.hostname)
+  return requiresLocalWorkbenchServer(lesson, location.hostname)
     ? 'hosted'
     : 'session';
 }

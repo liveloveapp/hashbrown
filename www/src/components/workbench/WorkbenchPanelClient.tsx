@@ -877,8 +877,8 @@ function TabbedPanel({
           <p className={styles.loopback}>
             {availability.reason === 'production-reference' ? (
               <>
-                This lesson needs the B4.run Postgres host.{' '}
-                <a href={availability.href}>Read the B4.run reference</a>.
+                Live recovery requires the TypeScript/Postgres reference server.{' '}
+                <a href={availability.href}>Run the reference</a>.
               </>
             ) : (
               <>
