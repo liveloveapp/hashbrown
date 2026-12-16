@@ -1,7 +1,13 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const verifier = resolve(__dirname, '../live-consumer/verify.mjs');
+
+const publishedManifest = readFileSync(
+  resolve(__dirname, '../live-consumer/package.json'),
+  'utf8',
+);
 
 /** Executes the standalone verifier in its native ESM runtime. */
 function probe(body: string): string {
@@ -16,15 +22,32 @@ function probe(body: string): string {
   );
 }
 
-test('requires exact published SDK pins and rejects dependency overrides', () => {
+test('allows only the reviewed transitive security pins in the published consumer', () => {
   const body = `
-const good = {
-  dependencies: Object.fromEntries(v.SDK_NAMES.map((n) => [n, '0.8.3'])),
-};
+const { default: assert } = await import('node:assert/strict');
+const manifest = ${publishedManifest};
+v.validateManifest(manifest);
+for (const overrides of [
+  { ...manifest.overrides, '@hashbrownai/core': '0.8.2' },
+  { ...manifest.overrides, '@angular/build@22.2.3': { vite: '8.3.0', semver: '7.8.6' } },
+  { ...manifest.overrides, '@ag-ui/client@1.0.3': { zod: 'file:../zod' } },
+]) assert.throws(() => v.validateManifest({ ...manifest, overrides }), /overrides/i);
+console.log('passed');
+`;
+
+  const result = probe(body);
+
+  expect(result.trim()).toBe('passed');
+});
+
+test('requires exact published SDK pins and rejects unapproved dependency overrides', () => {
+  const body = `
+const good = ${publishedManifest};
 v.validateManifest(good);
 for (const bad of ['0.8.2', '^0.8.3', 'file:../core', 'workspace:*', 'link:../core']) {
   try {
     v.validateManifest({
+      ...good,
       dependencies: { ...good.dependencies, '@hashbrownai/core': bad },
     });
     throw Error('accepted');
@@ -50,7 +73,7 @@ console.log('passed');
 
 test('rejects the former published SDK 0.8.2 baseline', () => {
   const body = `
-const legacy = { dependencies: Object.fromEntries(v.SDK_NAMES.map((name) => [name, '0.8.2'])) };
+const legacy = { ...${publishedManifest}, dependencies: Object.fromEntries(v.SDK_NAMES.map((name) => [name, '0.8.2'])) };
 let rejected = false;
 try { v.validateManifest(legacy); } catch { rejected = true; }
 if (!rejected) throw Error('accepted former SDK baseline');

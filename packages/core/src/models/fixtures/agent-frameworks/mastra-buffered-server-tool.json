@@ -2,10 +2,10 @@
   "framework": "mastra",
   "profile": "buffered",
   "versions": {
-    "@ag-ui/mastra": "2.0.1",
+    "@ag-ui/mastra": "2.1.1",
     "@mastra/core": "1.80.0",
     "@mastra/client-js": "1.57.0",
-    "@ag-ui/core": "1.0.3"
+    "@ag-ui/core": "1.0.5"
   },
   "events": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "type": "TOOL_CALL_START",
-      "parentMessageId": "3d08019b-67bb-44c7-87d7-64b604ebc816",
+      "parentMessageId": "dc2c6d73-b7fd-487a-b903-221a5100f43c",
       "toolCallId": "weather-call",
       "toolCallName": "getWeather"
     },
@@ -33,13 +33,13 @@
       "type": "TOOL_CALL_RESULT",
       "toolCallId": "weather-call",
       "content": "\"Paris: 21°C and sunny\"",
-      "messageId": "974d8711-17d3-4f0f-84f1-3f1ca0678226",
+      "messageId": "d9191adf-4356-4739-8f23-8d6bdaabf3bf",
       "role": "tool"
     },
     {
       "type": "TEXT_MESSAGE_CHUNK",
       "role": "assistant",
-      "messageId": "3d08019b-67bb-44c7-87d7-64b604ebc816-agui-text",
+      "messageId": "dc2c6d73-b7fd-487a-b903-221a5100f43c-agui-text",
       "delta": "The weather in Paris is 21°C and sunny."
     },
     {
@@ -54,7 +54,12 @@
           "outputTokens": 2,
           "totalTokens": 4
         }
-      ]
+      ],
+      "metadata": {
+        "mastra": {
+          "finishReason": "stop"
+        }
+      }
     }
   ],
   "expected": {
@@ -81,7 +86,7 @@
     "nativeCheckpointRestore": "not-tested"
   },
   "provenance": {
-    "sourceSha256": "6292e99e18320dee8d5ec1a55453327007f0c3c8c4e6d2b6edfd744af9da23fd",
-    "eventsSha256": "ceca0f185a145ce6a5ecda940ab2b37dabf2d65e7a85c4cd1bf99e3a0e9e5c7a"
+    "sourceSha256": "3ce5b2ef88ed08d7dfdde5ef7fc6a71f79c83d7de488c99ba3bc9af919b3a9e1",
+    "eventsSha256": "a1ab77a17f0fb641b0a8dcda638563907ac304a51e4feaea48e71537cc892c69"
   }
 }

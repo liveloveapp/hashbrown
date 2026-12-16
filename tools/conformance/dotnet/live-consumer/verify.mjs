@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
 
 /** Published SDK packages required by both framework consumers. */
@@ -12,10 +13,26 @@ export const SDK_NAMES = [
 const inside = (root, file) =>
   file === root || file.startsWith(root + path.sep);
 
+// The 0.8.3 SDK pins AG-UI clients that import zod/v4 via Zod 3.
+// Restrict the other transitive patches to the frozen Angular builder.
+const securityPins = {
+  '@ag-ui/client@1.0.3': { zod: '4.6.7' },
+  '@ag-ui/proto@1.0.3': { zod: '4.6.7' },
+  '@angular/build@22.2.3': { vite: '8.3.8', semver: '7.8.6' },
+};
+
+/** Rejects workspace substitutions and changes to the reviewed transitive pins. */
+export function validateConsumerOverrides(manifest) {
+  if (
+    'workspaces' in manifest ||
+    !isDeepStrictEqual(manifest.overrides, securityPins)
+  )
+    throw Error('Unapproved consumer overrides or workspaces');
+}
+
 /** Requires the approved registry pins without local dependency substitution. */
 export function validateManifest(manifest) {
-  if ('overrides' in manifest || 'workspaces' in manifest)
-    throw Error('Consumer overrides/workspaces are forbidden');
+  validateConsumerOverrides(manifest);
   for (const name of SDK_NAMES)
     if (manifest.dependencies?.[name] !== '0.8.3')
       throw Error(`Expected exact SDK pin: ${name}`);

@@ -311,9 +311,18 @@ export async function loadInventory(root = resolve(directory, '../../../..')) {
     const capture = JSON.parse(await readFile(resolve(root, path), 'utf8'));
     references.push(capture.wire, capture.executionSummary);
   }
-  const retainedSources = additionalQualifications.length
-    ? await loadRetainedSources(root, additionalQualifications)
-    : {};
+  // The original Node proof binds both the producer and each captured wire trace.
+  const retainedSources =
+    qualification.producerSources || additionalQualifications.length
+      ? await loadRetainedSources(root, [
+          ...additionalQualifications,
+          ...qualification.records.map(({ id, sourceCommit, capture }) => ({
+            id,
+            sourceCommit,
+            sourceInputs: [...(qualification.producerSources ?? []), capture],
+          })),
+        ])
+      : {};
   const evidence = Object.fromEntries(
     await Promise.all(
       [...new Set(references.map((reference) => reference.path))].map(

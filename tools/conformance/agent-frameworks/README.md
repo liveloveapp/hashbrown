@@ -65,7 +65,11 @@ status service. A baseline attempt records its own success, failure or `not-run`
 health and diagnostics; infrastructure failures do not erase historical proof.
 The [weekly baseline workflow](../../../.github/workflows/framework-compatibility.yml)
 is configured for main after the workflow is enabled, with manual dispatch and a
-weekly schedule. It covers only the seven approved exact Node baseline profiles.
+weekly schedule. It exercises the seven Node profiles with the exact pins in
+[node/package.json](node/package.json). The weekly health report records the
+versions used for that attempt. The original qualification still uses the
+hash-verified producer inputs and captures in [retained sources](program/retained-sources.json).
+Those files serve as historical evidence only and are never installed or run.
 It retains attempt artifacts and a job summary without rewriting qualification
 records. The workflow configuration and historical records do not establish that
 a new weekly run exists or passed.

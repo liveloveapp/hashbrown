@@ -3,6 +3,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
+import { validateConsumerOverrides } from '../live-consumer/verify.mjs';
+
 const sdkNames = [
   '@hashbrownai/core',
   '@hashbrownai/react',
@@ -113,9 +115,7 @@ function validateDependencyGraph(manifest, baseline) {
 export function validateManifest(manifest, archives, baseline) {
   requireRecord(manifest, 'manifest');
   requireRecord(baseline, 'baseline manifest');
-  if ('overrides' in manifest || 'workspaces' in manifest)
-    throw Error('Candidate overrides/workspaces are forbidden');
-  validateArchiveRecords(archives);
+  validateConsumerOverrides(manifest);
   requireRecord(manifest.dependencies, 'dependency declarations');
   for (const name of sdkNames)
     if (manifest.dependencies[name] !== `file:${archives[name].archive}`)

@@ -2,10 +2,10 @@
   "framework": "mastra",
   "profile": "background-failure",
   "versions": {
-    "@ag-ui/mastra": "2.0.1",
+    "@ag-ui/mastra": "2.1.1",
     "@mastra/core": "1.80.0",
     "@mastra/client-js": "1.57.0",
-    "@ag-ui/core": "1.0.3",
+    "@ag-ui/core": "1.0.5",
     "@mastra/memory": "1.39.1"
   },
   "events": [
@@ -17,10 +17,10 @@
     },
     {
       "type": "ACTIVITY_SNAPSHOT",
-      "messageId": "c985109f-123c-45ef-b779-f80235455360",
+      "messageId": "156d1490-6b0b-408b-8b7d-4b4149f129b7",
       "activityType": "mastra-background-task",
       "content": {
-        "taskId": "c985109f-123c-45ef-b779-f80235455360",
+        "taskId": "156d1490-6b0b-408b-8b7d-4b4149f129b7",
         "toolName": "getWeather",
         "toolCallId": "weather-call",
         "status": "running",
@@ -32,7 +32,7 @@
     },
     {
       "type": "ACTIVITY_DELTA",
-      "messageId": "c985109f-123c-45ef-b779-f80235455360",
+      "messageId": "156d1490-6b0b-408b-8b7d-4b4149f129b7",
       "activityType": "mastra-background-task",
       "patch": [
         {
@@ -50,13 +50,13 @@
         {
           "op": "add",
           "path": "/startedAt",
-          "value": "2026-10-30T15:48:01.189Z"
+          "value": "2026-12-16T19:07:14.369Z"
         }
       ]
     },
     {
       "type": "ACTIVITY_DELTA",
-      "messageId": "c985109f-123c-45ef-b779-f80235455360",
+      "messageId": "156d1490-6b0b-408b-8b7d-4b4149f129b7",
       "activityType": "mastra-background-task",
       "patch": [
         {
@@ -72,14 +72,14 @@
         {
           "op": "add",
           "path": "/completedAt",
-          "value": "2026-10-30T15:48:01.220Z"
+          "value": "2026-12-16T19:07:15.014Z"
         }
       ]
     },
     {
       "type": "TEXT_MESSAGE_CHUNK",
       "role": "assistant",
-      "messageId": "cda09035-da92-4818-96a5-02032d193658",
+      "messageId": "1c3f6d56-1573-4585-aef0-e3114c443d08",
       "delta": "The weather service is unavailable."
     },
     {
@@ -94,7 +94,12 @@
           "outputTokens": 2,
           "totalTokens": 4
         }
-      ]
+      ],
+      "metadata": {
+        "mastra": {
+          "finishReason": "stop"
+        }
+      }
     }
   ],
   "expected": {
@@ -128,7 +133,7 @@
     "nativeCheckpointRestore": "not-tested"
   },
   "provenance": {
-    "sourceSha256": "6292e99e18320dee8d5ec1a55453327007f0c3c8c4e6d2b6edfd744af9da23fd",
-    "eventsSha256": "64f69c6f7cb0c673b80c687806568ddb13e2cee5e4437f21e2e2b24aeaf5312d"
+    "sourceSha256": "3ce5b2ef88ed08d7dfdde5ef7fc6a71f79c83d7de488c99ba3bc9af919b3a9e1",
+    "eventsSha256": "af5e521eecda191414af2b79c0ede6ab5f1f98ae952409a26eb36c33ae4ee730"
   }
 }

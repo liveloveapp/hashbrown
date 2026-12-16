@@ -8,9 +8,6 @@ const upgraded = ['client', 'core', 'encoder', 'proto'].map(
   (name) => `node_modules/@ag-ui/${name}`,
 );
 const markdown = 'node_modules/@cacheplane/partial-markdown';
-const removed = ['client', 'proto'].map(
-  (name) => `node_modules/@ag-ui/${name}/node_modules/zod`,
-);
 
 /**
  * Derives the reviewed candidate graph without changing historical evidence.
@@ -20,7 +17,7 @@ const removed = ['client', 'proto'].map(
  * @returns A separate candidate graph with all other package records preserved.
  */
 export function applyCandidateDependencyPatch(historicalBytes, policy) {
-  assert.equal(policy.schema, 1, 'Candidate dependency policy schema differs');
+  assert.equal(policy.schema, 2, 'Candidate dependency policy schema differs');
   assert.equal(
     digest(historicalBytes),
     policy.historicalLockSha256,
@@ -31,11 +28,7 @@ export function applyCandidateDependencyPatch(historicalBytes, policy) {
     [...upgraded, markdown].sort(),
     'Candidate dependency replacement inventory differs',
   );
-  assert.deepEqual(
-    Object.keys(policy.removals).sort(),
-    [...removed].sort(),
-    'Candidate dependency removal inventory differs',
-  );
+  assert.ok(!('removals' in policy), 'Candidate dependency removals forbidden');
   const lock = JSON.parse(historicalBytes);
   for (const location of [...upgraded, markdown]) {
     const change = policy.replacements[location];
@@ -50,14 +43,6 @@ export function applyCandidateDependencyPatch(historicalBytes, policy) {
       'Reviewed dependency pin required',
     );
     lock.packages[location] = structuredClone(change.record);
-  }
-  for (const location of removed) {
-    assert.equal(
-      digest(JSON.stringify(lock.packages[location])),
-      policy.removals[location],
-      `Historical removed dependency differs: ${location}`,
-    );
-    delete lock.packages[location];
   }
   const core = lock.packages['node_modules/@hashbrownai/core'];
   for (const name of ['@ag-ui/client', '@ag-ui/core']) {

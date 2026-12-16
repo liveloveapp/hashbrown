@@ -81,12 +81,17 @@ test('passing attempt contains exact seven native pins and current runtime, inde
     assert.equal(result.exitCode, 0);
     assert.equal(health.status, 'passed');
     assert.equal(health.profiles.length, 7);
-    assert.deepEqual(
-      health.profiles,
-      inventory.profiles
-        .filter((profile) => profile.status === 'legacy-qualified')
-        .map(({ id, versions }) => ({ id, versions })),
-    );
+    const pins = JSON.parse(
+      await readFile(new URL('../node/package.json', import.meta.url), 'utf8'),
+    ).devDependencies;
+    for (const { id, versions } of health.profiles) {
+      const qualified = inventory.profiles.find((profile) => profile.id === id);
+      assert.equal(qualified.status, 'legacy-qualified');
+      assert.deepEqual(Object.keys(versions), Object.keys(qualified.versions));
+      for (const [name, version] of Object.entries(versions))
+        assert.equal(version, pins[name]);
+      assert.equal(qualified.versions['@ag-ui/core'], '1.0.3');
+    }
     assert.equal(
       health.commit,
       execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
