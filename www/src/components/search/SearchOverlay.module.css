@@ -133,8 +133,8 @@
 .panel > form > button[type='button'] {
   display: grid;
   place-items: center;
-  padding: 0;
-  width: var(--control-lg);
+  padding: 0 var(--space-2);
+  font-size: 15px;
   background: transparent;
   color: var(--color-muted);
 }

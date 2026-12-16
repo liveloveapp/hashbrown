@@ -415,6 +415,9 @@ try {
     for (const path of PAGES) {
       await page.goto(ORIGIN + path, { waitUntil: 'load' });
       await settle(page);
+      if (path === '/blog') {
+        await page.getByRole('button', { name: 'Stories' }).waitFor();
+      }
       const measured = await page.evaluate(measure);
       const aligned = await page.evaluate(edges, null);
       const covered = await page.evaluate(coveredAtEnd);
@@ -451,6 +454,24 @@ try {
           ...(await page.evaluate(edges, '[role="dialog"]')),
         }),
       );
+      if (path === '/') {
+        await dialog.getByRole('button', { name: 'Search' }).click();
+        const search = page.getByRole('dialog', { name: 'Search' });
+        await search.getByRole('textbox').fill('useUiChat');
+        await page.keyboard.press('Escape');
+        await search.waitFor({ state: 'hidden' });
+        await page.getByRole('button', { name: 'Close menu' }).click();
+        await dialog.waitFor({ state: 'hidden' });
+        if (
+          await page.evaluate(
+            () => getComputedStyle(document.body).overflow === 'hidden',
+          )
+        ) {
+          throw new Error(
+            'Closing search and the mobile menu left scrolling locked',
+          );
+        }
+      }
     }
     await context.close();
   }

@@ -171,7 +171,7 @@ function SearchDialog({ open, index, indexFailed, onClose }: SearchPanelProps) {
               Search
             </button>
             <button type="button" aria-label="Close search" onClick={onClose}>
-              <CloseIcon height="20px" width="20px" />
+              Close
             </button>
           </form>
 

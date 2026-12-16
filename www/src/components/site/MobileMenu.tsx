@@ -257,7 +257,8 @@ export function MobileMenu({
         ref={triggerRef}
         type="button"
         className={styles.trigger}
-        aria-label={open ? 'Close menu' : 'Open menu'}
+        aria-label="Open menu"
+        tabIndex={open ? -1 : undefined}
         aria-controls={id}
         aria-expanded={open}
         aria-haspopup="dialog"
