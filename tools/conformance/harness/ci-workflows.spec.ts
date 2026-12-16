@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parse } from 'yaml';
 import { selectCiSetup } from './ci-selection';
@@ -477,22 +479,74 @@ test('feature dispatch retains full affected graph selection without weakening t
   expect(config).not.toMatch(/testMatch:|grep:|shard:|fullyParallel: true/);
 });
 
-test('npm checks have a healthy PostgreSQL service for both manual and tag releases', () => {
-  const job = readWorkflow('npm-publish').jobs.publish;
+test('npm tag pushes and manual retries validate the full release group before publishing', () => {
+  const workflow = readWorkflow('npm-publish');
+  const job = workflow.jobs.publish;
   const nightly = readWorkflow('nightly').jobs.dotnet;
-  const steps = job.steps as { run?: string; env?: Record<string, string> }[];
+  const roots: string[] = JSON.parse(readFileSync('nx.json', 'utf8')).release
+    .projects;
+  const packages = roots
+    .map(
+      (root) => JSON.parse(readFileSync(root + '/project.json', 'utf8')).name,
+    )
+    .join(' ');
+  const steps = job.steps as {
+    if?: string;
+    run?: string;
+    env?: Record<string, string>;
+  }[];
 
   const checks = steps.filter((step) => step.run?.includes('lint,test'));
-
-  expect(job.services?.postgres).toEqual(nightly.services.postgres);
-  expect(checks).toHaveLength(2);
-  expect(checks.some((step) => step.run?.includes('dotnet-conformance'))).toBe(
-    true,
+  const commands = steps.map((step) => step.run?.trim());
+  const publish = commands.findIndex((run) =>
+    run?.startsWith('npx nx release publish'),
   );
-  for (const check of checks) {
-    expect(check.env?.DOTNET_TEST_POSTGRES).toBe(
-      nightly.env.DOTNET_TEST_POSTGRES,
-    );
+
+  expect(workflow.on.push).toEqual({ tags: ['npm/preview', 'npm/latest'] });
+  expect(workflow.on.workflow_dispatch.inputs.release_tag.required).toBe(true);
+  expect(job.services.postgres).toEqual(nightly.services.postgres);
+  expect(checks).toHaveLength(1);
+  expect(checks[0].if).toBeUndefined();
+  expect(checks[0].env?.DOTNET_TEST_POSTGRES).toBe(
+    nightly.env.DOTNET_TEST_POSTGRES,
+  );
+  expect(checks[0].run?.trim().split('\n')).toEqual([
+    'npx nx run-many -t lint,test -p ' +
+      packages +
+      ' dotnet-conformance vercel-bootstrap --parallel=3',
+    'npx nx run react:eslint:lint',
+  ]);
+  expect(JSON.stringify(steps)).not.toMatch(/nx-set-shas|nx affected/);
+  expect(steps.indexOf(checks[0])).toBeLessThan(publish);
+  expect(commands.slice(publish - 2, publish + 2)).toEqual([
+    'node scripts/verify-release-versions.mjs',
+    'npx nx run-many -t build -p ' + packages + ' --parallel=3',
+    'npx nx release publish --tag=${{ steps.channel.outputs.dist_tag }} --access=public --parallel=1',
+    'node scripts/verify-npm-release.mjs --tag=${{ steps.channel.outputs.dist_tag }}',
+  ]);
+});
+
+test('npm preview, latest and manual runs select the intended distribution tag', () => {
+  const job = readWorkflow('npm-publish').jobs.publish;
+  const channel = job.steps.find(
+    (step: { id?: string }) => step.id === 'channel',
+  );
+
+  const directory = mkdtempSync(join(tmpdir(), 'npm-channel-'));
+  const select = (ref: string) => {
+    const output = join(directory, ref.replace('/', '-'));
+    execFileSync('bash', ['-ec', channel.run], {
+      env: { GITHUB_REF_NAME: ref, GITHUB_OUTPUT: output },
+    });
+    return readFileSync(output, 'utf8').trim();
+  };
+
+  try {
+    expect(select('npm/preview')).toBe('dist_tag=next');
+    expect(select('npm/latest')).toBe('dist_tag=latest');
+    expect(select('main')).toBe('dist_tag=latest');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 });
 
