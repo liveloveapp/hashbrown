@@ -1,5 +1,8 @@
 import { isRecord } from './workbench-capture';
-import type { ReleaseDemoKind } from './workbench-release-result';
+import {
+  type ReleaseDemoKind,
+  subagentLabel,
+} from './workbench-release-result';
 import type { TurnEvidence } from './workbench-result-steps';
 
 /** Map scripted transport observations and actual SDK snapshots to the same turn. */
@@ -99,7 +102,9 @@ export function releaseSteps(
           'policy',
           'Hashbrown',
           'Retries the same request',
-          'HttpTransport waits 500 ms, then retries with the same run ID.',
+          release?.kind === 'http-retries' && release.retryAfter === 1
+            ? 'Retry-After overrides the 500 ms default. HttpTransport waits one second and reuses the run ID.'
+            : 'HttpTransport retries with the same run ID.',
           undefined,
           { label: 'Retry attempt', data: request },
         );
@@ -110,7 +115,7 @@ export function releaseSteps(
           'Hashbrown',
           'Starts a chat run',
           lesson === 'subagents'
-            ? 'The scripted stream sends a SUBAGENT_STARTED event for each invocation.'
+            ? 'The server starts two Returns checks in parallel. Each SUBAGENT_STARTED event has a distinct subagentRunId.'
             : 'HttpTransport sends the request to a simulated endpoint in the browser.',
           undefined,
           { label: 'Chat request', data: request },
@@ -126,7 +131,7 @@ export function releaseSteps(
           'Renderer',
           'Groups replies by run',
           framework +
-            ' renders each reply under its author using the subagent run ID.',
+            ' keys each row by subagentRunId. Both calls share a name, and the second call finished first.',
           undefined,
           { label: 'Subagent runs', data: release.runs },
         );
@@ -151,7 +156,14 @@ export function releaseSteps(
       attempts = release.statuses.length;
       const detail = {
         label: 'HTTP response',
-        data: { attempt: attempts, status },
+        data: {
+          attempt: attempts,
+          status,
+          ...(status === 429 &&
+            release.retryAfter && {
+              headers: { 'Retry-After': String(release.retryAfter) },
+            }),
+        },
       };
       if (status === 429)
         add(
@@ -159,7 +171,11 @@ export function releaseSteps(
           'response',
           'Browser',
           'Returns HTTP 429',
-          'The endpoint rejects the request before it starts streaming. This status matches the retry policy.',
+          release.retryAfter
+            ? 'The endpoint rejects the request before streaming and sends Retry-After: ' +
+                release.retryAfter +
+                '.'
+            : 'The endpoint rejects the request before streaming.',
           undefined,
           detail,
         );
@@ -187,11 +203,11 @@ export function releaseSteps(
         item,
         'progress',
         'Hashbrown',
-        'Tracks active subagents',
+        'Tracks both Returns calls',
         (framework.toLowerCase() === 'react'
           ? 'chat.subagents'
           : 'chat.subagents()') +
-          ' tracks each invocation by ID, even when names repeat.',
+          ' exposes a run for each call. The ID suffixes /window and /receipt distinguish them.',
         undefined,
         { label: 'Active runs', data: release.runs },
       );
@@ -201,12 +217,12 @@ export function releaseSteps(
         item,
         pending ? 'handler' : 'ready',
         'Hashbrown',
-        completed.name + ' finishes',
+        subagentLabel(completed) + ' finishes',
         pending
-          ? 'The reply carries its author’s subagentRunId. ' +
-              pending.name +
+          ? 'The second call finishes first. Its subagentRunId matches /receipt. ' +
+              subagentLabel(pending) +
               ' is still running.'
-          : 'SUBAGENT_FINISHED closes this invocation. The parent chat has its own lifecycle.',
+          : 'SUBAGENT_FINISHED closes the window check. The parent chat can continue after both checks finish.',
         undefined,
         { label: 'Completed run', data: completed },
       );

@@ -1,3 +1,8 @@
+import { schemaInteropExcerpts } from './schema-interop-excerpts';
+import { conversationRecoveryExcerpts } from './conversation-recovery-excerpts';
+import { exposeMarkdownExcerpts } from './expose-markdown-excerpts';
+import { sourcesAttributionExcerpts } from './sources-attribution-excerpts';
+import { providerCodeExecutionExcerpts } from './provider-code-execution-excerpts';
 import type {
   SourceFocus,
   SourceRanges,
@@ -5,7 +10,8 @@ import type {
 import type { WorkbenchLessonId } from '../components/workbench/workbench-lessons';
 
 type Location = NonNullable<SourceRanges[SourceFocus]> & { path: string };
-type Points = Partial<Record<SourceFocus, Location>>;
+/** Map teaching steps to source highlights. */
+export type Points = Partial<Record<SourceFocus, Location>>;
 
 // Resolve context and emphasis independently. Both move with the code, and
 // missing, oversized, or out-of-context highlights fail the source build.
@@ -49,8 +55,10 @@ function sections(path: string, source: string) {
   };
 }
 
-type Section = ReturnType<typeof sections>;
-type File = (name: string) => Section;
+/** Select a bounded excerpt and highlight within a registered file. */
+export type Section = ReturnType<typeof sections>;
+/** Look up a source file registered to the current lesson. */
+export type File = (name: string) => Section;
 
 /** Resolve lesson actions against real code and keep each highlight local to its file. */
 export function workbenchExcerpts(
@@ -128,6 +136,17 @@ function lessonPoints(
   });
 
   switch (lesson) {
+    case 'schema-interop':
+      return schemaInteropExcerpts(sdk, react, file);
+    case 'conversation-recovery':
+      return conversationRecoveryExcerpts(sdk, react, file);
+    case 'expose-markdown':
+      return exposeMarkdownExcerpts(sdk, react, file);
+    case 'sources-attribution':
+      return sourcesAttributionExcerpts(sdk, react, file);
+    case 'provider-code-execution':
+      return providerCodeExecutionExcerpts(sdk, react, file);
+
     case 'tool-grouping': {
       const transport = file('runtime/workbench-release.ts');
       const renderRows = file(
@@ -177,11 +196,11 @@ function lessonPoints(
         return {
           ...common,
           request: transport(
-            'Start two invocations',
-            'const research = runId',
-            "name: 'Review'",
+            'Start two calls to Returns',
+            'const windowId = runId',
+            'subagentRunId: receiptId',
             'type: EventType.SUBAGENT_STARTED',
-            "name: 'Review'",
+            'subagentRunId: receiptId',
           ),
           progress: sdk(
             'Read active subagents',
@@ -197,15 +216,15 @@ function lessonPoints(
           ),
           ready: transport(
             'Finish each invocation',
-            '...reply(research',
-            'EventType.SUBAGENT_FINISHED, subagentRunId: review',
-            'EventType.SUBAGENT_FINISHED, subagentRunId: review',
+            '...reply(receiptId',
+            'EventType.SUBAGENT_FINISHED, subagentRunId: windowId',
+            'EventType.SUBAGENT_FINISHED, subagentRunId: windowId',
           ),
           render: sdk(
-            'Render each subagent',
+            'Key the rows by invocation ID',
             react ? 'result.runs.map' : '@for (run of result.runs',
             '</article>',
-            'run.reply',
+            'run.subagentRunId',
             '</p>',
           ),
         };
@@ -217,13 +236,14 @@ function lessonPoints(
             ? 'const chat = useChat({'
             : 'private readonly chat = chatResource({',
           '});',
-          'transport',
+          react ? 'transport,' : 'transport: this.transport',
         ),
         response: transport(
           'Simulate a rate limit',
           'fetchImpl: async',
-          'return new Response(',
-          'return new Response(',
+          'Retry-After',
+          'status: 429',
+          'Retry-After',
         ),
         policy: transport(
           'Bound the retry',
@@ -302,11 +322,15 @@ function lessonPoints(
         prose,
         react ? '</ProseRenderer>' : '/>',
       );
-      const citation = section(
-        'Inspect a citation',
-        react ? 'function inspectCitation(' : 'protected inspect(event:',
-        '}',
+      const text = render(
+        react ? '{message.recipe?.kind' : '[text]=',
+        'message.content',
       );
+      const completion = render(
+        react ? 'isComplete={' : '[isComplete]',
+        react ? 'message.id !==' : '[isComplete]',
+      );
+      const citation = render(react ? 'onCitationClick=' : '(citationClick)=');
       return {
         ...common,
         prompt: render(prose, react ? 'isComplete={' : '[isComplete]'),
@@ -315,18 +339,12 @@ function lessonPoints(
           resource,
           react ? '});' : 'workbenchTextSystem,',
         )(resource, 'workbenchTextSystem,'),
-        parse: section(
-          'Capture the Markdown',
-          'store.recordRecipe(',
-          ');',
-        )('store.recordRecipe(', 'requestId'),
+        parse: text,
         render: render(prose, react ? 'isComplete={' : '[isComplete]'),
-        marker: render(
-          react ? '{message.recipe?.kind' : '[text]=',
-          'message.content',
-        ),
-        definition: citation('citation.url)'),
-        citation: citation('store.inspectCitation(', 'url:'),
+        marker: text,
+        definition: completion,
+        citation,
+        cancel: completion,
       };
     }
 

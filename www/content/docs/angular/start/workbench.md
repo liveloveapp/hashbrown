@@ -42,40 +42,45 @@ The local server uses the real OpenAI adapter, keeps the model and output limit 
 
 ## Lesson reference
 
-| Lesson                                                                              | Local URL                                      | Behavior                                                                   |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
-| [First plan](/docs/angular/start/quick)                                             | `/angular.html?lesson=first-plan`              | One tool-free request and a trusted preview; no application write.         |
-| [Messages and turns](/docs/angular/concept/ai-basics)                               | `/angular.html?lesson=conversation`            | Retained messages, stable thread identity and fresh run identity.          |
-| [System instructions](/docs/angular/concept/system-instructions)                    | `/angular.html?lesson=system-instructions`     | Browser declaration and public effective policy at provider mapping.       |
-| [Generative UI](/docs/angular/concept/components)                                   | `/angular.html?lesson=generative-ui`           | Streamed props and the trusted SummaryCard.                                |
-| [Tools](/docs/angular/concept/functions)                                            | `/angular.html?lesson=tools`                   | Browser context, tool result, and continuation.                            |
-| [Tool grouping](/docs/angular/concept/functions#display-tool-steps)                 | `/angular.html?lesson=tool-grouping`           | Consecutive successes share a row. A failed order lookup stays separate.   |
-| [Structured output](/docs/angular/concept/structured-output)                        | `/angular.html?lesson=structured-output`       | Plain typed plan data rendered by the application.                         |
-| [Streaming](/docs/angular/concept/streaming)                                        | `/angular.html?lesson=streaming`               | Partial title text and resolved steps.                                     |
-| [Schemas](/docs/angular/concept/schema)                                             | `/angular.html?lesson=schemas`                 | The exact response contract and application validation.                    |
-| [Decisions](/docs/angular/concept/decisions)                                        | `/angular.html?lesson=decisions`               | Complete typed choices, confidence and explicit application.               |
-| [Debugging](/docs/angular/concept/debugging)                                        | `/angular.html?lesson=debugging`               | Local HTTP denial, same-conversation recovery, and captured evidence.      |
-| [HTTP retries](/docs/angular/migrations/v0-9#retry-a-rejected-request)              | `/angular.html?lesson=http-retries`            | One rejected request and an automatic retry before streaming.              |
-| [Request transformation](/docs/angular/concept/transform-request-options)           | `/angular.html?lesson=request-transformation`  | Actual server callback, added instructions, and preserved provider fields. |
-| [Prose](/docs/angular/recipes/prose)                                                | `/angular.html?lesson=prose`                   | Streamed Markdown and actual source-reference selection.                   |
-| [Predictive suggestions](/docs/angular/recipes/predictive-actions)                  | `/angular.html?lesson=predictions`             | Current-context completions and explicit acceptance or dismissal.          |
-| [UI selection](/docs/angular/recipes/ui-selection)                                  | `/angular.html?lesson=ui-selection`            | Whole candidate decisions, app-owned views, and manual choice.             |
-| [Shared agent state](/docs/angular/concept/shared-agent-state)                      | `/angular.html?lesson=shared-state`            | Explicit local state replacement, agent drafts, commit, and rollback.      |
-| [Activities](/docs/angular/concept/activities)                                      | `/angular.html?lesson=activities`              | Actual agent progress messages, links, and fresh activity IDs.             |
-| [Subagents](/docs/angular/concept/activities#follow-native-subagent-invocations)    | `/angular.html?lesson=subagents`               | Overlapping runs and replies linked by `subagentRunId`.                    |
-| [Interrupt and resume](/docs/angular/concept/interrupt-and-resume)                  | `/angular.html?lesson=interrupts`              | Complete approval batches and continuation within the same user turn.      |
-| [Message history](/docs/angular/concept/message-history)                            | `/angular.html?lesson=message-history`         | Keep completed text, clear SDK history, restore and continue.              |
-| [Save text conversations](/docs/angular/recipes/browser-history)                    | `/angular.html?lesson=save-text-conversations` | Explicit browser saves, hard refresh and validated text loading.           |
-| [Server-owned threads](/docs/angular/recipes/threads)                               | `/angular.html?lesson=server-threads`          | Explicit server saves, refresh and version conflicts.                      |
-| [Public endpoints](/docs/angular/recipes/public-endpoint)                           | `/angular.html?lesson=public-endpoint`         | Identity and ownership checks before provider work.                        |
-| [Production recovery](/docs/angular/platform/b4run)                                 | `/angular.html?lesson=production-recovery`     | Pending approvals restored from Postgres after a restart.                  |
-| [Decisions in agents](/docs/angular/recipes/decisions-in-agents)                    | `/angular.html?lesson=agent-decisions`         | Server route decisions and fixed read-only handlers.                       |
-| [JSON parser](/docs/angular/recipes/json-parser)                                    | `/angular.html?lesson=json-parser`             | Raw JSON, real parser values and final document validation.                |
-| [Natural language forms](/docs/angular/recipes/natural-language-to-structured-data) | `/angular.html?lesson=natural-forms`           | Review, edit and explicitly apply a generated draft.                       |
-| [UI Kits](/docs/angular/recipes/ui-kits)                                            | `/angular.html?lesson=ui-kits`                 | Actual kit registry, trusted variants, and explicit acceptance.            |
-| [UI chatbot](/docs/angular/recipes/ui-chatbot)                                      | `/angular.html?lesson=ui-chatbot`              | A proposal, accepted state, and a read-only follow-up.                     |
-| [JavaScript runtime](/docs/angular/concept/runtime)                                 | `/angular.html?lesson=javascript-runtime`      | Actual QuickJS code, validated host calls, results and errors.             |
-| [Local models](/docs/angular/recipes/local-models)                                  | `/angular.html?lesson=local-models`            | Native model preparation, local structured chat and explicit acceptance.   |
+| Lesson                                                                              | Local URL                                      | Behavior                                                                      |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| [First plan](/docs/angular/start/quick)                                             | `/angular.html?lesson=first-plan`              | One tool-free request and a trusted preview; no application write.            |
+| [Messages and turns](/docs/angular/concept/ai-basics)                               | `/angular.html?lesson=conversation`            | Retained messages, stable thread identity and fresh run identity.             |
+| [System instructions](/docs/angular/concept/system-instructions)                    | `/angular.html?lesson=system-instructions`     | Browser declaration and public effective policy at provider mapping.          |
+| [Generative UI](/docs/angular/concept/components)                                   | `/angular.html?lesson=generative-ui`           | Streamed props and the trusted SummaryCard.                                   |
+| [Tools](/docs/angular/concept/functions)                                            | `/angular.html?lesson=tools`                   | Browser context, tool result, and continuation.                               |
+| [Tool grouping](/docs/angular/concept/functions#display-tool-steps)                 | `/angular.html?lesson=tool-grouping`           | Consecutive successes share a row. A failed order lookup stays separate.      |
+| [Sources and attributions](/docs/angular/concept/sources-attribution)               | `/angular.html?lesson=sources-attribution`     | Two unique sources and three answer-level attributions.                       |
+| [Structured output](/docs/angular/concept/structured-output)                        | `/angular.html?lesson=structured-output`       | Plain typed plan data rendered by the application.                            |
+| [Streaming](/docs/angular/concept/streaming)                                        | `/angular.html?lesson=streaming`               | Partial title text and resolved steps.                                        |
+| [Schemas](/docs/angular/concept/schema)                                             | `/angular.html?lesson=schemas`                 | The exact response contract and application validation.                       |
+| [Schema interop](/docs/angular/recipes/using-zod)                                   | `/angular.html?lesson=schema-interop`          | A Zod ownership check rejects a structurally valid order ID.                  |
+| [Decisions](/docs/angular/concept/decisions)                                        | `/angular.html?lesson=decisions`               | Complete typed choices, confidence and explicit application.                  |
+| [Debugging](/docs/angular/concept/debugging)                                        | `/angular.html?lesson=debugging`               | Local HTTP denial, same-conversation recovery, and captured evidence.         |
+| [HTTP retries](/docs/angular/migrations/v0-9#retry-a-rejected-request)              | `/angular.html?lesson=http-retries`            | One rejected request and an automatic retry before streaming.                 |
+| [Conversation recovery](/docs/angular/concept/conversation-recovery)                | `/angular.html?lesson=conversation-recovery`   | A carrier record settles a pending label request without repeating the write. |
+| [Request transformation](/docs/angular/concept/transform-request-options)           | `/angular.html?lesson=request-transformation`  | Actual server callback, added instructions, and preserved provider fields.    |
+| [Prose](/docs/angular/recipes/prose)                                                | `/angular.html?lesson=prose`                   | Streamed Markdown and actual source-reference selection.                      |
+| [Expose Markdown](/docs/angular/migrations/prose)                                   | `/angular.html?lesson=expose-markdown`         | The model supplies Markdown and the app configures citations.                 |
+| [Predictive suggestions](/docs/angular/recipes/predictive-actions)                  | `/angular.html?lesson=predictions`             | Current-context completions and explicit acceptance or dismissal.             |
+| [UI selection](/docs/angular/recipes/ui-selection)                                  | `/angular.html?lesson=ui-selection`            | Whole candidate decisions, app-owned views, and manual choice.                |
+| [Shared agent state](/docs/angular/concept/shared-agent-state)                      | `/angular.html?lesson=shared-state`            | Explicit local state replacement, agent drafts, commit, and rollback.         |
+| [Activities](/docs/angular/concept/activities)                                      | `/angular.html?lesson=activities`              | Actual agent progress messages, links, and fresh activity IDs.                |
+| [Subagents](/docs/angular/concept/activities#follow-native-subagent-invocations)    | `/angular.html?lesson=subagents`               | Overlapping runs and replies linked by `subagentRunId`.                       |
+| [Interrupt and resume](/docs/angular/concept/interrupt-and-resume)                  | `/angular.html?lesson=interrupts`              | Complete approval batches and continuation within the same user turn.         |
+| [Message history](/docs/angular/concept/message-history)                            | `/angular.html?lesson=message-history`         | Keep completed text, clear SDK history, restore and continue.                 |
+| [Save text conversations](/docs/angular/recipes/browser-history)                    | `/angular.html?lesson=save-text-conversations` | Explicit browser saves, hard refresh and validated text loading.              |
+| [Server-owned threads](/docs/angular/recipes/threads)                               | `/angular.html?lesson=server-threads`          | Explicit server saves, refresh and version conflicts.                         |
+| [Public endpoints](/docs/angular/recipes/public-endpoint)                           | `/angular.html?lesson=public-endpoint`         | Identity and ownership checks before provider work.                           |
+| [Production recovery](/docs/angular/platform/b4run)                                 | `/angular.html?lesson=production-recovery`     | Pending approvals restored from Postgres after a restart.                     |
+| [Decisions in agents](/docs/angular/recipes/decisions-in-agents)                    | `/angular.html?lesson=agent-decisions`         | Server route decisions and fixed read-only handlers.                          |
+| [JSON parser](/docs/angular/recipes/json-parser)                                    | `/angular.html?lesson=json-parser`             | Raw JSON, real parser values and final document validation.                   |
+| [Natural language forms](/docs/angular/recipes/natural-language-to-structured-data) | `/angular.html?lesson=natural-forms`           | Review, edit and explicitly apply a generated draft.                          |
+| [UI Kits](/docs/angular/recipes/ui-kits)                                            | `/angular.html?lesson=ui-kits`                 | Actual kit registry, trusted variants, and explicit acceptance.               |
+| [UI chatbot](/docs/angular/recipes/ui-chatbot)                                      | `/angular.html?lesson=ui-chatbot`              | A proposal, accepted state, and a read-only follow-up.                        |
+| [JavaScript runtime](/docs/angular/concept/runtime)                                 | `/angular.html?lesson=javascript-runtime`      | Actual QuickJS code, validated host calls, results and errors.                |
+| [Provider code execution](/docs/angular/platform/openai#code-execution)             | `/angular.html?lesson=provider-code-execution` | Scripted provider events carry a calculation and a CSV citation.              |
+| [Local models](/docs/angular/recipes/local-models)                                  | `/angular.html?lesson=local-models`            | Native model preparation, local structured chat and explicit acceptance.      |
 
 ## Inspect and replay
 

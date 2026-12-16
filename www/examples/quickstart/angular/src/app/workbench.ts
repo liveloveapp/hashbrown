@@ -1,3 +1,8 @@
+import { SchemaInteropWorkbenchConversation } from './schema-interop-workbench';
+import { ConversationRecoveryWorkbenchConversation } from './conversation-recovery-workbench';
+import { ExposeMarkdownWorkbenchConversation } from './expose-markdown-workbench';
+import { SourcesAttributionWorkbenchConversation } from './sources-attribution-workbench';
+import { ProviderCodeExecutionWorkbenchConversation } from './provider-code-execution-workbench';
 import { ReleaseWorkbenchConversation } from './release-workbench';
 import { RecordedWorkbench } from './recorded-workbench';
 import { isRecordedSession } from '../../../runtime/workbench-guided-lessons';
@@ -356,6 +361,11 @@ export class WorkbenchConversation implements AfterViewInit {
   selector: 'app-workbench',
   imports: [
     RecordedWorkbench,
+    SchemaInteropWorkbenchConversation,
+    ConversationRecoveryWorkbenchConversation,
+    ExposeMarkdownWorkbenchConversation,
+    SourcesAttributionWorkbenchConversation,
+    ProviderCodeExecutionWorkbenchConversation,
     ReleaseWorkbenchConversation,
     WorkbenchConversation,
     RuntimeWorkbenchConversation,
@@ -376,6 +386,36 @@ export class WorkbenchConversation implements AfterViewInit {
   template: `@for (conversation of conversations(); track conversation.id) {
     @if (recorded(conversation.id)) {
       <app-recorded-workbench
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'schema-interop') {
+      <app-schema-interop-workbench-conversation
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'conversation-recovery') {
+      <app-conversation-recovery-workbench-conversation
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'expose-markdown') {
+      <app-expose-markdown-workbench-conversation
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'sources-attribution') {
+      <app-sources-attribution-workbench-conversation
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'provider-code-execution') {
+      <app-provider-code-execution-workbench-conversation
         [hidden]="conversation.id !== activeId()"
         [active]="conversation.id === activeId()"
         [navigation]="navigation(conversation.id)"
@@ -482,6 +522,7 @@ export class Workbench {
       isRecordedSession(window.location.search, id)
     );
   }
+  protected readonly lessonId = getWorkbenchLesson(window.location.search).id;
   protected readonly scripted =
     getWorkbenchLesson(window.location.search).protocol === 'scripted';
   readonly production =
@@ -512,7 +553,7 @@ export class Workbench {
         getWorkbenchLesson(window.location.search).id === 'tool-grouping'
           ? 'Order lookup'
           : this.scripted
-            ? 'Returns policy'
+            ? 'Returns'
             : 'Two-step plan',
     },
   ]);

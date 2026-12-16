@@ -7,9 +7,6 @@ meta:
 
 # Microsoft Azure OpenAI
 
-<hb-docs-demo demo="canonical-workbench-first-plan-react">
-</hb-docs-demo>
-
 Use Azure OpenAI when your application calls a deployment managed in Azure. The Hashbrown adapter keeps the browser's AG-UI contract the same while the server supplies the Azure endpoint, authentication, and deployment name. It uses the Responses API, so endpoint and API-version configuration matter before we write the route.
 
 The client example uses OpenAI. Verify deployment names, credentials, and Microsoft Entra authentication against the target Azure resource.
@@ -434,7 +431,16 @@ Each execution appears in the assistant message's `serverToolCalls` with `name: 
 
 A completed native execution settles as `status: 'complete'` with `outcome: 'success'`. Native failed or incomplete executions settle with `outcome: 'failure'`, a readable `error` and a rejected public `result`. Successful `result.value` contains the serialized native result, including `code`, `container_id`, `status` and `outputs` (logs or image values). Native `code: null` means the provider did not supply code. Image outputs with a real URL can also appear in the call's `sources`.
 
-Generated-file annotations belong to the assistant answer. Find a citation's source by matching `citation.sourceId` to `source.id` across the message's own `sources` and its calls' `sources`. A file source has `kind: 'file'`, `fileId`, a `title` and, when supplied, `containerId`. Hashbrown does not invent a download URL or attach an answer file to a guessed execution. Character positions and quotes are optional: invalid spans, ambiguous Unicode offsets and noncontiguous text parts retain their source references without fabricated positions.
+## Explore it in the workbench
+
+Azure OpenAI exposes the same client-side fields as this scripted OpenAI example. The tool logs contain the $42 refund, and the assistant cites the CSV file.
+
+<hb-workbench lesson="provider-code-execution">
+</hb-workbench>
+
+### File citations
+
+Find a citation's source by matching `citation.sourceId` to `source.id` across the message's own `sources` and its calls' `sources`. A file source has `kind: 'file'`, `fileId`, a `title` and, when supplied, `containerId`. Hashbrown does not invent a download URL or attach an answer file to a guessed execution. Character positions and quotes are optional: invalid spans, ambiguous Unicode offsets and noncontiguous text parts retain their source references without fabricated positions.
 
 Your server owns file retrieval and storage. Use the native file/container IDs with the provider's file APIs, applying your app's access checks, and provide your own download route if needed. Containers and files remain provider-owned and ephemeral.
 
@@ -501,10 +507,3 @@ const stream = HashbrownAzure.stream.text({
 ```
 
 [Learn more about transformRequestOptions](/docs/react/concept/transform-request-options)
-
-## Explore it in the workbench
-
-The [example server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) maps an OpenAI response to AG-UI events. Hashbrown resolves the streamed props against the exposed schema, and React renders `SummaryCard`. Rendering the preview leaves the saved plan unchanged.
-
-<hb-workbench-launcher lesson="first-plan">
-</hb-workbench-launcher>

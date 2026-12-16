@@ -131,6 +131,66 @@ export const WORKBENCH_LESSON_FILES: Readonly<
 > = {
   'generative-ui': chat,
   tools: chat,
+  'schema-interop': lesson(
+    [react('SchemaInteropWorkbench.tsx')],
+    [angular('schema-interop-workbench.ts')],
+    [
+      'runtime/workbench-schema-interop.ts',
+      'runtime/workbench-scripted-run.ts',
+      'runtime/workbench-local-script-results.ts',
+    ],
+  ),
+  'conversation-recovery': lesson(
+    [react('ConversationRecoveryWorkbench.tsx')],
+    [angular('conversation-recovery-workbench.ts')],
+    [
+      'runtime/workbench-conversation-recovery.ts',
+      'runtime/workbench-conversation-recovery-session.ts',
+    ],
+  ),
+  'expose-markdown': lesson(
+    [react('ExposeMarkdownWorkbench.tsx')],
+    [angular('expose-markdown-workbench.ts')],
+    [
+      'runtime/workbench-expose-markdown.ts',
+      'runtime/workbench-scripted-run.ts',
+      'runtime/workbench-local-script-results.ts',
+    ],
+  ),
+  'sources-attribution': lesson(
+    [
+      react('SourcesAttributionWorkbench.tsx'),
+      react('SourcesAttributionResultView.tsx'),
+      react('useEvidenceChat.ts'),
+    ],
+    [
+      angular('sources-attribution-workbench.ts'),
+      angular('sources-attribution-result-view.ts'),
+      angular('evidence-chat.ts'),
+    ],
+    [
+      'runtime/workbench-sources-attribution.ts',
+      'runtime/workbench-evidence-chat.ts',
+      'runtime/workbench-evidence-result.ts',
+    ],
+  ),
+  'provider-code-execution': lesson(
+    [
+      react('ProviderCodeExecutionWorkbench.tsx'),
+      react('ProviderCodeExecutionResultView.tsx'),
+      react('useEvidenceChat.ts'),
+    ],
+    [
+      angular('provider-code-execution-workbench.ts'),
+      angular('provider-code-execution-result-view.ts'),
+      angular('evidence-chat.ts'),
+    ],
+    [
+      'runtime/workbench-provider-code-execution.ts',
+      'runtime/workbench-evidence-chat.ts',
+      'runtime/workbench-evidence-result.ts',
+    ],
+  ),
   subagents: release,
   'tool-grouping': lesson(
     [react('ReleaseWorkbench.tsx'), react('OrderRows.tsx')],

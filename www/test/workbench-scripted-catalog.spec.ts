@@ -60,20 +60,30 @@ for (const lesson of ['subagents', 'http-retries'] as const) {
         expect(states).toContainEqual(
           expect.objectContaining({
             runs: [
-              expect.objectContaining({ name: 'Research', status: 'complete' }),
-              expect.objectContaining({ name: 'Review', status: 'running' }),
+              expect.objectContaining({
+                name: 'Returns',
+                status: 'running',
+                subagentRunId: expect.stringMatching(/\/window$/),
+              }),
+              expect.objectContaining({
+                name: 'Returns',
+                status: 'complete',
+                subagentRunId: expect.stringMatching(/\/receipt$/),
+              }),
             ],
           }),
         );
         expect(states?.at(-1)).toMatchObject({
           runs: [
             {
-              name: 'Research',
+              name: 'Returns',
+              subagentRunId: expect.stringMatching(/\/window$/),
               status: 'complete',
               reply: expect.stringContaining('30 days'),
             },
             {
-              name: 'Review',
+              name: 'Returns',
+              subagentRunId: expect.stringMatching(/\/receipt$/),
               status: 'complete',
               reply: expect.stringContaining('receipt'),
             },
@@ -184,4 +194,69 @@ for (const framework of ['react', 'angular'] as const) {
         expect(existsSync(base + suffix), suffix).toBe(true);
     },
   );
+}
+
+for (const framework of ['react', 'angular'] as const) {
+  for (const [lesson, outcome] of [
+    [
+      'schema-interop',
+      {
+        decision: 'Eligible for return',
+        orderId: 'ORD-1041',
+        blocked: 'ORD-1099',
+      },
+    ],
+    [
+      'conversation-recovery',
+      { phase: 'complete', labelId: 'RL-1041', toolExecutions: 0 },
+    ],
+    [
+      'expose-markdown',
+      {
+        stage: 'definition',
+        children: {
+          complete: true,
+          value: expect.stringContaining('https://example.com/returns'),
+        },
+      },
+    ],
+    [
+      'sources-attribution',
+      {
+        sources: [{ id: 'returns' }, { id: 'carrier' }],
+        attributions: [expect.anything(), expect.anything(), expect.anything()],
+      },
+    ],
+    [
+      'provider-code-execution',
+      { output: '$42.00', file: { title: 'refund-1041.csv' } },
+    ],
+  ] as const) {
+    test(`${framework} ${lesson} ends on the recorded evidence and discloses scripted inputs`, () => {
+      const id = workbenchMediaId(lesson, framework);
+      const base = resolve(import.meta.dirname, '../public/video/docs', id);
+      const capture = parseWorkbenchCapture(
+        JSON.parse(readFileSync(base + '-capture.json', 'utf8')),
+      );
+
+      const events = capture?.events ?? [];
+      const steps = resultSteps(events, 1, lesson, framework);
+      const final = recordedResult(lesson, events[steps.at(-1)?.index ?? -1]);
+
+      expect(capture).toMatchObject({ framework, lesson });
+      expect(events.at(-1)?.status).toBe('complete');
+      expect(final?.scenario).toMatchObject({ kind: lesson, ...outcome });
+      expect(steps.length).toBeGreaterThanOrEqual(4);
+      expect(findWorkbenchLesson(lesson)).toMatchObject({
+        protocol: 'scripted',
+        endpoint: '',
+      });
+      expect(DOCS_DEMOS[id]?.recording).toMatch(/scripted/i);
+      expect(readFileSync(base + '-transcript.txt', 'utf8')).toMatch(
+        /scripted/i,
+      );
+      for (const suffix of workbenchMediaSuffixes)
+        expect(existsSync(base + suffix), suffix).toBe(true);
+    });
+  }
 }

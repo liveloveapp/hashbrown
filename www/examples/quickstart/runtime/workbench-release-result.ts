@@ -1,5 +1,31 @@
+import {
+  type ExposeMarkdownResult,
+  isExposeMarkdownResult,
+  isSchemaInteropResult,
+  type SchemaInteropResult,
+} from './workbench-local-script-results';
+import {
+  type ConversationRecoveryResult,
+  isConversationRecoveryResult,
+} from './workbench-conversation-recovery';
+import {
+  isProviderCodeExecutionResult,
+  isSourcesAttributionResult,
+  type ProviderCodeExecutionResult,
+  type SourcesAttributionResult,
+} from './workbench-evidence-result';
+
 /** The browser-only scenarios use actual SDK events and scripted server responses. */
 export type ReleaseDemoKind = 'tool-grouping' | 'subagents' | 'http-retries';
+
+/** Keep the invocation suffix visible while the full ID remains available for inspection. */
+export function subagentLabel(run: {
+  readonly name: string;
+  readonly subagentRunId: string;
+}) {
+  const id = run.subagentRunId;
+  return run.name + ' ' + id.slice(Math.max(0, id.lastIndexOf('/')));
+}
 
 /** Public display fields retained for each row, including the original call IDs. */
 export interface OrderRow {
@@ -13,6 +39,11 @@ export interface OrderRow {
 
 /** The limited fields displayed by the SDK clients and read-only player. */
 export type WorkbenchReleaseResult =
+  | SchemaInteropResult
+  | ConversationRecoveryResult
+  | ExposeMarkdownResult
+  | SourcesAttributionResult
+  | ProviderCodeExecutionResult
   | { readonly kind: 'tool-grouping'; readonly rows: readonly OrderRow[] }
   | {
       readonly kind: 'subagents';
@@ -26,6 +57,7 @@ export type WorkbenchReleaseResult =
   | {
       readonly kind: 'http-retries';
       readonly statuses: readonly number[];
+      readonly retryAfter?: 1 | 6;
       readonly reply: string;
     };
 
@@ -34,6 +66,14 @@ export function isWorkbenchReleaseResult(
   value: unknown,
 ): value is WorkbenchReleaseResult {
   if (!value || typeof value !== 'object' || !('kind' in value)) return false;
+  if (value.kind === 'schema-interop') return isSchemaInteropResult(value);
+  if (value.kind === 'conversation-recovery')
+    return isConversationRecoveryResult(value);
+  if (value.kind === 'expose-markdown') return isExposeMarkdownResult(value);
+  if (value.kind === 'sources-attribution')
+    return isSourcesAttributionResult(value);
+  if (value.kind === 'provider-code-execution')
+    return isProviderCodeExecutionResult(value);
   if (value.kind === 'tool-grouping') {
     if (
       !('rows' in value) ||
@@ -75,6 +115,9 @@ export function isWorkbenchReleaseResult(
       Array.isArray(value.statuses) &&
       (value.statuses.length === 1 || value.statuses.length === 2) &&
       value.statuses[0] === 429 &&
+      (!('retryAfter' in value) ||
+        value.retryAfter === 1 ||
+        (value.retryAfter === 6 && value.statuses.length === 1)) &&
       (value.statuses.length === 1 ? !value.reply : value.statuses[1] === 200)
     );
   }

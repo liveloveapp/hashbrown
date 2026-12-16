@@ -16,7 +16,7 @@ test('the December 15 release banner appears only in its planned window', () => 
   expect(currentSiteAnnouncement(expiry)?.id).not.toBe(banner?.id);
 });
 
-test('the 0.9 announcement links to its dated article with all four demos', () => {
+test('the 0.9 announcement links to its dated article with the six embedded demos and three linked lessons', () => {
   const post = listBlogPosts().find(({ slug }) =>
     slug.endsWith('-hashbrown-v-0-9-0'),
   );
@@ -32,6 +32,16 @@ test('the 0.9 announcement links to its dated article with all four demos', () =
   expect(post?.body).toContain('<hb-workbench lesson="tool-grouping">');
   expect(post?.body).toContain('<hb-workbench lesson="http-retries">');
   expect(post?.body).toContain('<hb-workbench lesson="subagents">');
+  expect(post?.body?.match(/<hb-workbench /g)).toHaveLength(6);
+  for (const lesson of ['schema-interop', 'conversation-recovery'])
+    expect(post?.body).toContain(`<hb-workbench lesson="${lesson}">`);
+  for (const lesson of [
+    'expose-markdown',
+    'sources-attribution',
+    'provider-code-execution',
+  ])
+    for (const sdk of SDKS)
+      expect(post?.body).toContain(`${sdk}.html?lesson=${lesson}`);
   expect(post?.body).not.toMatch(/<hb-(?:subagent|http-retry)-demo>/);
 });
 

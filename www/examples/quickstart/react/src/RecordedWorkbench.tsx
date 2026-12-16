@@ -1,3 +1,9 @@
+import { subagentLabel } from '../../runtime/workbench-release-result';
+import { SchemaInteropView } from './SchemaInteropWorkbench';
+import { ConversationRecoveryView } from './ConversationRecoveryWorkbench';
+import { ExposeMarkdownView } from './ExposeMarkdownWorkbench';
+import { SourcesAttributionResultView } from './SourcesAttributionResultView';
+import { ProviderCodeExecutionResultView } from './ProviderCodeExecutionResultView';
 import { OrderRows } from './OrderRows';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
@@ -50,6 +56,21 @@ export function RecordedWorkbench({
         result &&
         createPortal(
           <div className="wb-recorded-result">
+            {result.scenario?.kind === 'schema-interop' && (
+              <SchemaInteropView result={result.scenario} />
+            )}
+            {result.scenario?.kind === 'conversation-recovery' && (
+              <ConversationRecoveryView result={result.scenario} />
+            )}
+            {result.scenario?.kind === 'expose-markdown' && (
+              <ExposeMarkdownView result={result.scenario} />
+            )}
+            {result.scenario?.kind === 'sources-attribution' && (
+              <SourcesAttributionResultView result={result.scenario} />
+            )}
+            {result.scenario?.kind === 'provider-code-execution' && (
+              <ProviderCodeExecutionResultView result={result.scenario} />
+            )}
             {result.facts.length > 0 && (
               <dl>
                 {result.facts.map(({ label, value, status }) => (
@@ -63,8 +84,8 @@ export function RecordedWorkbench({
             {result.rows && <OrderRows rows={result.rows} />}
             {result.runs?.map((run) => (
               <article key={run.subagentRunId} data-status={run.status}>
-                <strong>
-                  {run.name} · {run.status}
+                <strong title={run.subagentRunId}>
+                  {subagentLabel(run)} · {run.status}
                 </strong>
                 {run.reply && <p>{run.reply}</p>}
               </article>

@@ -7,9 +7,6 @@ meta:
 
 # Rename Markdown rendering to prose
 
-<hb-docs-demo demo="canonical-workbench-prose-angular">
-</hb-docs-demo>
-
 Hashbrown 0.9.0 renames Magic Text to **Prose**. The old exports have no aliases. Rendering, streaming, parser completion and citations work as before. See [Upgrade to v0.9](/docs/angular/migrations/v0-9) for package requirements and the other breaking changes.
 
 ## Update imports and templates
@@ -26,7 +23,12 @@ Hashbrown 0.9.0 renames Magic Text to **Prose**. The old exports have no aliases
 | `<hb-magic-text>`                        | `<hb-prose>`                         |
 | `hbMagicTextRender*` template attributes | `hbProseRender*` template attributes |
 
-Keep using `exposeMarkdown` with the same configuration. Its renderer-related type signatures now use the `Prose*` types. The underlying Markdown parser still comes from `@cacheplane/partial-markdown`.
+## Explore it in the workbench
+
+`exposeMarkdown` keeps its configuration and uses the renamed `Prose*` types. The model supplies only `children`. Angular derives the completion state from the streamed node. Your application controls the caret, styles and citation behavior.
+
+<hb-workbench lesson="expose-markdown">
+</hb-workbench>
 
 ## Update styles and links
 

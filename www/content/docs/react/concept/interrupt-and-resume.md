@@ -209,9 +209,15 @@ Native requests retain cancellation text but strip private runtime provenance. A
 
 ### Settle recovered browser work
 
-Hashbrown 0.9.0 adds client support for this workflow. You also need a compatible server. The published .NET package `0.1.0-preview.1` does not support it. The .NET bridge is planned for `0.1.0-preview.2`. A compatible V2 native recovery read can provide an inert `chat.pendingConversationRecovery` batch. Its `id` is fresh local ownership; `serverRevision` is the durable revision captured by the lookup, separate from `chat.recovery.revision` used to guard restoration.
+The browser closes after a carrier creates a return label for order #1041. Calling the tool again could create a second label. The application checks the original call ID and order against the carrier’s records, then supplies the existing label to Hashbrown.
 
-Collect one explicit known result or unavailable choice for every original browser call, plus one decision for every genuine protected interrupt. Submit them together through `resumeConversationRecovery({ batchId, outcomes, entries })`. Do not invoke original browser handlers or call ordinary `resume` to bypass this batch. Incomplete local input leaves the batch unchanged. Start new form choices when the local pending ID changes.
+See [Conversation recovery](/docs/react/concept/conversation-recovery) for the label lookup and the unavailable outcome.
+
+With a compatible server, `restoreConversation` exposes the unresolved calls in `chat.pendingConversationRecovery` without running their handlers. The batch `id` belongs to this restoration. Its `serverRevision` identifies the saved server state. The local `chat.recovery.revision` guards against replacing newer client state.
+
+Supply one outcome per browser call and one decision per protected interrupt in `resumeConversationRecovery({ batchId, outcomes, entries })`. Use `status: 'result'` with the verified value or `status: 'unavailable'` when the carrier cannot confirm the outcome. Never reissue the original call or bypass the batch with ordinary `resume`. Incomplete input leaves the batch unchanged. Reset any choices when the batch ID changes.
+
+Hashbrown 0.9.0 includes client support. The published .NET package `0.1.0-preview.1` lacks the required bridge, which is planned for `0.1.0-preview.2`.
 
 The first cold continuation has one logical transport attempt. Timeout, disconnect, cancellation, malformed acknowledgement, unknown network failure or a revision conflict requires an explicit authoritative refresh. Do not resend the old batch or generate a replacement request. The refreshed state may be Pending, Busy, Completed or UnknownEffect; a new thread is an explicit separate action.
 

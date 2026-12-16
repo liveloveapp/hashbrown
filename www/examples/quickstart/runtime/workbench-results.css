@@ -1,3 +1,5 @@
+@import './workbench-evidence.css';
+
 /* Tools and Prose share a single workspace across recorded and live runs. */
 .wb-guided .wb-layout {
   grid-template-columns: minmax(0, var(--wb-nav, 216px)) minmax(0, 1fr);
@@ -1060,7 +1062,8 @@
 .wb-result-rail [data-actor='QuickJS'] {
   --actor: #50682f;
 }
-.wb-recorded-result {
+.wb-recorded-result,
+.wb-scripted-fields {
   display: grid;
   gap: 14px;
   min-width: 0;

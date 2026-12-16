@@ -42,40 +42,45 @@ The local server uses the real OpenAI adapter, keeps the model and output limit 
 
 ## Lesson reference
 
-| Lesson                                                                            | Local URL                                    | Behavior                                                                   |
-| --------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
-| [First plan](/docs/react/start/quick)                                             | `/react.html?lesson=first-plan`              | One tool-free request and a trusted preview; no application write.         |
-| [Messages and turns](/docs/react/concept/ai-basics)                               | `/react.html?lesson=conversation`            | Retained messages, stable thread identity and fresh run identity.          |
-| [System instructions](/docs/react/concept/system-instructions)                    | `/react.html?lesson=system-instructions`     | Browser declaration and public effective policy at provider mapping.       |
-| [Generative UI](/docs/react/concept/components)                                   | `/react.html?lesson=generative-ui`           | Streamed props and the trusted SummaryCard.                                |
-| [Tools](/docs/react/concept/functions)                                            | `/react.html?lesson=tools`                   | Browser context, tool result, and continuation.                            |
-| [Tool grouping](/docs/react/concept/functions#display-tool-steps)                 | `/react.html?lesson=tool-grouping`           | Consecutive successes share a row. A failed order lookup stays separate.   |
-| [Structured output](/docs/react/concept/structured-output)                        | `/react.html?lesson=structured-output`       | Plain typed plan data rendered by the application.                         |
-| [Streaming](/docs/react/concept/streaming)                                        | `/react.html?lesson=streaming`               | Partial title text and resolved steps.                                     |
-| [Schemas](/docs/react/concept/schema)                                             | `/react.html?lesson=schemas`                 | The exact response contract and application validation.                    |
-| [Decisions](/docs/react/concept/decisions)                                        | `/react.html?lesson=decisions`               | Complete typed choices, confidence and explicit application.               |
-| [Debugging](/docs/react/concept/debugging)                                        | `/react.html?lesson=debugging`               | Local HTTP denial, same-conversation recovery, and captured evidence.      |
-| [HTTP retries](/docs/react/migrations/v0-9#retry-a-rejected-request)              | `/react.html?lesson=http-retries`            | One rejected request and an automatic retry before streaming.              |
-| [Request transformation](/docs/react/concept/transform-request-options)           | `/react.html?lesson=request-transformation`  | Actual server callback, added instructions, and preserved provider fields. |
-| [Prose](/docs/react/recipes/prose)                                                | `/react.html?lesson=prose`                   | Streamed Markdown and actual source-reference selection.                   |
-| [Predictive suggestions](/docs/react/recipes/predictive-actions)                  | `/react.html?lesson=predictions`             | Current-context completions and explicit acceptance or dismissal.          |
-| [UI selection](/docs/react/recipes/ui-selection)                                  | `/react.html?lesson=ui-selection`            | Whole candidate decisions, app-owned views, and manual choice.             |
-| [Shared agent state](/docs/react/concept/shared-agent-state)                      | `/react.html?lesson=shared-state`            | Explicit local state replacement, agent drafts, commit, and rollback.      |
-| [Activities](/docs/react/concept/activities)                                      | `/react.html?lesson=activities`              | Actual agent progress messages, links, and fresh activity IDs.             |
-| [Subagents](/docs/react/concept/activities#follow-native-subagent-invocations)    | `/react.html?lesson=subagents`               | Overlapping runs and replies linked by `subagentRunId`.                    |
-| [Interrupt and resume](/docs/react/concept/interrupt-and-resume)                  | `/react.html?lesson=interrupts`              | Complete approval batches and continuation within the same user turn.      |
-| [Message history](/docs/react/concept/message-history)                            | `/react.html?lesson=message-history`         | Keep completed text, clear SDK history, restore and continue.              |
-| [Save text conversations](/docs/react/recipes/browser-history)                    | `/react.html?lesson=save-text-conversations` | Explicit browser saves, hard refresh and validated text loading.           |
-| [Server-owned threads](/docs/react/recipes/threads)                               | `/react.html?lesson=server-threads`          | Explicit server saves, refresh and version conflicts.                      |
-| [Public endpoints](/docs/react/recipes/public-endpoint)                           | `/react.html?lesson=public-endpoint`         | Identity and ownership checks before provider work.                        |
-| [Production recovery](/docs/react/platform/b4run)                                 | `/react.html?lesson=production-recovery`     | Pending approvals restored from Postgres after a restart.                  |
-| [Decisions in agents](/docs/react/recipes/decisions-in-agents)                    | `/react.html?lesson=agent-decisions`         | Server route decisions and fixed read-only handlers.                       |
-| [JSON parser](/docs/react/recipes/json-parser)                                    | `/react.html?lesson=json-parser`             | Raw JSON, real parser values and final document validation.                |
-| [Natural language forms](/docs/react/recipes/natural-language-to-structured-data) | `/react.html?lesson=natural-forms`           | Review, edit and explicitly apply a generated draft.                       |
-| [UI Kits](/docs/react/recipes/ui-kits)                                            | `/react.html?lesson=ui-kits`                 | Actual kit registry, trusted variants, and explicit acceptance.            |
-| [UI chatbot](/docs/react/recipes/ui-chatbot)                                      | `/react.html?lesson=ui-chatbot`              | A proposal, accepted state, and a read-only follow-up.                     |
-| [JavaScript runtime](/docs/react/concept/runtime)                                 | `/react.html?lesson=javascript-runtime`      | Actual QuickJS code, validated host calls, results and errors.             |
-| [Local models](/docs/react/recipes/local-models)                                  | `/react.html?lesson=local-models`            | Native model preparation, local structured chat and explicit acceptance.   |
+| Lesson                                                                            | Local URL                                    | Behavior                                                                      |
+| --------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------- |
+| [First plan](/docs/react/start/quick)                                             | `/react.html?lesson=first-plan`              | One tool-free request and a trusted preview; no application write.            |
+| [Messages and turns](/docs/react/concept/ai-basics)                               | `/react.html?lesson=conversation`            | Retained messages, stable thread identity and fresh run identity.             |
+| [System instructions](/docs/react/concept/system-instructions)                    | `/react.html?lesson=system-instructions`     | Browser declaration and public effective policy at provider mapping.          |
+| [Generative UI](/docs/react/concept/components)                                   | `/react.html?lesson=generative-ui`           | Streamed props and the trusted SummaryCard.                                   |
+| [Tools](/docs/react/concept/functions)                                            | `/react.html?lesson=tools`                   | Browser context, tool result, and continuation.                               |
+| [Tool grouping](/docs/react/concept/functions#display-tool-steps)                 | `/react.html?lesson=tool-grouping`           | Consecutive successes share a row. A failed order lookup stays separate.      |
+| [Sources and attributions](/docs/react/concept/sources-attribution)               | `/react.html?lesson=sources-attribution`     | Two unique sources and three answer-level attributions.                       |
+| [Structured output](/docs/react/concept/structured-output)                        | `/react.html?lesson=structured-output`       | Plain typed plan data rendered by the application.                            |
+| [Streaming](/docs/react/concept/streaming)                                        | `/react.html?lesson=streaming`               | Partial title text and resolved steps.                                        |
+| [Schemas](/docs/react/concept/schema)                                             | `/react.html?lesson=schemas`                 | The exact response contract and application validation.                       |
+| [Schema interop](/docs/react/recipes/using-zod)                                   | `/react.html?lesson=schema-interop`          | A Zod ownership check rejects a structurally valid order ID.                  |
+| [Decisions](/docs/react/concept/decisions)                                        | `/react.html?lesson=decisions`               | Complete typed choices, confidence and explicit application.                  |
+| [Debugging](/docs/react/concept/debugging)                                        | `/react.html?lesson=debugging`               | Local HTTP denial, same-conversation recovery, and captured evidence.         |
+| [HTTP retries](/docs/react/migrations/v0-9#retry-a-rejected-request)              | `/react.html?lesson=http-retries`            | One rejected request and an automatic retry before streaming.                 |
+| [Conversation recovery](/docs/react/concept/conversation-recovery)                | `/react.html?lesson=conversation-recovery`   | A carrier record settles a pending label request without repeating the write. |
+| [Request transformation](/docs/react/concept/transform-request-options)           | `/react.html?lesson=request-transformation`  | Actual server callback, added instructions, and preserved provider fields.    |
+| [Prose](/docs/react/recipes/prose)                                                | `/react.html?lesson=prose`                   | Streamed Markdown and actual source-reference selection.                      |
+| [Expose Markdown](/docs/react/migrations/prose)                                   | `/react.html?lesson=expose-markdown`         | The model supplies Markdown and the app configures citations.                 |
+| [Predictive suggestions](/docs/react/recipes/predictive-actions)                  | `/react.html?lesson=predictions`             | Current-context completions and explicit acceptance or dismissal.             |
+| [UI selection](/docs/react/recipes/ui-selection)                                  | `/react.html?lesson=ui-selection`            | Whole candidate decisions, app-owned views, and manual choice.                |
+| [Shared agent state](/docs/react/concept/shared-agent-state)                      | `/react.html?lesson=shared-state`            | Explicit local state replacement, agent drafts, commit, and rollback.         |
+| [Activities](/docs/react/concept/activities)                                      | `/react.html?lesson=activities`              | Actual agent progress messages, links, and fresh activity IDs.                |
+| [Subagents](/docs/react/concept/activities#follow-native-subagent-invocations)    | `/react.html?lesson=subagents`               | Overlapping runs and replies linked by `subagentRunId`.                       |
+| [Interrupt and resume](/docs/react/concept/interrupt-and-resume)                  | `/react.html?lesson=interrupts`              | Complete approval batches and continuation within the same user turn.         |
+| [Message history](/docs/react/concept/message-history)                            | `/react.html?lesson=message-history`         | Keep completed text, clear SDK history, restore and continue.                 |
+| [Save text conversations](/docs/react/recipes/browser-history)                    | `/react.html?lesson=save-text-conversations` | Explicit browser saves, hard refresh and validated text loading.              |
+| [Server-owned threads](/docs/react/recipes/threads)                               | `/react.html?lesson=server-threads`          | Explicit server saves, refresh and version conflicts.                         |
+| [Public endpoints](/docs/react/recipes/public-endpoint)                           | `/react.html?lesson=public-endpoint`         | Identity and ownership checks before provider work.                           |
+| [Production recovery](/docs/react/platform/b4run)                                 | `/react.html?lesson=production-recovery`     | Pending approvals restored from Postgres after a restart.                     |
+| [Decisions in agents](/docs/react/recipes/decisions-in-agents)                    | `/react.html?lesson=agent-decisions`         | Server route decisions and fixed read-only handlers.                          |
+| [JSON parser](/docs/react/recipes/json-parser)                                    | `/react.html?lesson=json-parser`             | Raw JSON, real parser values and final document validation.                   |
+| [Natural language forms](/docs/react/recipes/natural-language-to-structured-data) | `/react.html?lesson=natural-forms`           | Review, edit and explicitly apply a generated draft.                          |
+| [UI Kits](/docs/react/recipes/ui-kits)                                            | `/react.html?lesson=ui-kits`                 | Actual kit registry, trusted variants, and explicit acceptance.               |
+| [UI chatbot](/docs/react/recipes/ui-chatbot)                                      | `/react.html?lesson=ui-chatbot`              | A proposal, accepted state, and a read-only follow-up.                        |
+| [JavaScript runtime](/docs/react/concept/runtime)                                 | `/react.html?lesson=javascript-runtime`      | Actual QuickJS code, validated host calls, results and errors.                |
+| [Provider code execution](/docs/react/platform/openai#code-execution)             | `/react.html?lesson=provider-code-execution` | Scripted provider events carry a calculation and a CSV citation.              |
+| [Local models](/docs/react/recipes/local-models)                                  | `/react.html?lesson=local-models`            | Native model preparation, local structured chat and explicit acceptance.      |
 
 ## Inspect and replay
 

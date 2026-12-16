@@ -255,6 +255,8 @@ Capture `chat.recovery.revision` before the asynchronous read. Pass that **local
 
 Only a valid `Pending` snapshot with `pendingBrowserRecovery` enables this path. Busy, UnknownEffect, Expired, Unavailable, unsupported, corrupt or unbound states grant no settlement capability. Restoration is inert: it performs no network, model, native executor or original browser-handler work. It installs `chat.pendingConversationRecovery` with a fresh local `id`, the captured `serverRevision`, original `toolCalls` and genuine protected `interrupts`. The local ID is neither a server lease nor a durable lookup key.
 
+The [return label example](/docs/react/concept/interrupt-and-resume#settle-recovered-browser-work) shows how the application matches a carrier receipt to the original call before continuing the conversation.
+
 ### Submit every explicit observation together
 
 Start a fresh form for each local pending ID. Collect one choice for every original browser call and every genuine protected interrupt before enabling its single Submit action:

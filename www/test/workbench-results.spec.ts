@@ -110,11 +110,11 @@ for (const framework of ['react', 'angular'] as const) {
       expect(start?.turn).toBe(2);
       expect(start?.json.startsWith('#')).toBe(true);
       expect(start?.json).not.toContain('[^1]');
-      expect(store.getSnapshot().frame?.citation?.url).toBe(
-        'https://hashbrown.dev',
-      );
+      expect(store.getSnapshot().frame?.status).toBe('cancelled');
+      expect(store.getSnapshot().frame?.citation).toBeUndefined();
+      expect(store.getSnapshot().frame?.json).toMatch(/checklist/i);
       expect(host.querySelector('.wb-result-prompt')?.textContent).toBe(
-        'Make the explanation shorter.',
+        'Write a step-by-step return checklist for ORD-1041.',
       );
       expect(send).not.toHaveBeenCalled();
     },
@@ -174,6 +174,7 @@ test('standalone Live starts a separate conversation and preserves the recording
 
 test('a rendered Prose footnote reveals the recorded citation and Markdown', () => {
   const { shell, store, button } = mount('prose', 'angular');
+  button('Turn 1').click();
   button(/Matches the footnote/).click();
   const anchor = document.createElement('a');
   anchor.setAttribute('role', 'doc-noteref');
@@ -325,14 +326,14 @@ for (const sdk of ['react', 'angular'] as const) {
               : 'chatResource(',
         );
         expect(second).toContain(
-          lesson === 'tools' ? 'return result' : 'recordRecipe(',
+          lesson === 'tools' ? 'return result' : 'message.recipe.markdown',
         );
         expect(focus()).toContain(
           lesson === 'tools'
             ? sdk === 'react'
               ? 'PlanCard'
               : 'app-plan-card'
-            : 'inspectCitation(',
+            : 'isComplete',
         );
         expect(host.querySelector('.wb-result-file pre')).toBe(file);
         expect(
@@ -347,6 +348,7 @@ test('Inspect marks the tool name and the actual Markdown reference at their ste
   const prose = mount('prose', 'angular', false);
 
   tools.button(/Calls readContext/).click();
+  prose.button('Turn 1').click();
   prose.button(/Adds a footnote/).click();
   tools.button('Inspect').click();
   prose.button('Inspect').click();
@@ -482,7 +484,9 @@ for (const lesson of ['tools', 'prose'] as const) {
 
       expect(end).toBe('Step 6 of 6');
       expect(store.getSnapshot().frame?.turn).toBe(2);
-      expect(counter()).toBe('Step 1 of 6');
+      expect(counter()).toBe(
+        lesson === 'tools' ? 'Step 1 of 6' : 'Step 1 of 4',
+      );
       if (lesson === 'tools') {
         expect(host.querySelector('.wb-result-saved')?.textContent).toContain(
           'Saved plan',
@@ -645,17 +649,20 @@ test('Tools and Prose start with the model and end at the selected renderer', as
 
 test('Inspect follows the selected reference in a reply with multiple footnotes', () => {
   const { store, button, host } = mount('prose', 'react');
-  const events = store.getSnapshot().events.map((frame) => {
-    const prefix = 'Other reference[^other].\n\n';
-    return {
-      ...frame,
-      json: frame.json ? prefix + frame.json : '',
-      recipe:
-        frame.recipe?.kind === 'text'
-          ? { ...frame.recipe, markdown: prefix + frame.recipe.markdown }
-          : frame.recipe,
-    };
-  });
+  const events = store
+    .getSnapshot()
+    .events.filter((frame) => frame.turn === 1)
+    .map((frame) => {
+      const prefix = 'Other reference[^other].\n\n';
+      return {
+        ...frame,
+        json: frame.json ? prefix + frame.json : '',
+        recipe:
+          frame.recipe?.kind === 'text'
+            ? { ...frame.recipe, markdown: prefix + frame.recipe.markdown }
+            : frame.recipe,
+      };
+    });
   store.load(events);
   store.live();
 

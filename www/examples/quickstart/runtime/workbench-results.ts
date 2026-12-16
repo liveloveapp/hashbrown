@@ -1,4 +1,8 @@
-import { lessonPrompts } from './workbench-lesson-prompts';
+import {
+  isScriptedLesson,
+  lessonPrompts,
+  workbenchScriptedSource,
+} from './workbench-lesson-prompts';
 import { workbenchLessons } from './workbench-lessons';
 import { workbenchLessonIcons } from './workbench-icons';
 import type { ResultLesson } from './workbench-guided-lessons';
@@ -399,15 +403,9 @@ export function createWorkbenchResults(options: {
   evidence.append(hint, compare, comparison, reference);
   const content = node('div', 'wb-result-content');
   const reply = node('div', 'wb-result-reply');
-  if (meta?.protocol === 'scripted') {
+  if (isScriptedLesson(lesson)) {
     reply.append(
-      node(
-        'span',
-        'wb-scripted-source',
-        lesson !== 'http-retries'
-          ? 'Scripted AG-UI events'
-          : 'Scripted HTTP endpoint',
-      ),
+      node('span', 'wb-scripted-source', workbenchScriptedSource(lesson)),
     );
   }
   reply.append(activity, saved, output, empty);

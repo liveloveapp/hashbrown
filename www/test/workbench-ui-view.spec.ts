@@ -28,7 +28,7 @@ test.each(['ui-kits', 'ui-chatbot'] as const)(
       getWorkbenchUiPrompts(lesson)[0],
     );
     expect(host.querySelector('.wb-player')).not.toBeNull();
-    expect(host.querySelectorAll('.wb-nav a')).toHaveLength(32);
+    expect(host.querySelectorAll('.wb-nav a')).toHaveLength(37);
     shell.dispose();
   },
 );

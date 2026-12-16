@@ -163,5 +163,7 @@ test('the release post renders every lesson with its own framework selector', as
   expect(html).toContain('aria-label="Subagents framework"');
   expect(html).toContain('aria-label="HTTP retries framework"');
   expect(html).toContain('aria-label="Prose framework"');
+  expect(html).toContain('aria-label="Schema interop framework"');
+  expect(html).toContain('aria-label="Conversation recovery framework"');
   expect(html).not.toContain('Try this in the workbench');
 });

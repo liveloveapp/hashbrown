@@ -1,7 +1,7 @@
 import { type Browser, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 import { workbenchScriptedPrompt } from '../../examples/quickstart/runtime/workbench-lesson-prompts';
-import type { ReleaseDemoKind } from '../../examples/quickstart/runtime/workbench-release-result';
+import type { WorkbenchReleaseResult } from '../../examples/quickstart/runtime/workbench-release-result';
 import { saveWorkbenchCapture } from './workbench-capture-file';
 
 /** Runs the local SDK scenarios through the same composer shown in the hosted workbench. */
@@ -16,7 +16,7 @@ export async function verifyScriptedWorkbench({
 }: {
   browser: Browser;
   framework: string;
-  lesson: ReleaseDemoKind;
+  lesson: WorkbenchReleaseResult['kind'];
   origin: string;
   work: string;
   live: boolean;
@@ -78,16 +78,41 @@ export async function verifyScriptedWorkbench({
     } else if (lesson === 'subagents') {
       await expect(
         output.locator('article[data-status="complete"] strong'),
-      ).toHaveText(['Research · complete', 'Review · complete']);
+      ).toHaveText([
+        'Returns /window · complete',
+        'Returns /receipt · complete',
+      ]);
       await expect(output.locator('article p')).toHaveText([
         'The return window is 30 days.',
-        'The policy also requires a receipt.',
+        'A receipt is required.',
       ]);
-    } else {
+    } else if (lesson === 'http-retries') {
       await expect(output.locator('dd')).toHaveText(['HTTP 429', 'HTTP 200']);
       await expect(output.locator('p')).toHaveText(
         'Returns are accepted within 30 days with a receipt.',
       );
+    } else {
+      const expected = {
+        'schema-interop': ['ORD-1041', 'Eligible for return', 'ORD-1099'],
+        'conversation-recovery': [
+          'Order #1041',
+          'RL-1041',
+          'Browser tool calls',
+        ],
+        'expose-markdown': ['30 days', 'receipt'],
+        'sources-attribution': [
+          '2 sources',
+          '3 attributions',
+          'Returns policy',
+          'Carrier requirements',
+        ],
+        'provider-code-execution': [
+          'Code Interpreter',
+          '$42.00',
+          'refund-1041.csv',
+        ],
+      }[lesson];
+      for (const text of expected) await expect(output).toContainText(text);
     }
     const firstComplete = (Date.now() - started) / 1000;
     if (recording) await page.waitForTimeout(2200);
@@ -98,11 +123,24 @@ export async function verifyScriptedWorkbench({
     if (recording) {
       await saveWorkbenchCapture(page, base + '.capture.json');
     } else {
+      if (lesson === 'http-retries')
+        await output.getByLabel('Retry-After').selectOption('6');
+      if (lesson === 'conversation-recovery')
+        await output.getByLabel('Carrier lookup').selectOption('unavailable');
       await send.click();
       await expect(
         results.getByRole('button', { name: 'Turn 2' }),
       ).toHaveAttribute('aria-pressed', 'true');
-      await expect(results.locator('.wb-recorded')).toHaveText(/Complete/);
+      if (lesson === 'http-retries') {
+        await expect(output.locator('dd')).toHaveText(['HTTP 429']);
+        await expect(output.getByRole('alert')).toContainText('Retry skipped');
+      } else {
+        await expect(results.locator('.wb-recorded')).toHaveText(/Complete/);
+        if (lesson === 'conversation-recovery') {
+          await expect(output).toContainText('Unknown');
+          await expect(output).not.toContainText('RL-1041');
+        }
+      }
       await expect(send).toBeEnabled();
     }
     expect(failures).toEqual([]);

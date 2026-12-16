@@ -2,8 +2,8 @@ REACT · subagents
 
 Scripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.
 
-Research and Review start separate runs.
+Two calls to Returns start in parallel.
 
-Each reply belongs to its own subagent run ID.
+The second call finishes first. Each reply keeps its run ID.
 
-Research reports a 30-day return window. Review finishes independently and confirms that a receipt is required.
+The /receipt call finishes first and confirms that a receipt is required. The /window call then reports a 30-day return window. Both calls use the name Returns.

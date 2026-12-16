@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "lesson": "schema-interop",
+  "framework": "angular",
+  "commit": "ea5ac18b57f587a6408a5983b4c28a489f3f71b5",
+  "recordedAt": "2026-12-16T06:25:17.074Z",
+  "events": [
+    {
+      "sequence": 1,
+      "turn": 1,
+      "kind": "user",
+      "payload": {
+        "id": "workbench-0-1",
+        "role": "user",
+        "content": "Can I return order ORD-1041?"
+      },
+      "source": "Application",
+      "elapsedMs": 0,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Can I return order ORD-1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 2,
+      "turn": 1,
+      "kind": "source",
+      "payload": { "source": "scripted" },
+      "source": "Application",
+      "elapsedMs": 1,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Can I return order ORD-1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "schema-interop",
+        "stage": "schema",
+        "orderId": "",
+        "decision": "",
+        "blocked": ""
+      },
+      "sequence": 3,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "schema-interop",
+        "stage": "schema",
+        "orderId": "",
+        "decision": "",
+        "blocked": ""
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 2,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Can I return order ORD-1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "schema-interop",
+        "stage": "parse",
+        "orderId": "ORD-",
+        "decision": "",
+        "blocked": ""
+      },
+      "sequence": 4,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "schema-interop",
+        "stage": "parse",
+        "orderId": "ORD-",
+        "decision": "",
+        "blocked": ""
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 424,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Can I return order ORD-1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "schema-interop",
+        "stage": "validate",
+        "orderId": "ORD-1041",
+        "decision": "",
+        "blocked": ""
+      },
+      "sequence": 5,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "schema-interop",
+        "stage": "validate",
+        "orderId": "ORD-1041",
+        "decision": "",
+        "blocked": ""
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 847,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Can I return order ORD-1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "schema-interop",
+        "stage": "handler",
+        "orderId": "ORD-1041",
+        "decision": "Eligible for return",
+        "blocked": ""
+      },
+      "sequence": 6,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "schema-interop",
+        "stage": "handler",
+        "orderId": "ORD-1041",
+        "decision": "Eligible for return",
+        "blocked": ""
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1269,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Can I return order ORD-1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "schema-interop",
+        "stage": "policy",
+        "orderId": "ORD-1041",
+        "decision": "Eligible for return",
+        "blocked": "ORD-1099"
+      },
+      "sequence": 7,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "schema-interop",
+        "stage": "policy",
+        "orderId": "ORD-1041",
+        "decision": "Eligible for return",
+        "blocked": "ORD-1099"
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1691,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Can I return order ORD-1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "schema-interop",
+        "stage": "policy",
+        "orderId": "ORD-1041",
+        "decision": "Eligible for return",
+        "blocked": "ORD-1099"
+      },
+      "sequence": 8,
+      "turn": 1,
+      "kind": "complete",
+      "payload": { "status": "complete", "finishReason": "stop" },
+      "source": "Application",
+      "elapsedMs": 2114,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Can I return order ORD-1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "complete"
+    }
+  ],
+  "milestones": [
+    { "id": "prompt-1", "index": 0, "label": "Prompt" },
+    { "id": "parsed-output-1", "index": 6, "label": "Parsed output" },
+    { "id": "complete-1", "index": 7, "label": "Complete" }
+  ]
+}

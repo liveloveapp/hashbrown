@@ -1,3 +1,4 @@
+import { isScriptedLesson } from '../../examples/quickstart/runtime/workbench-lesson-prompts';
 import { requiresWorkbenchOpenAI } from './workbench-scripted-recording';
 import { verifyScriptedWorkbench } from './verify-scripted-workbench';
 import { verifyGuidedWorkbench } from './verify-guided-workbench';
@@ -267,8 +268,8 @@ async function* fixture(
     : [{ actionId: 'record', reason: 'The outline is ready to record.' }];
   const valid = text
     ? second
-      ? '## Your plan\n\n**Outline**, then record.[^1]\n\n- Outline the demo.\n- Record a demo.\n\n[^1]: https://hashbrown.dev'
-      : '## Your two-step plan\n\nYour application owns this **trusted plan**. Follow its two clear steps, then capture a short demonstration of the generated interface.[^1]\n\n- Outline the trusted UI demo.\n- Record a short demo showing the generated interface.\n\n[^1]: https://hashbrown.dev'
+      ? '## Return checklist\n\n1. Check whether the order arrived within the last 30 days.\n2. Locate your receipt and match it to ORD-1041.\n3. Contact the carrier for a label.\n4. Pack the shoes securely.'
+      : '## Returning ORD-1041\n\nYou can return these shoes within **30 days** if you provide the receipt.[^1]\n\n[^1]: https://example.com/returns'
     : predictions
       ? JSON.stringify({
           contextId:
@@ -806,7 +807,9 @@ try {
               .evaluate((el) => el.getBoundingClientRect().top);
           const y = await playerY();
           await turns.getByRole('button', { name: 'Turn 2' }).click();
-          await expect(stepButtons).toHaveCount(6);
+          if (lesson.id === 'tools') await expect(stepButtons).toHaveCount(6);
+          else
+            await expect(stepButtons.last()).toContainText('Request cancelled');
           await expect(stepButtons.first()).toHaveAttribute(
             'aria-pressed',
             'true',
@@ -820,6 +823,8 @@ try {
               .click();
             await expect(results.locator('.wb-result-original')).toBeVisible();
           } else {
+            await turns.getByRole('button', { name: 'Turn 1' }).click();
+            await stepButtons.last().click();
             await results
               .getByRole('button', { name: 'Inspect', exact: true })
               .click();
@@ -845,10 +850,11 @@ try {
               expect(box?.height).toBeGreaterThanOrEqual(44);
             }
           }
+          const count = await stepButtons.count();
           await results.getByRole('button', { name: 'All steps' }).click();
           await expect(
             results.locator('.wb-result-list button:visible'),
-          ).toHaveCount(6);
+          ).toHaveCount(count);
           expect(requests).toEqual([]);
           await results
             .getByRole('button', { name: 'Live', exact: true })
@@ -905,11 +911,7 @@ try {
           await page.close();
         }
       }
-      if (
-        lesson.id === 'tool-grouping' ||
-        lesson.id === 'subagents' ||
-        lesson.id === 'http-retries'
-      ) {
+      if (isScriptedLesson(lesson.id)) {
         report.push(
           await verifyScriptedWorkbench({
             browser,

@@ -184,7 +184,7 @@ Hashbrown adapters also offer an explicit `activities` option. See [Sending acti
 
 ### Follow native subagent invocations
 
-In the [subagents example](https://workbench.hashbrown.dev/react.html?lesson=subagents), two invocations overlap. The SDK uses `subagentRunId` to associate each reply with the invocation that produced it, regardless of arrival order.
+In the [subagents example](https://workbench.hashbrown.dev/react.html?lesson=subagents), two calls to Returns overlap. The receipt check starts second and finishes first. The SDK uses `subagentRunId` to associate each reply with its call, even when both calls have the same name.
 
 A producer can attribute concurrent work with native [AG-UI subagent events](https://docs.ag-ui.com/concepts/subagents). Hashbrown exposes that provenance and lifecycle; the producer still schedules and executes the child agents. Direct provider adapters do not invent these events.
 

@@ -1,3 +1,4 @@
+import { subagentLabel } from '../../../runtime/workbench-release-result';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -37,7 +38,9 @@ import { createRecipeWorkbenchSession } from './recipe-workbench-session';
       } @else if (result?.kind === 'subagents') {
         @for (run of result.runs; track run.subagentRunId) {
           <article [attr.data-status]="run.status">
-            <strong>{{ run.name }} · {{ run.status }}</strong>
+            <strong [title]="run.subagentRunId"
+              >{{ subagentLabel(run) }} · {{ run.status }}</strong
+            >
             @if (run.reply) {
               <p>{{ run.reply }}</p>
             }
@@ -57,7 +60,30 @@ import { createRecipeWorkbenchSession } from './recipe-workbench-session';
         }
       }
       @if (frame?.status === 'error') {
-        <p role="alert">The scripted request failed.</p>
+        <p role="alert">
+          {{
+            result?.kind === 'http-retries' && result.retryAfter === 6
+              ? 'Retry skipped. A 6 s wait exceeds the 5 s budget.'
+              : 'The scripted request failed.'
+          }}
+        </p>
+      }
+      @if (
+        transport.kind === 'http-retries' &&
+        session.snapshot().cursor === null &&
+        session.snapshot().status !== 'loading'
+      ) {
+        <label
+          >Retry-After
+          <select
+            #wait
+            [value]="retryAfter"
+            (change)="retryAfter = wait.value === '6' ? 6 : 1"
+          >
+            <option value="1">1 s</option>
+            <option value="6">6 s · over budget</option>
+          </select></label
+        >
       }
       @if (frame?.status === 'cancelled') {
         <p role="status">Run stopped.</p>
@@ -65,6 +91,7 @@ import { createRecipeWorkbenchSession } from './recipe-workbench-session';
     </div>`,
 })
 export class ReleaseWorkbenchConversation implements AfterViewInit {
+  protected readonly subagentLabel = subagentLabel;
   readonly active = input.required<boolean>();
   readonly navigation = input.required<WorkbenchNavigation>();
   private readonly shell = viewChild.required<ElementRef<HTMLElement>>('shell');
@@ -90,9 +117,11 @@ export class ReleaseWorkbenchConversation implements AfterViewInit {
   protected readonly displayResult = computed(() =>
     releaseDisplayResult(this.session.snapshot().frame),
   );
-  private readonly transport = createReleaseWorkbenchTransport(
+  protected retryAfter: 1 | 6 = 1;
+  protected readonly transport = createReleaseWorkbenchTransport(
     this.session.store,
     getWorkbenchLesson(window.location.search).id,
+    () => this.retryAfter,
   );
   private readonly chat = chatResource({
     system:

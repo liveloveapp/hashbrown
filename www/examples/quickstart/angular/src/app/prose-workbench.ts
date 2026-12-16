@@ -84,10 +84,7 @@ import { createRecipeWorkbenchSession } from './recipe-workbench-session';
         (session.snapshot().frame?.status ?? session.snapshot().status) ===
         'cancelled'
       ) {
-        <p role="status">
-          Explanation stopped. Partial text is retained; send a message to
-          continue.
-        </p>
+        <p role="status">Response stopped. Partial text preserved.</p>
       }
     </div>`,
 })

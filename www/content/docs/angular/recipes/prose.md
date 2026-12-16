@@ -60,24 +60,24 @@ The fixed prompt keeps this screen small. Replace it with a labelled composer fo
 
 ## Explore it in the workbench
 
-The browser’s `readContext` tool supplies a [two-step plan](/docs/angular/start/workbench) to `/api/workbench/prose`. The response streams Markdown through AG-UI events. Prose can render a heading before the list is complete and resolve a footnote when its URL arrives.
+The [text client](/docs/angular/start/workbench) sends the request to `/api/workbench/prose`. The first reply explains the return window for `ORD-1041`. Prose formats the text as it arrives and resolves the footnote when its definition supplies a URL. The second reply stops partway through a checklist, leaving the partial Markdown visible.
 
 <hb-workbench lesson="prose">
 </hb-workbench>
 
 ## Give a reference a clear meaning
 
-The example supplies this public source directly:
+The prompt supplies a sample URL for the policy.
 
 <hb-code-example header="runtime/workbench-recipes.ts">
 
 ```ts
-export const workbenchMarkdownSource = 'https://hashbrown.dev';
+export const workbenchMarkdownSource = 'https://example.com/returns';
 ```
 
 </hb-code-example>
 
-The citation does not verify the explanation or prove that the model retrieved the page. It demonstrates a reference rendered from the supplied Markdown. An unresolved marker has no usable source URL yet and cannot open source details.
+The example never fetches the page. A citation associates the statement with a supplied reference. It does not verify the statement.
 
 The citation event includes the reference ID, number, and URL. Associate it with the originating message so a follow-up can reuse the same footnote number.
 

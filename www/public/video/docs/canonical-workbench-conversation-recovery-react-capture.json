@@ -1,0 +1,403 @@
+{
+  "version": 1,
+  "lesson": "conversation-recovery",
+  "framework": "react",
+  "commit": "ea5ac18b57f587a6408a5983b4c28a489f3f71b5",
+  "recordedAt": "2026-12-16T06:22:34.331Z",
+  "events": [
+    {
+      "sequence": 1,
+      "turn": 1,
+      "kind": "user",
+      "payload": {
+        "id": "workbench-0-1",
+        "role": "user",
+        "content": "Create a return label for order #1041."
+      },
+      "source": "Application",
+      "elapsedMs": 0,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Create a return label for order #1041."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "conversation-recovery",
+        "phase": "pending",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "pending",
+        "labelId": null
+      },
+      "sequence": 2,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "conversation-recovery",
+        "phase": "pending",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "pending",
+        "labelId": null
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 11,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Create a return label for order #1041."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "conversation-recovery",
+        "phase": "checked",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "sequence": 3,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "conversation-recovery",
+        "phase": "checked",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 514,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Create a return label for order #1041."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "conversation-recovery",
+        "phase": "checked",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "sequence": 4,
+      "turn": 1,
+      "kind": "request",
+      "payload": {
+        "url": "scripted:conversation-recovery",
+        "requestId": "f85fdd3d-7bf1-4e8e-9964-96fc9dc38e9c",
+        "attempt": 1,
+        "source": "scripted",
+        "input": {
+          "threadId": "returns-1041",
+          "runId": "f85fdd3d-7bf1-4e8e-9964-96fc9dc38e9c",
+          "messages": [
+            {
+              "role": "user",
+              "id": "return-request",
+              "content": "Create a return label for order #1041."
+            },
+            {
+              "role": "assistant",
+              "id": "label-request",
+              "toolCalls": [
+                {
+                  "id": "label-1041",
+                  "type": "function",
+                  "function": {
+                    "name": "createReturnLabel",
+                    "arguments": "{\"orderId\":1041}"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "674f1296-5731-43b3-b36b-24f423a35178",
+              "role": "tool",
+              "toolCallId": "label-1041",
+              "content": "{\"labelId\":\"RL-1041\"}"
+            }
+          ],
+          "tools": [
+            {
+              "name": "createReturnLabel",
+              "description": "Create a carrier return label for this order",
+              "parameters": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "type": "object",
+                "properties": {
+                  "orderId": { "type": "number", "description": "Order number" }
+                },
+                "required": ["orderId"],
+                "additionalProperties": false,
+                "description": "Order"
+              }
+            }
+          ],
+          "context": [],
+          "forwardedProps": {
+            "hashbrown": {
+              "recovery": {
+                "version": 1,
+                "serverRevision": 7,
+                "outcomes": [{ "toolCallId": "label-1041", "status": "result" }]
+              }
+            }
+          }
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1017,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Create a return label for order #1041."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "conversation-recovery",
+        "phase": "checked",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "sequence": 5,
+      "turn": 1,
+      "kind": "source",
+      "payload": { "source": "scripted" },
+      "source": "Application",
+      "elapsedMs": 1018,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Create a return label for order #1041."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "conversation-recovery",
+        "phase": "resuming",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "sequence": 6,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "conversation-recovery",
+        "phase": "resuming",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1019,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Create a return label for order #1041."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "conversation-recovery",
+        "phase": "resuming",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "sequence": 7,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "RUN_STARTED",
+        "threadId": "returns-1041",
+        "runId": "f85fdd3d-7bf1-4e8e-9964-96fc9dc38e9c"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1020,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Create a return label for order #1041."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "conversation-recovery",
+        "phase": "resuming",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "sequence": 8,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "RUN_FINISHED",
+        "threadId": "returns-1041",
+        "runId": "f85fdd3d-7bf1-4e8e-9964-96fc9dc38e9c",
+        "metadata": { "hashbrown": { "finishReason": "stop" } }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1525,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Create a return label for order #1041."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "conversation-recovery",
+        "phase": "complete",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "sequence": 9,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "conversation-recovery",
+        "phase": "complete",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1527,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Create a return label for order #1041."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "conversation-recovery",
+        "phase": "complete",
+        "toolCallId": "label-1041",
+        "serverRevision": 7,
+        "toolExecutions": 0,
+        "outcome": "result",
+        "labelId": "RL-1041"
+      },
+      "sequence": 10,
+      "turn": 1,
+      "kind": "complete",
+      "payload": { "status": "complete", "finishReason": "stop" },
+      "source": "Application",
+      "elapsedMs": 1528,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Create a return label for order #1041."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "complete"
+    }
+  ],
+  "milestones": [
+    { "id": "prompt-1", "index": 0, "label": "Prompt" },
+    { "id": "request-1", "index": 3, "label": "Request" },
+    { "id": "parsed-output-1", "index": 8, "label": "Parsed output" },
+    { "id": "complete-1", "index": 9, "label": "Complete" }
+  ]
+}

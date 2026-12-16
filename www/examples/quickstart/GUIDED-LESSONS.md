@@ -1,6 +1,6 @@
 # Guided workbench rollout
 
-All 32 lessons share the result and steps player in React and Angular. The original `tools` and `prose` lessons cover tool calls and Markdown citations. The table covers the six rollout waves. Three scripted scenarios follow. The production recovery recording uses the same player and its Live session requires a separate host.
+All 37 lessons share the result and steps player in React and Angular. The original `tools` and `prose` lessons cover tool calls and Markdown citations. The first Prose turn resolves a citation. The cancelled follow-up retains the partial Markdown and its stopped status. The table covers the six rollout waves. Eight scripted scenarios follow. The production recovery recording uses the same player and its Live session requires a separate host.
 
 | Wave | Lesson ID                 | Evidence to show and verify                                                                                                           |
 | ---- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -32,11 +32,18 @@ All 32 lessons share the result and steps player in React and Angular. The origi
 | 6    | `server-threads`          | After reload, show the competing save, stale 409 and explicit reload. Preserve unsaved chat until reload.                             |
 | 6    | `production-recovery`     | The entire post-reload capture is turn zero. Show the paused recovery, explicit resume and revision-one application receipt.          |
 
-The release post embeds three browser-local scenarios alongside Prose. These scenarios run the SDK against scripted responses without a provider request.
+## Scripted lessons
 
-- `tool-grouping` groups two successful server calls and keeps the third order’s timeout separate. The group expands to show both original orders. The `tools` lesson covers browser tools and application state separately.
-- `subagents` links the overlapping Research and Review runs to their replies by `subagentRunId`. Research finishes while Review is still running.
-- `http-retries` runs `HttpTransport` against a simulated rejection. The first attempt returns HTTP 429. The second starts the response stream after HTTP 200.
+These eight lessons run locally with fixed inputs and no model credentials. Check real SDK output in both frameworks. Scripted events and document fragments should remain clearly identified.
+
+- `tool-grouping` groups two successful server calls and keeps the third order’s timeout separate. Expanding the group reveals both original orders.
+- `sources-attribution` shows two answers that share a policy. `collectTurnSources` retains two unique sources. `collectTurnAttributions` preserves three records, each with its original answer ID.
+- `subagents` starts two calls named Returns. The receipt check starts second and finishes first. Follow `subagentRunId` to verify each reply stays with the right call.
+- `http-retries` returns HTTP 429 with `Retry-After: 1`. The one-second wait overrides the configured 500 ms delay. HTTP 200 starts the only response stream. In Live, a six-second wait exceeds the five-second budget and skips the retry.
+- `schema-interop` imports Draft 7 into Skillet. Both order IDs pass structural validation, but the original Zod refinement rejects the unowned order.
+- `conversation-recovery` restores a pending label request and checks the carrier’s receipt. The known result reuses label RL-1041. A missing receipt leaves the outcome unknown. Neither path issues another label.
+- `expose-markdown` streams only the Markdown children prop. The application owns the renderer, caret and citation handling.
+- `provider-code-execution` projects scripted Code Interpreter events through the SDK. Read the code argument, the $42 log output and the CSV citation separately. The browser neither executes Python nor fetches a file.
 
 ## Add a lesson
 

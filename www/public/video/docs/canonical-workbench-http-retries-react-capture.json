@@ -2,8 +2,8 @@
   "version": 1,
   "lesson": "http-retries",
   "framework": "react",
-  "commit": "f64346fe8dfb128b39f809e08bf2aedc7e9d4a22",
-  "recordedAt": "2026-12-16T05:28:13.921Z",
+  "commit": "ea5ac18b57f587a6408a5983b4c28a489f3f71b5",
+  "recordedAt": "2026-12-16T06:26:02.435Z",
   "events": [
     {
       "sequence": 1,
@@ -35,15 +35,15 @@
       "kind": "request",
       "payload": {
         "url": "/api/chat",
-        "requestId": "81324b33-6d2b-4523-a8e5-713c431dd541",
+        "requestId": "8e303fed-5950-412a-93f6-3ca688037de1",
         "attempt": 1,
         "source": "scripted",
         "input": {
-          "threadId": "909aac00-22f3-4204-af35-cf62ae151d5d",
-          "runId": "81324b33-6d2b-4523-a8e5-713c431dd541",
+          "threadId": "e45b1c12-c7a2-4daf-afe8-75d2671fbf5d",
+          "runId": "8e303fed-5950-412a-93f6-3ca688037de1",
           "messages": [
             {
-              "id": "13fa600d-b0e9-4729-94e1-7e0ade88ab2e",
+              "id": "823dd048-badb-4411-8252-4835cac7d180",
               "role": "system",
               "content": "Demonstrate the returns policy."
             },
@@ -59,7 +59,7 @@
         }
       },
       "source": "Browser transport",
-      "elapsedMs": 39,
+      "elapsedMs": 49,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -79,7 +79,7 @@
       "kind": "source",
       "payload": { "source": "scripted" },
       "source": "Application",
-      "elapsedMs": 40,
+      "elapsedMs": 50,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -99,13 +99,13 @@
       "kind": "response",
       "payload": {
         "source": "scripted",
-        "requestId": "81324b33-6d2b-4523-a8e5-713c431dd541",
+        "requestId": "8e303fed-5950-412a-93f6-3ca688037de1",
         "url": "/api/chat",
         "attempt": 1,
         "status": 429
       },
       "source": "Application",
-      "elapsedMs": 41,
+      "elapsedMs": 51,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -120,13 +120,23 @@
       "status": "loading"
     },
     {
-      "release": { "kind": "http-retries", "statuses": [429], "reply": "" },
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429],
+        "retryAfter": 1,
+        "reply": ""
+      },
       "sequence": 5,
       "turn": 1,
       "kind": "parsed",
-      "payload": { "kind": "http-retries", "statuses": [429], "reply": "" },
+      "payload": {
+        "kind": "http-retries",
+        "statuses": [429],
+        "retryAfter": 1,
+        "reply": ""
+      },
       "source": "SDK parsed output",
-      "elapsedMs": 42,
+      "elapsedMs": 51,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -141,21 +151,26 @@
       "status": "loading"
     },
     {
-      "release": { "kind": "http-retries", "statuses": [429], "reply": "" },
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429],
+        "retryAfter": 1,
+        "reply": ""
+      },
       "sequence": 6,
       "turn": 1,
       "kind": "request",
       "payload": {
         "source": "scripted",
-        "requestId": "81324b33-6d2b-4523-a8e5-713c431dd541",
+        "requestId": "8e303fed-5950-412a-93f6-3ca688037de1",
         "url": "/api/chat",
         "attempt": 2,
         "input": {
-          "threadId": "909aac00-22f3-4204-af35-cf62ae151d5d",
-          "runId": "81324b33-6d2b-4523-a8e5-713c431dd541",
+          "threadId": "e45b1c12-c7a2-4daf-afe8-75d2671fbf5d",
+          "runId": "8e303fed-5950-412a-93f6-3ca688037de1",
           "messages": [
             {
-              "id": "13fa600d-b0e9-4729-94e1-7e0ade88ab2e",
+              "id": "823dd048-badb-4411-8252-4835cac7d180",
               "role": "system",
               "content": "Demonstrate the returns policy."
             },
@@ -171,7 +186,7 @@
         }
       },
       "source": "Browser transport",
-      "elapsedMs": 545,
+      "elapsedMs": 1056,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -186,19 +201,24 @@
       "status": "loading"
     },
     {
-      "release": { "kind": "http-retries", "statuses": [429], "reply": "" },
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429],
+        "retryAfter": 1,
+        "reply": ""
+      },
       "sequence": 7,
       "turn": 1,
       "kind": "response",
       "payload": {
         "source": "scripted",
-        "requestId": "81324b33-6d2b-4523-a8e5-713c431dd541",
+        "requestId": "8e303fed-5950-412a-93f6-3ca688037de1",
         "url": "/api/chat",
         "attempt": 2,
         "status": 200
       },
       "source": "Application",
-      "elapsedMs": 546,
+      "elapsedMs": 1057,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -216,6 +236,7 @@
       "release": {
         "kind": "http-retries",
         "statuses": [429, 200],
+        "retryAfter": 1,
         "reply": ""
       },
       "sequence": 8,
@@ -224,10 +245,11 @@
       "payload": {
         "kind": "http-retries",
         "statuses": [429, 200],
+        "retryAfter": 1,
         "reply": ""
       },
       "source": "SDK parsed output",
-      "elapsedMs": 546,
+      "elapsedMs": 1058,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -245,6 +267,7 @@
       "release": {
         "kind": "http-retries",
         "statuses": [429, 200],
+        "retryAfter": 1,
         "reply": ""
       },
       "sequence": 9,
@@ -252,11 +275,11 @@
       "kind": "event",
       "payload": {
         "type": "RUN_STARTED",
-        "threadId": "909aac00-22f3-4204-af35-cf62ae151d5d",
-        "runId": "81324b33-6d2b-4523-a8e5-713c431dd541"
+        "threadId": "e45b1c12-c7a2-4daf-afe8-75d2671fbf5d",
+        "runId": "8e303fed-5950-412a-93f6-3ca688037de1"
       },
       "source": "Browser transport",
-      "elapsedMs": 902,
+      "elapsedMs": 1412,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -274,6 +297,7 @@
       "release": {
         "kind": "http-retries",
         "statuses": [429, 200],
+        "retryAfter": 1,
         "reply": ""
       },
       "sequence": 10,
@@ -281,11 +305,11 @@
       "kind": "event",
       "payload": {
         "type": "TEXT_MESSAGE_START",
-        "messageId": "81324b33-6d2b-4523-a8e5-713c431dd541-reply",
+        "messageId": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
         "role": "assistant"
       },
       "source": "Browser transport",
-      "elapsedMs": 1254,
+      "elapsedMs": 1765,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -303,6 +327,7 @@
       "release": {
         "kind": "http-retries",
         "statuses": [429, 200],
+        "retryAfter": 1,
         "reply": ""
       },
       "sequence": 11,
@@ -310,11 +335,11 @@
       "kind": "event",
       "payload": {
         "type": "TEXT_MESSAGE_CONTENT",
-        "messageId": "81324b33-6d2b-4523-a8e5-713c431dd541-reply",
+        "messageId": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
         "delta": "Returns are accepted within 30 days with a receipt."
       },
       "source": "Browser transport",
-      "elapsedMs": 1256,
+      "elapsedMs": 1767,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -324,7 +349,7 @@
           "content": "Explain the returns policy."
         },
         {
-          "id": "81324b33-6d2b-4523-a8e5-713c431dd541-reply",
+          "id": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
           "role": "assistant",
           "content": "Returns are accepted within 30 days with a receipt."
         }
@@ -337,6 +362,7 @@
       "release": {
         "kind": "http-retries",
         "statuses": [429, 200],
+        "retryAfter": 1,
         "reply": "Returns are accepted within 30 days with a receipt."
       },
       "sequence": 12,
@@ -345,10 +371,11 @@
       "payload": {
         "kind": "http-retries",
         "statuses": [429, 200],
+        "retryAfter": 1,
         "reply": "Returns are accepted within 30 days with a receipt."
       },
       "source": "SDK parsed output",
-      "elapsedMs": 1258,
+      "elapsedMs": 1768,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -358,7 +385,7 @@
           "content": "Explain the returns policy."
         },
         {
-          "id": "81324b33-6d2b-4523-a8e5-713c431dd541-reply",
+          "id": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
           "role": "assistant",
           "content": "Returns are accepted within 30 days with a receipt."
         }
@@ -371,6 +398,7 @@
       "release": {
         "kind": "http-retries",
         "statuses": [429, 200],
+        "retryAfter": 1,
         "reply": "Returns are accepted within 30 days with a receipt."
       },
       "sequence": 13,
@@ -378,10 +406,10 @@
       "kind": "event",
       "payload": {
         "type": "TEXT_MESSAGE_END",
-        "messageId": "81324b33-6d2b-4523-a8e5-713c431dd541-reply"
+        "messageId": "8e303fed-5950-412a-93f6-3ca688037de1-reply"
       },
       "source": "Browser transport",
-      "elapsedMs": 1258,
+      "elapsedMs": 1768,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -391,7 +419,7 @@
           "content": "Explain the returns policy."
         },
         {
-          "id": "81324b33-6d2b-4523-a8e5-713c431dd541-reply",
+          "id": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
           "role": "assistant",
           "content": "Returns are accepted within 30 days with a receipt."
         }
@@ -404,6 +432,7 @@
       "release": {
         "kind": "http-retries",
         "statuses": [429, 200],
+        "retryAfter": 1,
         "reply": "Returns are accepted within 30 days with a receipt."
       },
       "sequence": 14,
@@ -412,11 +441,11 @@
       "payload": {
         "type": "RUN_FINISHED",
         "metadata": { "hashbrown": { "finishReason": "stop" } },
-        "threadId": "909aac00-22f3-4204-af35-cf62ae151d5d",
-        "runId": "81324b33-6d2b-4523-a8e5-713c431dd541"
+        "threadId": "e45b1c12-c7a2-4daf-afe8-75d2671fbf5d",
+        "runId": "8e303fed-5950-412a-93f6-3ca688037de1"
       },
       "source": "Browser transport",
-      "elapsedMs": 1606,
+      "elapsedMs": 2117,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -426,7 +455,7 @@
           "content": "Explain the returns policy."
         },
         {
-          "id": "81324b33-6d2b-4523-a8e5-713c431dd541-reply",
+          "id": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
           "role": "assistant",
           "content": "Returns are accepted within 30 days with a receipt."
         }
@@ -439,6 +468,7 @@
       "release": {
         "kind": "http-retries",
         "statuses": [429, 200],
+        "retryAfter": 1,
         "reply": "Returns are accepted within 30 days with a receipt."
       },
       "sequence": 15,
@@ -446,7 +476,7 @@
       "kind": "complete",
       "payload": { "status": "complete", "finishReason": "stop" },
       "source": "Application",
-      "elapsedMs": 1608,
+      "elapsedMs": 2119,
       "application": { "revision": 0, "plan": null },
       "dismissedPredictions": [],
       "messages": [
@@ -456,7 +486,7 @@
           "content": "Explain the returns policy."
         },
         {
-          "id": "81324b33-6d2b-4523-a8e5-713c431dd541-reply",
+          "id": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
           "role": "assistant",
           "content": "Returns are accepted within 30 days with a receipt."
         }

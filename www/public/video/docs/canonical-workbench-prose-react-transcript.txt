@@ -1,11 +1,15 @@
 REACT · prose
 
-Read-only replay of the existing OpenAI capture through the renamed prose workbench. No new provider requests or writes. The capture retains its original recordedAt and commit provenance; lesson IDs and endpoint paths have been migrated to prose. Playback uses recorded timing with bounded pauses. No narration.
+This is a real provider recording of the checked canonical workbench. Footage is slowed to half speed for readability. Unchanged provider events are paced at 20 milliseconds for filming; the normal host does not add this delay.  There is no narration.
 
-Replay of an OpenAI capture. Prose renders streamed Markdown and citations.
+Prose renders the return policy as Markdown streams in.
 
-The follow-up stays in the same conversation. The application plan remains unchanged.
+A footnote definition resolves the citation.
 
-Source references do not verify an answer.
+Stopping the checklist preserves the partial Markdown.
 
-The original capture used the real Hashbrown SDK and browser readContext tool. The application plan remains at revision zero.
+The first reply keeps its citation.
+
+The checklist stays cancelled.
+
+The source is OpenAI through the real Hashbrown SDK, including the browser readContext tool. The text-chat API streams plain Markdown into the real SDK Prose renderer. The supplied source is a reference, not proof of retrieval or correctness. The cancelled checklist retains the partial Markdown.  Refresh clears local sessions.

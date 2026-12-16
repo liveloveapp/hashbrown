@@ -107,32 +107,28 @@ export function orderRows(
 }
 
 function subagentEvents(runId: string): AGUIEvent[][] {
-  const research = runId + '-research';
-  const review = runId + '-review';
+  const windowId = runId + '/window';
+  const receiptId = runId + '/receipt';
   return [
     [
       {
         type: EventType.SUBAGENT_STARTED,
-        subagentRunId: research,
-        name: 'Research',
+        name: 'Returns',
+        subagentRunId: windowId,
       },
       {
         type: EventType.SUBAGENT_STARTED,
-        subagentRunId: review,
-        name: 'Review',
+        name: 'Returns',
+        subagentRunId: receiptId,
       },
     ],
     [
-      ...reply(research + '-reply', 'The return window is 30 days.', research),
-      { type: EventType.SUBAGENT_FINISHED, subagentRunId: research },
+      ...reply(receiptId + '-reply', 'A receipt is required.', receiptId),
+      { type: EventType.SUBAGENT_FINISHED, subagentRunId: receiptId },
     ],
     [
-      ...reply(
-        review + '-reply',
-        'The policy also requires a receipt.',
-        review,
-      ),
-      { type: EventType.SUBAGENT_FINISHED, subagentRunId: review },
+      ...reply(windowId + '-reply', 'The return window is 30 days.', windowId),
+      { type: EventType.SUBAGENT_FINISHED, subagentRunId: windowId },
     ],
   ];
 }
@@ -173,6 +169,7 @@ function eventResponse(batches: AGUIEvent[][]): Response {
 export function createReleaseDemoTransport(
   kind: ReleaseDemoKind,
   onResponse: (status: number) => void,
+  retryAfter: 1 | 6 = 1,
 ): Transport {
   return {
     name: 'release-demo',
@@ -194,7 +191,10 @@ export function createReleaseDemoTransport(
           if (kind === 'http-retries' && firstAttempt) {
             firstAttempt = false;
             onResponse(429);
-            return new Response('Try again shortly.', { status: 429 });
+            return new Response('Try again shortly.', {
+              status: 429,
+              headers: { 'Retry-After': String(retryAfter) },
+            });
           }
           onResponse(200);
           return eventResponse([
@@ -229,6 +229,7 @@ export function createReleaseDemoTransport(
 export function createReleaseWorkbenchTransport(
   store: WorkbenchStore,
   kind: string,
+  readRetryAfter: () => 1 | 6 = () => 1,
 ) {
   if (
     kind !== 'tool-grouping' &&
@@ -243,30 +244,36 @@ export function createReleaseWorkbenchTransport(
       runId = request.input.runId;
       const turn = store.getSnapshot().turn;
       const { input, requestId, signal } = request;
+      const retryAfter = readRetryAfter();
       let statuses: readonly number[] = [];
       store.record('source', { source: 'scripted' });
-      return createReleaseDemoTransport(kind, (status) => {
-        const snapshot = store.getSnapshot();
-        if (
-          signal.aborted ||
-          snapshot.turn !== turn ||
-          snapshot.status !== 'loading' ||
-          runId !== input.runId
-        )
-          return;
-        statuses = [...statuses, status];
-        const attempt = statuses.length;
-        const details = { source: 'scripted', requestId, url, attempt };
-        if (attempt > 1)
-          store.record('request', { ...details, input }, requestId);
-        store.record('response', { ...details, status }, requestId);
-        if (kind === 'http-retries')
-          store.record('parsed', {
-            kind,
-            statuses,
-            reply: '',
-          } satisfies WorkbenchReleaseResult);
-      }).send(request);
+      return createReleaseDemoTransport(
+        kind,
+        (status) => {
+          const snapshot = store.getSnapshot();
+          if (
+            signal.aborted ||
+            snapshot.turn !== turn ||
+            snapshot.status !== 'loading' ||
+            runId !== input.runId
+          )
+            return;
+          statuses = [...statuses, status];
+          const attempt = statuses.length;
+          const details = { source: 'scripted', requestId, url, attempt };
+          if (attempt > 1)
+            store.record('request', { ...details, input }, requestId);
+          store.record('response', { ...details, status }, requestId);
+          if (kind === 'http-retries')
+            store.record('parsed', {
+              kind,
+              statuses,
+              retryAfter,
+              reply: '',
+            } satisfies WorkbenchReleaseResult);
+        },
+        retryAfter,
+      ).send(request);
     },
   };
   return {

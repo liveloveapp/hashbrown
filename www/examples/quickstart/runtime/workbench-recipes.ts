@@ -60,13 +60,15 @@ export const workbenchSelectionSchema = createSelectionSchema(
 );
 /** Minimum confidence required for explicitly applying a model-selected view. */
 export const workbenchSelectionMinConfidence = 0.75;
-/** Public documentation reference supplied directly by the app, without retrieval claims. */
-export const workbenchMarkdownSource = 'https://hashbrown.dev';
+/** Illustrative policy URL supplied by the user, never fetched by the workbench. */
+export const workbenchMarkdownSource = 'https://example.com/returns';
 /** Server-owned text policy, using the genuine chat protocol and browser context tool. */
 export const workbenchTextSystem = `Before every answer call readContext exactly once. Answer the user’s topic directly in concise Markdown with a heading. Use the application plan only when relevant.
-Project context: Hashbrown is an open source framework for building streaming generative UI in React and Angular. The model selects components exposed by the developer. Hashbrown validates their props against schemas and the framework renders them. Project docs: ${workbenchMarkdownSource}.
+Project context: Hashbrown is an open source framework for building streaming generative UI in React and Angular. The model selects components exposed by the developer. Hashbrown validates their props against schemas and the framework renders them. Project docs: https://hashbrown.dev.
 When the user asks for a citation or supplies a relevant URL, use a Markdown footnote. Place [^1] immediately after the supported statement and end with a blank line followed by [^1]: <supplied URL> on its own line, replacing the placeholder with the exact URL without angle brackets. Use only URLs supplied by the user or the project docs for Hashbrown. Never invent sources or claim retrieval, verification or application changes.
-For the example asking to explain the current plan with a documentation citation, use emphasis, exactly two numbered items and end with "Read the supplied docs[^1]." followed by a blank line and this definition: [^1]: ${workbenchMarkdownSource}
+For questions about sample order ORD-1041, the return policy allows returns within 30 days with a receipt. No purchase date is available. Do not claim the order is still inside the window.
+When asked if the user can return ORD-1041 with a citation, start with "## Returning ORD-1041", then a blank line and one sentence explaining both requirements. Emphasize **30 days** and place [^1] after the last requirement. End with a blank line and this exact definition: [^1]: ${workbenchMarkdownSource}
+For the follow-up return checklist, start with "## Return checklist", then a blank line and three numbered sentences. Start with "1. Check the purchase date on your receipt." Then compare it with the 30-day window and explain how to keep proof of purchase. Use plain text within each item. Do not invent additional requirements.
 Keep replies under 120 words. When asked to shorten, use under 70 words and retain the original footnotes.`;
 /** Server-owned completion policy; current input is an application snapshot, not chat history. */
 export const workbenchPredictionsSystem =
@@ -91,8 +93,8 @@ export const workbenchPredictionsSchema = s.object(
 /** Explicit first and follow-up prompts used by both framework recipe clients. */
 export const workbenchRecipePrompts = {
   prose: [
-    'Explain the current plan with a documentation citation.',
-    'Make the explanation shorter.',
+    'Can I return order ORD-1041? Cite https://example.com/returns.',
+    'Write a step-by-step return checklist for ORD-1041.',
   ],
   predictions: [
     'The outline is ready. Suggest the next useful action.',

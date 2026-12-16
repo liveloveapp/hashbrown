@@ -34,7 +34,7 @@ export const DOCS_DEMOS = {
   'canonical-workbench-subagents-react': {
     title: 'React workbench: subagents.',
     caption:
-      'Research checks the return window while Review checks whether the customer needs a receipt.',
+      'Two calls to Returns finish in reverse order. Each reply carries its own subagent run ID.',
     recording:
       'Hashbrown React processes scripted AG-UI events in the browser. Each reply is matched to its subagent run ID. No provider request. Half-speed footage without narration.',
     dimensions: { width: 1600, height: 1000 },
@@ -42,9 +42,89 @@ export const DOCS_DEMOS = {
   'canonical-workbench-subagents-angular': {
     title: 'Angular workbench: subagents.',
     caption:
-      'Research checks the return window while Review checks whether the customer needs a receipt.',
+      'Two calls to Returns finish in reverse order. Each reply carries its own subagent run ID.',
     recording:
       'Hashbrown Angular processes scripted AG-UI events in the browser. Each reply is matched to its subagent run ID. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-schema-interop-react': {
+    title: 'React workbench: Schema interop.',
+    caption:
+      'The imported schema accepts both order IDs. The original Zod ownership check permits ORD-1041 and rejects ORD-1099.',
+    recording:
+      'Hashbrown React processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-schema-interop-angular': {
+    title: 'Angular workbench: Schema interop.',
+    caption:
+      'The imported schema accepts both order IDs. The original Zod ownership check permits ORD-1041 and rejects ORD-1099.',
+    recording:
+      'Hashbrown Angular processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-conversation-recovery-react': {
+    title: 'React workbench: Conversation recovery.',
+    caption:
+      'The restored call matches carrier label RL-1041 for order #1041. Resuming with this result runs zero browser tools.',
+    recording:
+      'Hashbrown React processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-conversation-recovery-angular': {
+    title: 'Angular workbench: Conversation recovery.',
+    caption:
+      'The restored call matches carrier label RL-1041 for order #1041. Resuming with this result runs zero browser tools.',
+    recording:
+      'Hashbrown Angular processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-expose-markdown-react': {
+    title: 'React workbench: Expose Markdown.',
+    caption:
+      'Only children comes from the model. The application configures citations for the 30-day return policy and receipt requirement.',
+    recording:
+      'Hashbrown React processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-expose-markdown-angular': {
+    title: 'Angular workbench: Expose Markdown.',
+    caption:
+      'Only children comes from the model. The application configures citations for the 30-day return policy and receipt requirement.',
+    recording:
+      'Hashbrown Angular processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-sources-attribution-react': {
+    title: 'React workbench: Sources and attributions.',
+    caption:
+      'The returns policy and carrier requirements are distinct sources. Each of the three attributions retains its original answer ID.',
+    recording:
+      'Hashbrown React processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-sources-attribution-angular': {
+    title: 'Angular workbench: Sources and attributions.',
+    caption:
+      'The returns policy and carrier requirements are distinct sources. Each of the three attributions retains its original answer ID.',
+    recording:
+      'Hashbrown Angular processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-provider-code-execution-react': {
+    title: 'React workbench: Provider code execution.',
+    caption:
+      'Scripted provider events show a $42.00 refund and metadata for refund-1041.csv. The browser never executes the Python code.',
+    recording:
+      'Hashbrown React processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-provider-code-execution-angular': {
+    title: 'Angular workbench: Provider code execution.',
+    caption:
+      'Scripted provider events show a $42.00 refund and metadata for refund-1041.csv. The browser never executes the Python code.',
+    recording:
+      'Hashbrown Angular processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
     dimensions: { width: 1600, height: 1000 },
   },
   'canonical-workbench-http-retries-react': {
@@ -359,9 +439,9 @@ export const DOCS_DEMOS = {
   'canonical-workbench-prose-react': {
     title: 'React workbench: Prose.',
     caption:
-      'Follow streamed Markdown into a formatted explanation, inspect a source reference, then ask for a shorter reply.',
+      'Prose resolves a citation in the returns policy and preserves a partial checklist after cancellation.',
     recording:
-      'Recorded from the existing OpenAI capture through the renamed React prose workbench in read-only replay. The capture retains its original commit and recording time; lesson IDs and endpoint paths use prose. The original capture used the actual Hashbrown SDK and browser readContext tool. No new provider requests or writes. Playback uses recorded timing with bounded pauses. A source reference does not prove retrieval or correctness. No narration.',
+      'OpenAI streams Markdown through the Hashbrown React SDK and the readContext tool. The example policy URL is illustrative. Half-speed footage without narration.',
     dimensions: { width: 1600, height: 1000 },
   },
   'canonical-workbench-predictions-react': {
@@ -383,9 +463,9 @@ export const DOCS_DEMOS = {
   'canonical-workbench-prose-angular': {
     title: 'Angular workbench: Prose.',
     caption:
-      'Follow streamed Markdown into a formatted explanation, inspect a source reference, then ask for a shorter reply.',
+      'Prose resolves a citation in the returns policy and preserves a partial checklist after cancellation.',
     recording:
-      'Recorded from the existing OpenAI capture through the renamed Angular prose workbench in read-only replay. The capture retains its original commit and recording time; lesson IDs and endpoint paths use prose. The original capture used the actual Hashbrown SDK and browser readContext tool. No new provider requests or writes. Playback uses recorded timing with bounded pauses. A source reference does not prove retrieval or correctness. No narration.',
+      'OpenAI streams Markdown through the Hashbrown Angular SDK and the readContext tool. The example policy URL is illustrative. Half-speed footage without narration.',
     dimensions: { width: 1600, height: 1000 },
   },
   'canonical-workbench-predictions-angular': {

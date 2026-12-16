@@ -66,6 +66,29 @@ for (const sdk of ['react', 'angular'] as const) {
         store.load(events);
 
         const steps = resultSteps(events, turn, 'prose', framework);
+        if (turn === 2) {
+          const stopped = steps.at(-1);
+          store.seek(stopped?.index ?? -1);
+          const reply = resultMessages(store.getSnapshot()).at(-1);
+          const last = store.getSnapshot().frame;
+
+          expect(steps.map((step) => step.focus)).toEqual([
+            'markdown',
+            'parse',
+            'render',
+            'cancel',
+          ]);
+          expect(last?.status).toBe('cancelled');
+          expect(last?.json).toMatch(/checklist/i);
+          expect(last?.json).toMatch(/^1\. .+[.!?]/m);
+          expect(
+            reply?.recipe?.kind === 'text'
+              ? reply.recipe.markdown
+              : reply?.content,
+          ).toBe(last?.json);
+          expect(last?.citation).toBeUndefined();
+          return;
+        }
         const [heading, parsed, body, marker, definition, citation] = steps.map(
           ({ index }) => events[index],
         );
@@ -81,7 +104,12 @@ for (const sdk of ['react', 'angular'] as const) {
           framework,
         ]);
         expect(heading.payload).toMatchObject({ type: 'TEXT_MESSAGE_CONTENT' });
-        expect(parsed.recipe).toEqual({ kind: 'text', markdown: heading.json });
+        expect(parsed.recipe).toEqual({ kind: 'text', markdown: parsed.json });
+        expect(parsed.json).toContain(heading.json);
+        expect(body.json).not.toContain('[^');
+        expect(definition.json).toMatch(/30 days/i);
+        expect(definition.json).toMatch(/receipt/i);
+        expect(citation.citation?.url).toBe('https://example.com/returns');
         expect(steps[2].title.includes('numbered list')).toBe(
           body.json.includes('1. '),
         );

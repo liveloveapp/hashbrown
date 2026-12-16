@@ -1,0 +1,758 @@
+{
+  "version": 1,
+  "lesson": "sources-attribution",
+  "framework": "angular",
+  "commit": "ea5ac18b57f587a6408a5983b4c28a489f3f71b5",
+  "recordedAt": "2026-12-16T06:21:20.784Z",
+  "events": [
+    {
+      "sequence": 1,
+      "turn": 1,
+      "kind": "user",
+      "payload": {
+        "id": "workbench-0-1",
+        "role": "user",
+        "content": "What do I need to return order #1041?"
+      },
+      "source": "Application",
+      "elapsedMs": 0,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 2,
+      "turn": 1,
+      "kind": "request",
+      "payload": {
+        "url": "scripted:ag-ui",
+        "requestId": "89c909fa-5245-4e2e-b02e-2e71509bb3da",
+        "attempt": 1,
+        "source": "scripted",
+        "input": {
+          "threadId": "084a8358-ccd4-4fec-a88f-918d044ef81e",
+          "runId": "89c909fa-5245-4e2e-b02e-2e71509bb3da",
+          "messages": [
+            {
+              "id": "f7f892f0-3323-4b9b-832d-84c28f7dbdb9",
+              "role": "system",
+              "content": "Explain the return for order #1041."
+            },
+            {
+              "id": "workbench-0-1",
+              "role": "user",
+              "content": "What do I need to return order #1041?"
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 157,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 3,
+      "turn": 1,
+      "kind": "source",
+      "payload": { "source": "scripted" },
+      "source": "Application",
+      "elapsedMs": 159,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 4,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "RUN_STARTED",
+        "threadId": "084a8358-ccd4-4fec-a88f-918d044ef81e",
+        "runId": "89c909fa-5245-4e2e-b02e-2e71509bb3da"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 160,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 5,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_START",
+        "messageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+        "role": "assistant"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 483,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 6,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_CONTENT",
+        "messageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+        "delta": "Return order #1041 within 30 days with your receipt."
+      },
+      "source": "Browser transport",
+      "elapsedMs": 487,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+          "role": "assistant",
+          "content": "Return order #1041 within 30 days with your receipt."
+        }
+      ],
+      "json": "Return order #1041 within 30 days with your receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 7,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_END",
+        "messageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+        "metadata": {
+          "b4.answer": {
+            "v": 1,
+            "sources": [
+              { "id": "returns", "kind": "document", "title": "Returns policy" }
+            ],
+            "attribution": [
+              {
+                "provider": "google",
+                "kind": "search-suggestions",
+                "mustRender": true,
+                "html": "Return window"
+              }
+            ]
+          }
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 488,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+          "role": "assistant",
+          "content": "Return order #1041 within 30 days with your receipt."
+        }
+      ],
+      "json": "Return order #1041 within 30 days with your receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "sources-attribution",
+        "answers": [
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "text": "Return order #1041 within 30 days with your receipt."
+          }
+        ],
+        "sources": [
+          { "id": "returns", "kind": "document", "title": "Returns policy" }
+        ],
+        "attributions": [
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          }
+        ]
+      },
+      "sequence": 8,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "sources-attribution",
+        "answers": [
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "text": "Return order #1041 within 30 days with your receipt."
+          }
+        ],
+        "sources": [
+          { "id": "returns", "kind": "document", "title": "Returns policy" }
+        ],
+        "attributions": [
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 491,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+          "role": "assistant",
+          "content": "Return order #1041 within 30 days with your receipt."
+        }
+      ],
+      "json": "Return order #1041 within 30 days with your receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "sources-attribution",
+        "answers": [
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "text": "Return order #1041 within 30 days with your receipt."
+          }
+        ],
+        "sources": [
+          { "id": "returns", "kind": "document", "title": "Returns policy" }
+        ],
+        "attributions": [
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          }
+        ]
+      },
+      "sequence": 9,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_START",
+        "messageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+        "role": "assistant"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 811,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+          "role": "assistant",
+          "content": "Return order #1041 within 30 days with your receipt."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "sources-attribution",
+        "answers": [
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "text": "Return order #1041 within 30 days with your receipt."
+          }
+        ],
+        "sources": [
+          { "id": "returns", "kind": "document", "title": "Returns policy" }
+        ],
+        "attributions": [
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          }
+        ]
+      },
+      "sequence": 10,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_CONTENT",
+        "messageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+        "delta": "Keep the carrier’s drop-off receipt until the refund arrives."
+      },
+      "source": "Browser transport",
+      "elapsedMs": 813,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+          "role": "assistant",
+          "content": "Return order #1041 within 30 days with your receipt."
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+          "role": "assistant",
+          "content": "Keep the carrier’s drop-off receipt until the refund arrives."
+        }
+      ],
+      "json": "Keep the carrier’s drop-off receipt until the refund arrives.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "sources-attribution",
+        "answers": [
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "text": "Return order #1041 within 30 days with your receipt."
+          }
+        ],
+        "sources": [
+          { "id": "returns", "kind": "document", "title": "Returns policy" }
+        ],
+        "attributions": [
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          }
+        ]
+      },
+      "sequence": 11,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_END",
+        "messageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+        "metadata": {
+          "b4.answer": {
+            "v": 1,
+            "sources": [
+              {
+                "id": "returns",
+                "kind": "document",
+                "title": "Returns policy"
+              },
+              {
+                "id": "carrier",
+                "kind": "document",
+                "title": "Carrier requirements"
+              }
+            ],
+            "attribution": [
+              {
+                "provider": "google",
+                "kind": "search-suggestions",
+                "mustRender": true,
+                "html": "Return window"
+              },
+              {
+                "provider": "google",
+                "kind": "search-suggestions",
+                "mustRender": true,
+                "html": "Drop-off receipt"
+              }
+            ]
+          }
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 814,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+          "role": "assistant",
+          "content": "Return order #1041 within 30 days with your receipt."
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+          "role": "assistant",
+          "content": "Keep the carrier’s drop-off receipt until the refund arrives."
+        }
+      ],
+      "json": "Keep the carrier’s drop-off receipt until the refund arrives.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "sources-attribution",
+        "answers": [
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "text": "Return order #1041 within 30 days with your receipt."
+          }
+        ],
+        "sources": [
+          { "id": "returns", "kind": "document", "title": "Returns policy" }
+        ],
+        "attributions": [
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          }
+        ]
+      },
+      "sequence": 12,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "RUN_FINISHED",
+        "threadId": "084a8358-ccd4-4fec-a88f-918d044ef81e",
+        "runId": "89c909fa-5245-4e2e-b02e-2e71509bb3da",
+        "metadata": { "hashbrown": { "finishReason": "stop" } }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 815,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+          "role": "assistant",
+          "content": "Return order #1041 within 30 days with your receipt."
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+          "role": "assistant",
+          "content": "Keep the carrier’s drop-off receipt until the refund arrives."
+        }
+      ],
+      "json": "Keep the carrier’s drop-off receipt until the refund arrives.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "sources-attribution",
+        "answers": [
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "text": "Return order #1041 within 30 days with your receipt."
+          },
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+            "text": "Keep the carrier’s drop-off receipt until the refund arrives."
+          }
+        ],
+        "sources": [
+          { "id": "returns", "kind": "document", "title": "Returns policy" },
+          {
+            "id": "carrier",
+            "kind": "document",
+            "title": "Carrier requirements"
+          }
+        ],
+        "attributions": [
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          },
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          },
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Drop-off receipt",
+              "mustRender": true
+            }
+          }
+        ]
+      },
+      "sequence": 13,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "sources-attribution",
+        "answers": [
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "text": "Return order #1041 within 30 days with your receipt."
+          },
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+            "text": "Keep the carrier’s drop-off receipt until the refund arrives."
+          }
+        ],
+        "sources": [
+          { "id": "returns", "kind": "document", "title": "Returns policy" },
+          {
+            "id": "carrier",
+            "kind": "document",
+            "title": "Carrier requirements"
+          }
+        ],
+        "attributions": [
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          },
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          },
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Drop-off receipt",
+              "mustRender": true
+            }
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 820,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+          "role": "assistant",
+          "content": "Return order #1041 within 30 days with your receipt."
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+          "role": "assistant",
+          "content": "Keep the carrier’s drop-off receipt until the refund arrives."
+        }
+      ],
+      "json": "Keep the carrier’s drop-off receipt until the refund arrives.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "sources-attribution",
+        "answers": [
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "text": "Return order #1041 within 30 days with your receipt."
+          },
+          {
+            "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+            "text": "Keep the carrier’s drop-off receipt until the refund arrives."
+          }
+        ],
+        "sources": [
+          { "id": "returns", "kind": "document", "title": "Returns policy" },
+          {
+            "id": "carrier",
+            "kind": "document",
+            "title": "Carrier requirements"
+          }
+        ],
+        "attributions": [
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          },
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Return window",
+              "mustRender": true
+            }
+          },
+          {
+            "assistantMessageId": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+            "attribution": {
+              "provider": "google",
+              "kind": "search-suggestions",
+              "html": "Drop-off receipt",
+              "mustRender": true
+            }
+          }
+        ]
+      },
+      "sequence": 14,
+      "turn": 1,
+      "kind": "complete",
+      "payload": { "status": "complete", "finishReason": "stop" },
+      "source": "Application",
+      "elapsedMs": 821,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "What do I need to return order #1041?"
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-policy",
+          "role": "assistant",
+          "content": "Return order #1041 within 30 days with your receipt."
+        },
+        {
+          "id": "89c909fa-5245-4e2e-b02e-2e71509bb3da-shipping",
+          "role": "assistant",
+          "content": "Keep the carrier’s drop-off receipt until the refund arrives."
+        }
+      ],
+      "json": "Keep the carrier’s drop-off receipt until the refund arrives.",
+      "props": null,
+      "status": "complete"
+    }
+  ],
+  "milestones": [
+    { "id": "prompt-1", "index": 0, "label": "Prompt" },
+    { "id": "request-1", "index": 1, "label": "Request" },
+    { "id": "streaming-text-1", "index": 5, "label": "Streaming text" },
+    { "id": "parsed-output-1", "index": 12, "label": "Parsed output" },
+    { "id": "complete-1", "index": 13, "label": "Complete" }
+  ]
+}

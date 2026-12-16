@@ -45,8 +45,8 @@ test('a retry captures two attempts under one user turn and a single accepted st
   expect(
     frames.filter((f) => f.kind === 'parsed').map((f) => f.release),
   ).toEqual([
-    { kind: 'http-retries', statuses: [429], reply: '' },
-    { kind: 'http-retries', statuses: [429, 200], reply: '' },
+    { kind: 'http-retries', statuses: [429], retryAfter: 1, reply: '' },
+    { kind: 'http-retries', statuses: [429, 200], retryAfter: 1, reply: '' },
   ]);
   expect(events.filter((event) => event.type === 'RUN_STARTED')).toHaveLength(
     1,
@@ -218,4 +218,29 @@ test('a failure between two successful order lookups prevents grouping', () => {
   expect(
     isWorkbenchReleaseResult({ kind: 'tool-grouping', rows: [{ calls: [] }] }),
   ).toBe(false);
+});
+
+test('Retry-After beyond the five-second budget leaves the original 429 and no stream', async () => {
+  const store = createWorkbenchStore('text', { scripted: true });
+  const transport = createReleaseWorkbenchTransport(
+    store,
+    'http-retries',
+    () => 6,
+  );
+  store.send('Explain the returns policy.');
+
+  const response = await transport.send(request);
+  const firstEvent = response.events[Symbol.asyncIterator]().next();
+  await expect(firstEvent).rejects.toThrow(/429/);
+  const frames = store.getSnapshot().events;
+
+  expect(store.getSnapshot().status).toBe('error');
+  expect(
+    frames
+      .filter((frame) => frame.kind === 'parsed')
+      .map((frame) => frame.release),
+  ).toEqual([
+    { kind: 'http-retries', statuses: [429], retryAfter: 6, reply: '' },
+  ]);
+  expect(frames.filter((frame) => frame.kind === 'request')).toHaveLength(1);
 });

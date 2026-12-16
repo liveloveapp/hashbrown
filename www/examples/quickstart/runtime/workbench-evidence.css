@@ -1,0 +1,54 @@
+.wb-recorded-result .wb-evidence {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wb-evidence .wb-suggestion {
+  display: block;
+  color: var(--brown);
+  font-size: 13px;
+  line-height: 19px;
+}
+.wb-evidence article p {
+  margin-bottom: 5px;
+}
+.wb-evidence footer {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  font-size: 14px;
+}
+.wb-evidence footer span {
+  color: var(--muted);
+}
+.wb-evidence footer ol {
+  margin: 4px 0 0;
+  padding-left: 1.25em;
+}
+.wb-recorded-result .wb-evidence footer dl {
+  border: 0;
+  padding-bottom: 0;
+}
+.wb-recorded-result .wb-evidence footer dd {
+  font: 13px/20px var(--wb-mono-font);
+}
+.wb-recorded-result .wb-evidence pre {
+  background: #f4f3ef;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.wb-evidence pre code {
+  font: inherit;
+}
+.wb-evidence .wb-execution-output {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.wb-evidence .wb-execution-output strong {
+  color: var(--wb-ink);
+  font: 600 16px/24px var(--wb-mono-font);
+}

@@ -4,55 +4,64 @@ Updated 2026-12-15. This inventory describes the current guides and their record
 
 ## Current canonical coverage
 
-The shared workbench has 31 lessons in Angular and React, for 62 framework paths. The separately hosted production recovery lesson also uses the same player.
+The shared workbench has 36 lessons in Angular and React, for 72 framework paths. The separately hosted production recovery lesson also uses the same player.
 
 Each lesson below has a separate recording per framework. The media ID is `canonical-workbench-<recording>-<sdk>`, where `<sdk>` is `angular` or `react`. A lesson can introduce more than one guide without requiring another recording.
 
-| Lesson                  | Recording                 | Guide path below `/docs/<sdk>/`                    |
-| ----------------------- | ------------------------- | -------------------------------------------------- |
-| First plan              | `first-plan`              | `start/intro`, `start/quick`, `start/how-it-works` |
-| Messages and turns      | `conversation`            | `concept/ai-basics`                                |
-| System instructions     | `system-instructions`     | `concept/system-instructions`                      |
-| Generative UI           | `ui`                      | `concept/components`                               |
-| Tools                   | `tools`                   | `concept/functions`                                |
-| Structured output       | `structured`              | `concept/structured-output`                        |
-| Streaming               | `streaming`               | `concept/streaming`                                |
-| Schemas                 | `schemas`                 | `concept/schema`                                   |
-| Decisions               | `decisions`               | `concept/decisions`                                |
-| Shared agent state      | `shared-state`            | `concept/shared-agent-state`                       |
-| Tool grouping           | `tool-grouping`           | Release blog, linked from `concept/functions`        |
-| Subagents               | `subagents`               | Release blog, linked from `concept/activities`       |
-| HTTP retries            | `http-retries`            | Release blog, linked from `migrations/v0-9`          |
-| Activities              | `activities`              | `concept/activities`                               |
-| Interrupt and resume    | `interrupts`              | `concept/interrupt-and-resume`                     |
-| Message history         | `message-history`         | `concept/message-history`                          |
-| Debugging               | `debugging`               | `concept/debugging`                                |
-| Request transformation  | `request-transformation`  | `concept/transform-request-options`                |
-| Save text conversations | `save-text-conversations` | `recipes/browser-history`                          |
-| Server-owned threads    | `server-threads`          | `recipes/threads`                                  |
-| Public endpoints        | `public-endpoint`         | `recipes/public-endpoint`                          |
-| Prose              | `prose`              | `recipes/prose`                               |
-| Predictive suggestions  | `predictions`             | `recipes/predictive-actions`                       |
-| UI selection            | `ui-selection`            | `recipes/ui-selection`                             |
-| Decisions in agents     | `agent-decisions`         | `recipes/decisions-in-agents`                      |
-| Streaming JSON Parser   | `json-parser`             | `recipes/json-parser`                              |
-| Natural language forms  | `natural-forms`           | `recipes/natural-language-to-structured-data`      |
-| Local models            | `local-models`            | `recipes/local-models`                             |
-| JavaScript runtime      | `javascript-runtime`      | `concept/runtime`                                  |
-| UI Kits                 | `ui-kits`                 | `recipes/ui-kits`                                  |
-| UI chatbot              | `ui-chatbot`              | `recipes/ui-chatbot`                               |
+| Lesson                   | Recording                 | Guide path below `/docs/<sdk>/`                    |
+| ------------------------ | ------------------------- | -------------------------------------------------- |
+| First plan               | `first-plan`              | `start/intro`, `start/quick`, `start/how-it-works` |
+| Messages and turns       | `conversation`            | `concept/ai-basics`                                |
+| System instructions      | `system-instructions`     | `concept/system-instructions`                      |
+| Generative UI            | `ui`                      | `concept/components`                               |
+| Tools                    | `tools`                   | `concept/functions`                                |
+| Structured output        | `structured`              | `concept/structured-output`                        |
+| Streaming                | `streaming`               | `concept/streaming`                                |
+| Schemas                  | `schemas`                 | `concept/schema`                                   |
+| Decisions                | `decisions`               | `concept/decisions`                                |
+| Shared agent state       | `shared-state`            | `concept/shared-agent-state`                       |
+| Schema interop           | `schema-interop`          | `recipes/using-zod`, `recipes/using-arktype`       |
+| Sources and attributions | `sources-attribution`     | `concept/functions`                                |
+| Provider code execution  | `provider-code-execution` | `platform/openai`, `platform/azure`                |
+| Conversation recovery    | `conversation-recovery`   | `concept/interrupt-and-resume`                     |
+| Expose Markdown          | `expose-markdown`         | `migrations/prose`                                 |
+| Tool grouping            | `tool-grouping`           | Release blog, linked from `concept/functions`      |
+| Subagents                | `subagents`               | Release blog, linked from `concept/activities`     |
+| HTTP retries             | `http-retries`            | Release blog, linked from `migrations/v0-9`        |
+| Activities               | `activities`              | `concept/activities`                               |
+| Interrupt and resume     | `interrupts`              | `concept/interrupt-and-resume`                     |
+| Message history          | `message-history`         | `concept/message-history`                          |
+| Debugging                | `debugging`               | `concept/debugging`                                |
+| Request transformation   | `request-transformation`  | `concept/transform-request-options`                |
+| Save text conversations  | `save-text-conversations` | `recipes/browser-history`                          |
+| Server-owned threads     | `server-threads`          | `recipes/threads`                                  |
+| Public endpoints         | `public-endpoint`         | `recipes/public-endpoint`                          |
+| Prose                    | `prose`                   | `recipes/prose`                                    |
+| Predictive suggestions   | `predictions`             | `recipes/predictive-actions`                       |
+| UI selection             | `ui-selection`            | `recipes/ui-selection`                             |
+| Decisions in agents      | `agent-decisions`         | `recipes/decisions-in-agents`                      |
+| Streaming JSON Parser    | `json-parser`             | `recipes/json-parser`                              |
+| Natural language forms   | `natural-forms`           | `recipes/natural-language-to-structured-data`      |
+| Local models             | `local-models`            | `recipes/local-models`                             |
+| JavaScript runtime       | `javascript-runtime`      | `concept/runtime`                                  |
+| UI Kits                  | `ui-kits`                 | `recipes/ui-kits`                                  |
+| UI chatbot               | `ui-chatbot`              | `recipes/ui-chatbot`                               |
 
 Every new canonical recording includes MP4, WebM, a poster, a result screenshot, measured WebVTT captions and a text walkthrough. Files live under `www/public/video/docs`; the media registry is `www/src/components/elements/docs-demo-media.ts`.
 
 ## Recording provenance
 
-The Tool grouping, Subagents and HTTP retries recordings run the React and Angular SDKs against browser-local scripted responses. Controlled AG-UI streams produce three order lookups with one failure and two overlapping subagent runs. A simulated HTTP endpoint rejects the first request so the real SDK retry policy handles the rejection. Neither scenario calls a provider.
+Eight scripted lesson pairs use local inputs and no provider credentials. Tool grouping shows two successful lookups and a timeout. Subagents uses the same name for both Returns calls and finishes the second call first. HTTP retries exercises the real SDK retry policy after a simulated HTTP 429 and a one-second Retry-After delay. The six-second alternative in Live exceeds the five-second budget.
+
+Sources and attributions collects two unique sources and preserves all three attribution records. Provider code execution reads code, logs and a cited file from scripted OpenAI adapter events. The browser never executes Python or downloads a file. Schema interop compares imported Draft 7 validation with the original Zod refinement. Conversation recovery restores an unsettled tool call and reuses a carrier receipt. Expose Markdown renders streamed children through an app-configured component.
+
+Prose streams provider Markdown directly. The first response resolves a citation, and the cancelled follow-up preserves its partial text.
 
 The local-model pair uses actual native Chrome inference through each framework structured-chat client. The pre-existing dedicated v4 test configuration had an available model; no new model was downloaded and that browser configuration does not establish model identity or default-device availability. Its footage runs at actual speed with reading pauses. Native EOF emits SDK terminal events; original JSON and application acceptance are checked separately. Separate labelled native API fixtures test unsupported states and recovery; they are never published as inference footage.
 
 The JavaScript runtime pair uses actual native framework QuickJS execution of visible application-owned scripts, with real host calls and result/error wrappers. No model/provider request or simulated JSON streaming. The estimates, failed capabilities and recovery preserve application state; replay executes no scripts.
 
-Canonical chat recordings use actual Hashbrown framework APIs, real OpenAI requests and the real tool handlers where registered. Decision and UI-selection lessons use actual TypeSafe decisions, which arrive whole. The Decisions in Agents lesson invokes fixed application-owned handlers after a whole route decision; its reply is not model-generated streaming prose. Confidence is not correctness or authorization.
+OpenAI-backed chat recordings use actual Hashbrown framework APIs, real OpenAI requests and the real tool handlers where registered. Decision and UI-selection lessons use actual TypeSafe decisions, which arrive whole. The Decisions in Agents lesson invokes fixed application-owned handlers after a whole route decision; its reply is not model-generated streaming prose. Confidence is not correctness or authorization.
 
 The normal workbench streams provider events as received. For filming, unchanged protocol events are paced at 20 ms, and footage is encoded at half speed for readability. Captions and walkthroughs disclose this. Recordings have no narration. Provider output is never replaced with a local fixture for publication. Separate deterministic browser suites are visibly labelled `test-fixture` and are not published as live recordings.
 
@@ -73,13 +82,13 @@ The latest authoring recordings preserve actual outcomes: a 0.74 agent choice us
 
 Threadplane completes the primary standalone guide rollout. Its separately installed Angular and React consumers use the same two-step trusted UI plan, follow-up, LLA workbench shell, paired inspector and bottom timeline. They retain Threadplane's own transcript and composer. The media IDs are `canonical-workbench-threadplane-{angular,react}`.
 
-These are two installed integration paths alongside the 31 bundled lessons / 62 framework paths. They do not add a hosted `?lesson=threadplane` route or force external package installation into the normal workbench build. The optional shell is built separately after installed-consumer compilation and served by checked local hosts. Public documentation embeds the recordings; installation instructions reproduce the actual consumer.
+These are two installed integration paths alongside the 36 bundled lessons and 72 framework paths. They do not add a hosted `?lesson=threadplane` route or force external package installation into the normal workbench build. The optional shell is built separately after installed-consumer compilation and served by checked local hosts. Public documentation embeds the recordings; installation instructions reproduce the actual consumer.
 
 Both replacement recordings use real provider output through the actual Hashbrown OpenAI server adapter. React retains Hashbrown `useChat` behind Threadplane `TextTranscript` / `ChatInput`; Angular uses Threadplane's AG-UI frontend and `ChatComponent`. Actual protocol JSON and streamed text are distinct views. No generated component or parsed plan is claimed, and application state stays at revision zero. Replay makes no requests or writes. Footage runs at actual speed with measured captions and reading pauses.
 
 The Threadplane migration guides keep runtime, presentation, identity, history, tools and component ownership explicit. Installation is checked against each framework's own consumer. Labelled provider-native fixtures verify keyboard interaction, failures, truncation, cancellation, recovery and standalone mobile layout; fixture publication is rejected. Real recording is a separate credentialed target.
 
-No primary guide pair remains on standalone scripted footage. Next is a consistency and accessibility review across the full set; durable agent state, production identity and storage remain separate integrations.
+The SDK guides use canonical workbench media. Durable agent state, production identity and storage require the corresponding server integrations.
 
 ## Retired legacy assets
 
@@ -87,7 +96,7 @@ The pre-canonical WelcomeCard, conversation, persistence, workflow, UI Kit, ligh
 
 ## Accessibility and consistency checks
 
-The 66 recordings cover the workbench and installed Threadplane integrations. The two SDK guides include 50 video teasers and 100 workbench panels or launchers. The two ATC case-study pages retain their separate ATC teaser. Their caption intervals are ordered, nonempty and at most 20 characters per displayed second. The initial overview, generative UI, tools, schemas, streaming, structured output, debugging, request transformation, decisions and UI-selection captions were shortened where needed, without retiming or replacing footage. Text walkthroughs and recorder sources use the same concise descriptions. Runtime ownership and source disclosures are preserved.
+The 76 recordings include 72 shared workbench paths, two production recovery paths and two installed Threadplane integrations. The standard workbench recorder checks that captions are ordered, nonempty and no longer than 17 characters per displayed second. The two ATC case-study pages use separate media.
 
 Video players keep native controls and captions, with a visible caption associated to each player and a context-specific text-walkthrough link. Workbench tab strips use one Tab stop with arrow/Home/End navigation; request-detail rebuilds preserve keyboard focus. The bottom range names its turn, event, milestone and elapsed time. Lifecycle status is polite and deduplicated; stream tokens and JSON panels are not live regions. Playback shortcuts leave focused links and interactive controls alone.
 
@@ -108,7 +117,7 @@ npx nx lint www
 npx nx e2e www
 ```
 
-Keep unique masters, phase reports and failed-run evidence in ignored `dist/docs-workbench/captures/<run-id>`. Verify deterministic framework paths before live recording; publish only successful provider runs. Decode both codecs, check caption bounds/reading speed and images, then verify native playback, served asset hashes and guide references in a production build. Repeat public verification after the exact merged deployment.
+Keep unique masters, phase reports and failed-run evidence in ignored `dist/docs-workbench/captures/<run-id>`. Verify deterministic framework paths before live recording; publish only verified runs with the expected lesson source. Decode both codecs, check caption bounds/reading speed and images, then verify native playback, served asset hashes and guide references in a production build. Repeat public verification after the exact merged deployment.
 
 ## Separate content work
 

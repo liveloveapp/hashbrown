@@ -1,10 +1,16 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:08.555
-Replay of an OpenAI capture. Prose renders streamed Markdown and citations.
+00:00:00.000 --> 00:00:08.512
+Prose renders the return policy as Markdown streams in.
 
-00:00:08.555 --> 00:00:18.941
-The follow-up stays in the same conversation. The application plan remains unchanged.
+00:00:08.512 --> 00:00:11.658
+A footnote definition resolves the citation.
 
-00:00:18.941 --> 00:00:23.033
-Source references do not verify an answer.
+00:00:11.658 --> 00:00:18.178
+Stopping the checklist preserves the partial Markdown.
+
+00:00:18.178 --> 00:00:21.906
+The first reply keeps its citation.
+
+00:00:21.906 --> 00:00:25.600
+The checklist stays cancelled.

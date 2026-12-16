@@ -1,17 +1,79 @@
 import type { WorkbenchLessonId } from './workbench-lessons';
 
+import type { WorkbenchReleaseResult } from './workbench-release-result';
+
+const scripted: Record<
+  WorkbenchReleaseResult['kind'],
+  { prompt: string; source: string }
+> = {
+  'tool-grouping': {
+    prompt: 'Check my last three orders.',
+    source: 'Scripted AG-UI events',
+  },
+  subagents: {
+    prompt: 'Explain the returns policy.',
+    source: 'Scripted AG-UI events',
+  },
+  'http-retries': {
+    prompt: 'Explain the returns policy.',
+    source: 'Scripted HTTP endpoint',
+  },
+  'schema-interop': {
+    prompt: 'Can I return order ORD-1041?',
+    source: 'Scripted tool arguments',
+  },
+  'conversation-recovery': {
+    prompt: 'Create a return label for order #1041.',
+    source: 'Scripted recovery snapshot',
+  },
+  'expose-markdown': {
+    prompt: 'Explain the returns policy.',
+    source: 'Scripted Markdown',
+  },
+  'sources-attribution': {
+    prompt: 'What do I need to return order #1041?',
+    source: 'Scripted source events',
+  },
+  'provider-code-execution': {
+    prompt: 'Calculate the refund for order #1041.',
+    source: 'Scripted Code Interpreter events',
+  },
+};
+
+/** Narrow a lesson ID to the set of in-browser scenarios. */
+export function isScriptedLesson(
+  lesson: string,
+): lesson is WorkbenchReleaseResult['kind'] {
+  return Object.hasOwn(scripted, lesson);
+}
+
 /** The fixed input for a scripted browser scenario. */
 export function workbenchScriptedPrompt(lesson: string) {
-  return lesson === 'tool-grouping'
-    ? 'Check my last three orders.'
-    : 'Explain the returns policy.';
+  if (!isScriptedLesson(lesson))
+    throw new Error('Unknown scripted lesson: ' + lesson);
+  return scripted[lesson].prompt;
+}
+
+/** Identify the scripted input even when the SDK renders a real result. */
+export function workbenchScriptedSource(
+  lesson: WorkbenchReleaseResult['kind'],
+) {
+  return scripted[lesson].source;
 }
 
 /** Short Live introductions describe the actual first action and the evidence to follow. */
 export const lessonPrompts: Record<WorkbenchLessonId, string> = {
+  'schema-interop': 'Compare the model schema with the order ownership check.',
+  'conversation-recovery':
+    'Recover a return label after the original connection drops.',
+  'expose-markdown':
+    'The model supplies Markdown. The application configures citations.',
+  'sources-attribution': 'Trace each return requirement to its source.',
+  'provider-code-execution':
+    'Inspect a provider calculation and its generated refund file.',
   'tool-grouping': 'Three order lookups return two matches and one error.',
   subagents:
-    'Two subagents check the return window and receipt policy in parallel.',
+    'Two calls to Returns check the return window and receipt requirement in parallel.',
   'http-retries': 'The endpoint rejects the first attempt with HTTP 429.',
   tools: 'Draft a plan, then accept it to use it in a follow-up.',
   prose: 'Include a URL to try inline citations.',

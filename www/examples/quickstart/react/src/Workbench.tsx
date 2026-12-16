@@ -1,3 +1,8 @@
+import { SchemaInteropWorkbenchConversation } from './SchemaInteropWorkbench';
+import { ConversationRecoveryWorkbenchConversation } from './ConversationRecoveryWorkbench';
+import { ExposeMarkdownWorkbenchConversation } from './ExposeMarkdownWorkbench';
+import { SourcesAttributionWorkbenchConversation } from './SourcesAttributionWorkbench';
+import { ProviderCodeExecutionWorkbenchConversation } from './ProviderCodeExecutionWorkbench';
 import { ReleaseWorkbenchConversation } from './ReleaseWorkbench';
 import { RecordedWorkbench } from './RecordedWorkbench';
 import { isRecordedSession } from '../../runtime/workbench-guided-lessons';
@@ -312,7 +317,7 @@ export function Workbench() {
         lesson.id === 'tool-grouping'
           ? 'Order lookup'
           : lesson.protocol === 'scripted'
-            ? 'Returns policy'
+            ? 'Returns'
             : 'Two-step plan',
     },
   ]);
@@ -363,6 +368,16 @@ function liveClient({
 }: ReturnType<typeof getWorkbenchLesson>) {
   if (host === 'loopback') return ServerWorkbenchConversation;
   switch (id) {
+    case 'schema-interop':
+      return SchemaInteropWorkbenchConversation;
+    case 'conversation-recovery':
+      return ConversationRecoveryWorkbenchConversation;
+    case 'expose-markdown':
+      return ExposeMarkdownWorkbenchConversation;
+    case 'sources-attribution':
+      return SourcesAttributionWorkbenchConversation;
+    case 'provider-code-execution':
+      return ProviderCodeExecutionWorkbenchConversation;
     case 'subagents':
     case 'tool-grouping':
     case 'http-retries':

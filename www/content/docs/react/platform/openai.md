@@ -7,9 +7,6 @@ meta:
 
 # OpenAI
 
-<hb-docs-demo demo="canonical-workbench-first-plan-react">
-</hb-docs-demo>
-
 Connect your application's chat endpoint to OpenAI's Responses API. The browser sends conversation history and feature contracts as AG-UI input. Our server chooses the model, holds the key, and maps the provider's stream back to AG-UI events. This lets the same React screen use text, tools, and structured output through one endpoint.
 
 <hb-diagram diagram="request-boundary">
@@ -373,7 +370,16 @@ Each execution appears in the assistant message's `serverToolCalls` with `name: 
 
 A completed native execution settles as `status: 'complete'` with `outcome: 'success'`. Native failed or incomplete executions settle with `outcome: 'failure'`, a readable `error` and a rejected public `result`. Successful `result.value` contains the serialized native result, including `code`, `container_id`, `status` and `outputs` (logs or image values). Native `code: null` means the provider did not supply code. Image outputs with a real URL can also appear in the call's `sources`.
 
-Generated-file annotations belong to the assistant answer. Find a citation's source by matching `citation.sourceId` to `source.id` across the message's own `sources` and its calls' `sources`. A file source has `kind: 'file'`, `fileId`, a `title` and, when supplied, `containerId`. Hashbrown does not invent a download URL or attach an answer file to a guessed execution. Character positions and quotes are optional: invalid spans, ambiguous Unicode offsets and noncontiguous text parts retain their source references without fabricated positions.
+## Explore it in the workbench
+
+The refund calculation produces $42 in the tool logs. The assistant cites the CSV file in its answer.
+
+<hb-workbench lesson="provider-code-execution">
+</hb-workbench>
+
+### File citations
+
+Find a citation's source by matching `citation.sourceId` to `source.id` across the message's own `sources` and its calls' `sources`. A file source has `kind: 'file'`, `fileId`, a `title` and, when supplied, `containerId`. Hashbrown does not invent a download URL or attach an answer file to a guessed execution. Character positions and quotes are optional: invalid spans, ambiguous Unicode offsets and noncontiguous text parts retain their source references without fabricated positions.
 
 Your server owns file retrieval and storage. Use the native file/container IDs with the provider's file APIs, applying your app's access checks, and provide your own download route if needed. Containers and files remain provider-owned and ephemeral.
 
@@ -431,10 +437,3 @@ const stream = HashbrownOpenAI.stream.text({
 ```
 
 [Learn more about transformRequestOptions](/docs/react/concept/transform-request-options)
-
-## Explore it in the workbench
-
-The [example server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) maps an OpenAI response to AG-UI events. Hashbrown resolves the streamed props against the exposed schema, and React renders `SummaryCard`. Rendering the preview leaves the saved plan unchanged. The endpoint pins the model, instructions, and response schema. The browser needs no provider credentials.
-
-<hb-workbench-launcher lesson="first-plan">
-</hb-workbench-launcher>

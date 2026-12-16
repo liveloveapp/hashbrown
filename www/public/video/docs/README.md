@@ -1,12 +1,14 @@
 # Documentation demo media
 
-The site publishes 66 canonical recordings across the 31 Angular/React workbench lesson pairs, the production-recovery pair, and the separately installed Threadplane pair. Each recording has MP4, WebM, a poster, a result screenshot, measured WebVTT captions, and a plain-text walkthrough. See [the media inventory](../../../../docs/docs-media-inventory.md) for current guide paths and source boundaries.
+The site publishes 76 canonical recordings across the 36 Angular/React workbench lesson pairs, the production-recovery pair, and the separately installed Threadplane pair. Each recording has MP4, WebM, a poster, a result screenshot, measured WebVTT captions, and a plain-text walkthrough. See [the media inventory](../../../../docs/docs-media-inventory.md) for current guide paths and source boundaries.
 
-Tool grouping, Subagents and HTTP retries exercise the React and Angular SDKs against scripted browser responses. They require no provider credentials.
+Eight scripted lesson pairs use local inputs and require no provider credentials. `tool-grouping`, `sources-attribution`, `subagents` and `provider-code-execution` consume scripted AG-UI events. The two Returns calls finish out of order. The provider execution recording displays code, logs and file metadata without running Python or creating files. `http-retries` exercises a one-second Retry-After response from a simulated endpoint. The alternate Live scenario exceeds the retry budget.
+
+`schema-interop` validates local order data, `conversation-recovery` reconciles a restored call with a scripted carrier receipt, and `expose-markdown` renders scripted Markdown props. The separate `prose` recording follows an actual provider response and a cancelled follow-up.
 
 The standard recorder is `npx nx workbench-demo www`, with `WORKBENCH_LESSONS` selecting the teaching focus. Provider keys and model settings stay in the server environment. Hosted chat clips use actual provider output, with unchanged events paced at 20 ms and footage slowed to half speed. Decisions arrive whole. JavaScript runtime clips show real application-owned QuickJS execution without a model request. Local-model and Threadplane clips run at actual speed with reading pauses. None has narration.
 
-The player loads on demand, includes native captions, and links a text walkthrough named for its recording. Caption intervals follow measured interaction phases. The publication gate rejects invalid intervals or captions above 20 characters per encoded second; the active-media regression test checks all 60 recordings. Captions can be shortened without retiming the footage or changing its provenance. New encodings and companions stay in the unique capture directory until every selected recording passes its checks; an incomplete staged batch leaves the current media in place.
+The player loads on demand, includes native captions, and links a text walkthrough named for its recording. Caption intervals follow measured interaction phases. The publication gate rejects invalid intervals or captions above 17 characters per encoded second. The accessibility regression test checks media referenced from the SDK guides. Captions can be shortened without retiming the footage or changing its provenance. New encodings and companions stay in the unique capture directory until every selected recording passes its checks; an incomplete staged batch leaves the current media in place.
 
 ## Canonical text history
 
@@ -60,7 +62,7 @@ for review, preserves editable controls, and applies validated fields explicitly
 against the current source/turn/revision. Its actual readContext tool supplies the
 applied plan to the follow-up. Parser and agent lessons preserve application state.
 
-All thirty-one bundled lessons have two framework paths (62 total). Each new ID has both
+All 36 bundled lessons have two framework paths (72 total). Each new ID has both
 codecs, measured captions, poster/result and a truthful walkthrough. Unchanged
 protocol event pacing and half-speed footage are disclosed. Replay performs no
 requests or writes. Unique ignored capture directories retain masters/reports.

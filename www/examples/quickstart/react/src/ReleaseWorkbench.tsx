@@ -1,3 +1,4 @@
+import { subagentLabel } from '../../runtime/workbench-release-result';
 import { OrderRows } from './OrderRows';
 import { useChat } from '@hashbrownai/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -28,10 +29,13 @@ export function ReleaseWorkbenchConversation({
     active,
     navigation,
   );
+  const [wait, setWait] = useState<1 | 6>(1);
+  const retryAfter = useRef<1 | 6>(1);
   const [transport] = useState(() =>
     createReleaseWorkbenchTransport(
       store,
       getWorkbenchLesson(window.location.search).id,
+      () => retryAfter.current,
     ),
   );
   const chat = useChat({
@@ -47,6 +51,7 @@ export function ReleaseWorkbenchConversation({
     const stop = () => stopWorkbench(store, chat);
     commands.current = {
       send: () => {
+        retryAfter.current = wait;
         previousError.current = chat.error;
         chat.sendMessage(store.send(workbenchScriptedPrompt(transport.kind)));
       },
@@ -94,8 +99,8 @@ export function ReleaseWorkbenchConversation({
             {result?.kind === 'subagents' &&
               result.runs.map((run) => (
                 <article key={run.subagentRunId} data-status={run.status}>
-                  <strong>
-                    {run.name} · {run.status}
+                  <strong title={run.subagentRunId}>
+                    {subagentLabel(run)} · {run.status}
                   </strong>
                   {run.reply && <p>{run.reply}</p>}
                 </article>
@@ -114,8 +119,28 @@ export function ReleaseWorkbenchConversation({
               </>
             )}
             {frame?.status === 'error' && (
-              <p role="alert">The scripted request failed.</p>
+              <p role="alert">
+                {result?.kind === 'http-retries' && result.retryAfter === 6
+                  ? 'Retry skipped. A 6 s wait exceeds the 5 s budget.'
+                  : 'The scripted request failed.'}
+              </p>
             )}
+            {transport.kind === 'http-retries' &&
+              snapshot.cursor === null &&
+              snapshot.status !== 'loading' && (
+                <label>
+                  Retry-After{' '}
+                  <select
+                    value={wait}
+                    onChange={(event) =>
+                      setWait(event.target.value === '6' ? 6 : 1)
+                    }
+                  >
+                    <option value="1">1 s</option>
+                    <option value="6">6 s · over budget</option>
+                  </select>
+                </label>
+              )}
             {frame?.status === 'cancelled' && <p role="status">Run stopped.</p>}
           </div>,
           live,

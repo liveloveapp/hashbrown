@@ -1,3 +1,9 @@
+import { subagentLabel } from '../../../runtime/workbench-release-result';
+import { SchemaInteropView } from './schema-interop-workbench';
+import { ConversationRecoveryView } from './conversation-recovery-workbench';
+import { ExposeMarkdownView } from './expose-markdown-workbench';
+import { SourcesAttributionResultView } from './sources-attribution-result-view';
+import { ProviderCodeExecutionResultView } from './provider-code-execution-result-view';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -26,11 +32,34 @@ import { PlanCard } from './plan-card';
 /** Replay has no production client, model preparation, executor or persistence adapter. */
 @Component({
   selector: 'app-recorded-workbench',
-  imports: [PlanCard, OrderRows],
+  imports: [
+    PlanCard,
+    OrderRows,
+    SchemaInteropView,
+    ConversationRecoveryView,
+    ExposeMarkdownView,
+    SourcesAttributionResultView,
+    ProviderCodeExecutionResultView,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div #host></div>
     <div #output class="wb-recorded-result">
       @if (result(); as view) {
+        @if (view.scenario?.kind === 'schema-interop') {
+          <app-schema-interop-view [result]="view.scenario" />
+        }
+        @if (view.scenario?.kind === 'conversation-recovery') {
+          <app-conversation-recovery-view [result]="view.scenario" />
+        }
+        @if (view.scenario?.kind === 'expose-markdown') {
+          <app-expose-markdown-view [result]="view.scenario" />
+        }
+        @if (view.scenario?.kind === 'sources-attribution') {
+          <app-sources-attribution-result [result]="view.scenario" />
+        }
+        @if (view.scenario?.kind === 'provider-code-execution') {
+          <app-provider-code-execution-result [result]="view.scenario" />
+        }
         @if (view.facts.length) {
           <dl>
             @for (fact of view.facts; track fact.label) {
@@ -46,7 +75,9 @@ import { PlanCard } from './plan-card';
         }
         @for (run of view.runs; track run.subagentRunId) {
           <article [attr.data-status]="run.status">
-            <strong>{{ run.name }} · {{ run.status }}</strong>
+            <strong [title]="run.subagentRunId"
+              >{{ subagentLabel(run) }} · {{ run.status }}</strong
+            >
             @if (run.reply) {
               <p>{{ run.reply }}</p>
             }
@@ -71,6 +102,7 @@ import { PlanCard } from './plan-card';
     </div>`,
 })
 export class RecordedWorkbench implements AfterViewInit {
+  protected readonly subagentLabel = subagentLabel;
   readonly active = input.required<boolean>();
   readonly navigation = input.required<WorkbenchNavigation>();
   private readonly shell = signal<ReturnType<typeof mountWorkbench> | null>(

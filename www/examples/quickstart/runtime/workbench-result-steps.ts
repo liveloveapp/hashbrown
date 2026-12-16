@@ -1,3 +1,9 @@
+import { schemaInteropSteps } from './workbench-schema-interop';
+import { conversationRecoverySteps } from './workbench-conversation-recovery';
+import { exposeMarkdownSteps } from './workbench-expose-markdown';
+import { sourcesAttributionSteps } from './workbench-sources-attribution';
+import { providerCodeExecutionSteps } from './workbench-provider-code-execution';
+import { isScriptedLesson } from './workbench-lesson-prompts';
 import { releaseSteps } from './workbench-release-steps';
 import { advancedSteps } from './workbench-advanced-steps';
 import { coreSteps } from './workbench-core-steps';
@@ -62,13 +68,29 @@ export function resultTurns(events: readonly WorkbenchFrame[]): number[] {
 export function resultMessages(snapshot: WorkbenchSnapshot) {
   const frame = snapshot.frame;
   const messages = frame?.messages ?? [];
-  if (!frame || snapshot.cursor === null) return messages;
-  const answer = messages.slice(
-    messages.map((message) => message.role).lastIndexOf('user') + 1,
-  );
+  if (!frame) return messages;
+  const stopped = frame.status === 'cancelled' || frame.status === 'error';
+  if (snapshot.cursor === null && !stopped) return messages;
+  const answer =
+    snapshot.cursor === null
+      ? messages
+      : messages.slice(
+          messages.map((message) => message.role).lastIndexOf('user') + 1,
+        );
   // Transport frames inherit the previous recipe. Let the renderer read the
   // just-arrived content until the matching parsed frame has been recorded.
   const latest = answer.at(-1);
+  // A stop may land between a transport chunk and the next SDK observation.
+  if (
+    stopped &&
+    latest?.role === 'assistant' &&
+    frame.json &&
+    frame.json.startsWith(latest.content)
+  )
+    return [
+      ...answer.slice(0, -1),
+      { ...latest, content: frame.json, recipe: undefined },
+    ];
   if (
     isTextChunk(frame) &&
     latest?.recipe?.kind === 'text' &&
@@ -242,6 +264,16 @@ function proseSteps({ frames, complete, framework, add }: TurnEvidence) {
     heading ? 'Parses the heading' : 'Parses the text',
     'Prose parses the growing message before the stream finishes.',
   );
+  const stopped = frames.at(-1)?.frame.status === 'cancelled';
+  if (stopped && chunks.length) {
+    add(
+      chunks.at(-1),
+      'render',
+      'Renderer',
+      'Renders the partial reply',
+      framework + ' displays the Markdown received before cancellation.',
+    );
+  }
   // Leave incremental parsing to Prose while streaming. Verify reference
   // nodes once the answer is complete, never for each partial token.
   if (!complete || !markdown) return;
@@ -253,9 +285,16 @@ function proseSteps({ frames, complete, framework, add }: TurnEvidence) {
     .at(-1);
   const note = footnote(markdown, citation?.frame.citation?.id);
   if (note) {
+    const markerStart = markdown.indexOf(note.marker);
     const marker = chunks.find(({ frame }) => frame.json.includes(note.marker));
     const body =
-      marker && parsed.filter(({ index }) => index < marker.index).at(-1);
+      marker &&
+      parsed
+        .filter(
+          ({ frame, index }) =>
+            index < marker.index && frame.json.length <= markerStart,
+        )
+        .at(-1);
     add(
       body,
       'render',
@@ -340,6 +379,21 @@ export function resultSteps(
   );
   const evidence = { frames, complete, framework, add };
   switch (lesson) {
+    case 'schema-interop':
+      schemaInteropSteps(evidence);
+      break;
+    case 'conversation-recovery':
+      conversationRecoverySteps(evidence);
+      break;
+    case 'expose-markdown':
+      exposeMarkdownSteps(evidence);
+      break;
+    case 'sources-attribution':
+      sourcesAttributionSteps(evidence);
+      break;
+    case 'provider-code-execution':
+      providerCodeExecutionSteps(evidence);
+      break;
     case 'tool-grouping':
     case 'subagents':
     case 'http-retries':
@@ -369,15 +423,30 @@ export function resultSteps(
     default:
       coreSteps(lesson, evidence);
   }
-  const last = frames.at(-1);
+  // A later click on a previous reply's citation can follow a cancelled turn.
+  // Teach the cancellation at its own event and keep the click in the raw log.
+  const last =
+    lesson === 'prose'
+      ? (frames.find(({ frame }) => frame.kind === 'cancel') ?? frames.at(-1))
+      : frames.at(-1);
   if (last?.frame.status === 'error' || last?.frame.status === 'cancelled') {
+    const overBudget =
+      last.frame.release?.kind === 'http-retries' &&
+      last.frame.release.retryAfter === 6 &&
+      last.frame.status === 'error';
     const cancelled = last.frame.status === 'cancelled';
     add(
       last,
-      cancelled ? 'cancel' : 'error',
+      overBudget ? 'policy' : cancelled ? 'cancel' : 'error',
       'Hashbrown',
-      cancelled ? 'Request cancelled' : 'Request failed',
-      'Any partial output remains available for inspection.',
+      overBudget
+        ? 'Skips the retry'
+        : cancelled
+          ? 'Request cancelled'
+          : 'Request failed',
+      overBudget
+        ? 'The six-second wait exceeds the five-second budget. HttpTransport returns the original error.'
+        : 'Any partial output remains available for inspection.',
     );
   }
   if (!steps.length && last?.frame.status === 'loading') {
@@ -386,9 +455,7 @@ export function resultSteps(
       'prompt',
       'Hashbrown',
       'Sends your prompt',
-      lesson === 'tool-grouping' ||
-        lesson === 'subagents' ||
-        lesson === 'http-retries'
+      isScriptedLesson(lesson)
         ? 'Waiting for the scripted response.'
         : 'Waiting for the first response from the model.',
     );

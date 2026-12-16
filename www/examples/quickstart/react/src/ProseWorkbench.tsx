@@ -221,10 +221,7 @@ export function ProseWorkbenchConversation({
               </p>
             )}
             {(snapshot.frame?.status ?? snapshot.status) === 'cancelled' && (
-              <p role="status">
-                Explanation stopped. Partial text is retained; send a message to
-                continue.
-              </p>
+              <p role="status">Response stopped. Partial text preserved.</p>
             )}
           </>,
           live,

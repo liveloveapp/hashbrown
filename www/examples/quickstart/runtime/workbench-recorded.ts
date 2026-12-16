@@ -4,6 +4,7 @@ import { workbenchActionLabels } from './workbench-recipes';
 
 /** Read-only view data. No SDK client, executor or application callbacks are needed. */
 export interface RecordedResult {
+  readonly scenario?: WorkbenchFrame['release'];
   readonly facts: readonly { label: string; value: string; status?: number }[];
   readonly rows?: Extract<
     WorkbenchFrame['release'],
@@ -48,6 +49,13 @@ export function recordedResult(
   const last = frame.messages.at(-1);
   const answer = last?.role === 'assistant' ? last.content : undefined;
   const confidence = (value: number) => Math.round(value * 100) + '%';
+  if (
+    frame.release?.kind === lesson &&
+    lesson !== 'tool-grouping' &&
+    lesson !== 'subagents' &&
+    lesson !== 'http-retries'
+  )
+    return { facts, scenario: frame.release };
   if (lesson === 'tool-grouping' && frame.release?.kind === lesson)
     return { facts, rows: frame.release.rows };
   if (lesson === 'subagents' && frame.release?.kind === lesson)
@@ -59,7 +67,10 @@ export function recordedResult(
         value: 'HTTP ' + status,
         status,
       })),
-      text: frame.release.reply,
+      text:
+        frame.release.retryAfter === 6 && frame.status === 'error'
+          ? 'Retry skipped. A 6 s wait exceeds the 5 s budget.'
+          : frame.release.reply,
     };
   if (lesson === 'production-recovery') {
     fact('Recovery', production?.disposition);

@@ -329,7 +329,13 @@ for every attribution, including duplicates, with the owning
 unmodified, at full width, without link tracking. Preserve provider HTML and
 widget tokens verbatim. Use trusted provider/backend data and the provider's
 supported rendering integration; the collector does not sanitize, interpret,
-or authorize markup. A deduplicated source list does not replace attribution.
+or authorize markup.
+
+Two answers about the same return can share a source. The policy appears once
+in the turn’s source list, while the repeated provider suggestion stays beside
+each answer.
+
+See [Sources and attributions](/docs/angular/concept/sources-attribution) for the two-answer example.
 
 Because `args` resolve progressively, a component can render from a server
 call before it finishes, the way it does for streaming text.

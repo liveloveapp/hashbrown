@@ -1,0 +1,9 @@
+ANGULAR · expose-markdown
+
+Scripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.
+
+The model supplies Markdown.
+
+The app controls the citation UI.
+
+Only children comes from the model. The application configures citations for the 30-day return policy and receipt requirement.

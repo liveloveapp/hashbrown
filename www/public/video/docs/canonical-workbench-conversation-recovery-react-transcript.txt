@@ -1,0 +1,9 @@
+REACT · conversation-recovery
+
+Scripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.
+
+Restore the pending label request.
+
+Reuse RL-1041. No second tool call.
+
+The restored call matches carrier label RL-1041 for order #1041. Resuming with this result runs zero browser tools.

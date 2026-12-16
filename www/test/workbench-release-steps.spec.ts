@@ -28,12 +28,12 @@ function frame(
 
 test('subagent steps attribute replies by invocation, including repeated names and out-of-order completion', () => {
   const first = {
-    name: 'Research',
-    subagentRunId: 'a',
+    name: 'Returns',
+    subagentRunId: 'run/window',
     status: 'running' as const,
     reply: '',
   };
-  const second = { ...first, subagentRunId: 'b' };
+  const second = { ...first, subagentRunId: 'run/receipt' };
   const done = {
     ...second,
     status: 'complete' as const,
@@ -54,6 +54,8 @@ test('subagent steps attribute replies by invocation, including repeated names a
 
   expect(steps.map((s) => s.index)).toEqual([0, 1, 3]);
   expect(steps[1].detail?.data).toMatchObject(done);
+  expect(steps[1].title).toContain('/receipt');
+  expect(steps[1].explanation).toContain('/window');
   expect(steps[2].focus).toBe('cancel');
   expect(earlier?.runs).toEqual([first, second]);
   expect(latest?.runs).toEqual([first, done]);

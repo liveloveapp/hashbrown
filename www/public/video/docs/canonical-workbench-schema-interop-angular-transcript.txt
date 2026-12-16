@@ -1,0 +1,9 @@
+ANGULAR · schema-interop
+
+Scripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.
+
+Skillet validates both order IDs.
+
+Zod rejects the unowned order.
+
+The imported schema accepts both order IDs. The original Zod ownership check permits ORD-1041 and rejects ORD-1099.
