@@ -73,7 +73,7 @@ For incomplete input, define an explicit clarification branch with `s.anyOf` rat
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow the title and steps as they arrive. Choose **Inspect** to compare the typed data with the layout the application supplies. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="structured-output">
 </hb-workbench>
@@ -84,7 +84,7 @@ I like keeping the example familiar. In [Generative UI](/docs/react/concept/comp
 
 ### Run the same conversation
 
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example).
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live.
 
 The replay uses this checked React client with real provider requests. The local server keeps credentials, instructions, tools, and response schema on the server. Refresh clears the in-memory conversations and accepted plan.
 
@@ -134,7 +134,7 @@ The latest assistant message exposes its parsed plan in `content`. The applicati
 
 ### Watch the preview become a result
 
-Send the first prompt. Keep **JSON** selected to see response text arrive beside the plan. The **Typed plan** section beside it shows values resolved by the SDK. Select **State** before accepting: the application still has revision `0` and no accepted plan.
+Send the first prompt. In the raw inspector, choose **JSON** to follow the response text. The **Typed plan** section beside it shows values resolved by the SDK. Select **State** before accepting: the application still has revision `0` and no accepted plan.
 
 ### Accept a completed plan
 

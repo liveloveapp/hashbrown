@@ -236,7 +236,7 @@ test('Prose retains captured SDK Markdown and citation selection is inert in his
 });
 
 test('stale completion context, empty success, cancellation and explicit retry preserve application state', async () => {
-  window.history.replaceState(null, '', '?lesson=predictions');
+  window.history.replaceState(null, '', '?lesson=predictions&mode=debug');
   const idle = {
     output: null,
     error: undefined,

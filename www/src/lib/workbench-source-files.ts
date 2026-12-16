@@ -1,5 +1,4 @@
-import { isGuidedLesson } from '../../examples/quickstart/runtime/workbench-guided-lessons';
-import type { SourceRanges } from '../../examples/quickstart/runtime/workbench-source-focus';
+import { workbenchExcerpts } from './workbench-source-excerpts';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -74,12 +73,20 @@ const uiKit = lesson(
 const server = lesson(
   [react('ServerWorkbench.tsx')],
   [angular('server-workbench.ts')],
-  ['server/workbench-threads.ts', 'runtime/workbench-server-history.ts'],
+  [
+    'server/workbench-threads.ts',
+    'runtime/workbench-server-history.ts',
+    'server/thread-app.ts',
+  ],
 );
 const authoring = lesson(
   [react('AuthoringWorkbench.tsx')],
   [angular('authoring-workbench.ts')],
-  ['server/workbench-app.ts', 'runtime/workbench-authoring.ts'],
+  [
+    'server/workbench-app.ts',
+    'runtime/workbench-authoring.ts',
+    'runtime/workbench-authoring-controls.ts',
+  ],
 );
 const history = lesson(
   [react('HistoryWorkbench.tsx')],
@@ -122,7 +129,11 @@ export const WORKBENCH_LESSON_FILES: Readonly<
   debugging: lesson(
     [react('Workbench.tsx')],
     [angular('workbench.ts')],
-    ['server/workbench-app.ts', 'runtime/workbench-requests.ts'],
+    [
+      'server/workbench-app.ts',
+      'runtime/workbench-requests.ts',
+      'runtime/workbench-transport.ts',
+    ],
   ),
   'request-transformation': lesson(
     [react('Workbench.tsx')],
@@ -164,7 +175,11 @@ export const WORKBENCH_LESSON_FILES: Readonly<
   'local-models': lesson(
     [react('LocalModelsWorkbench.tsx'), react('LocalModels.tsx')],
     [angular('local-models-workbench.ts'), angular('local-models.ts')],
-    ['runtime/workbench-local-models.ts', 'runtime/local-models.ts'],
+    [
+      'runtime/workbench-local-models.ts',
+      'runtime/local-models.ts',
+      'runtime/workbench-local-controls.ts',
+    ],
   ),
   'ui-kits': uiKit,
   'ui-chatbot': uiKit,
@@ -173,7 +188,11 @@ export const WORKBENCH_LESSON_FILES: Readonly<
   'agent-decisions': lesson(
     [react('AuthoringWorkbench.tsx')],
     [angular('authoring-workbench.ts')],
-    ['server/workbench-agent.ts', 'runtime/workbench-agent.ts'],
+    [
+      'server/workbench-agent.ts',
+      'runtime/workbench-agent.ts',
+      'runtime/workbench-authoring-controls.ts',
+    ],
   ),
   'json-parser': authoring,
   'natural-forms': authoring,
@@ -185,7 +204,11 @@ export const WORKBENCH_LESSON_FILES: Readonly<
   'production-recovery': lesson(
     [react('ProductionWorkbench.tsx')],
     [angular('production-workbench.ts')],
-    ['server/production/route.ts', 'runtime/workbench-production.ts'],
+    [
+      'server/production/route.ts',
+      'runtime/workbench-production.ts',
+      'runtime/workbench-production-client.ts',
+    ],
   ),
 };
 
@@ -552,113 +575,6 @@ const highlightFile = (path: string): Promise<string> => {
   return html;
 };
 
-// Resolve the actual SDK example at build time. A moved block follows its
-// anchors and a renamed anchor fails the build instead of pointing at stale lines.
-function lessonRanges(path: string, lesson: 'tools' | 'prose'): SourceRanges {
-  const lines = readFileSync(quickstartPath(path), 'utf8').split('\n');
-  const block = (from: string, through = from, start = 1) => {
-    const first = lines.findIndex(
-      (line, index) => index >= start - 1 && line.includes(from),
-    );
-    const last = lines.findIndex(
-      (line, index) =>
-        index >= first &&
-        (through.startsWith('}')
-          ? line.trim() === through
-          : line.includes(through)),
-    );
-    if (first < 0 || last < 0 || last - first > 22)
-      throw new Error('Missing source range in ' + path + ' for ' + from);
-    return { start: first + 1, end: last + 1 };
-  };
-  const react = path.endsWith('.tsx');
-  function section(title: string, from: string, through: string) {
-    const excerpt = { title, ...block(from, through) };
-    return (start: string, end = start) => ({
-      ...block(start, end, excerpt.start),
-      excerpt,
-    });
-  }
-  const common = {
-    prompt: block('chat.sendMessage('),
-    cancel: section(
-      'Stop the current run',
-      'stopWorkbench(',
-      react ? 'stopWorkbench(' : '});',
-    )('stopWorkbench(', react ? 'stopWorkbench(' : 'this.chat.stop()'),
-    error: section(
-      'Handle a failed run',
-      "settle('error')",
-      'return;',
-    )("settle('error')"),
-  };
-  if (lesson === 'tools') {
-    const tool = section(
-      'Read browser state',
-      react ? 'const readContext = useTool(' : 'createTool({',
-      react ? '});' : '}),',
-    );
-    const component = section(
-      'Expose a component',
-      'exposeComponent(SummaryCard',
-      '}),',
-    );
-    const render = react
-      ? '<PlanCard title={props.title'
-      : '<app-plan-card [title]="title()"';
-    return {
-      ...common,
-      call: tool("name: 'readContext'", 'state.'),
-      handler: tool('handler: async', 'return result'),
-      continuation: section(
-        'Connect the tool',
-        react
-          ? 'const chat = useUiChat('
-          : 'transport: createWorkbenchTransport',
-        react ? '});' : "name: 'readContext'",
-      )(
-        react ? 'tools: lesson' : 'transport: createWorkbenchTransport',
-        react ? 'transport,' : "name: 'readContext'",
-      ),
-      component: component('exposeComponent(SummaryCard', 'review'),
-      schema: component('title: s.string(', "s.string('A clear"),
-      plan: section('Render the plan', render, render)(render),
-    };
-  }
-  const chat = react ? '= useChat({' : '= chatResource({';
-  const prose = react ? '<ProseRenderer' : '<hb-prose';
-  const render = section(
-    'Render streaming Markdown',
-    prose,
-    react ? '</ProseRenderer>' : '/>',
-  );
-  const citation = section(
-    'Inspect a citation',
-    react ? 'function inspectCitation(' : 'protected inspect(event:',
-    '}',
-  );
-  return {
-    ...common,
-    markdown: section(
-      'Stream a reply',
-      chat,
-      react ? '});' : 'workbenchTextSystem,',
-    )(chat, 'workbenchTextSystem,'),
-    parse: section(
-      'Capture the Markdown',
-      'store.recordRecipe(',
-      ');',
-    )('store.recordRecipe(', 'requestId'),
-    render: render(prose, react ? 'isComplete={' : '[isComplete]'),
-    marker: render(
-      react ? '{message.recipe?.kind' : '[text]=',
-      'message.content',
-    ),
-    definition: citation('citation.url)'),
-    citation: citation('store.inspectCitation(', 'url:'),
-  };
-}
-
 /**
  * Highlight a lesson's source files for the Source tab, with numbered lines.
  * Served as static JSON by `/workbench-source/<sdk>/<lesson>`. Each file is
@@ -671,14 +587,16 @@ export async function highlightWorkbenchSource(
   lesson: WorkbenchLessonId,
   sdk: Sdk,
 ): Promise<WorkbenchSourceHtml> {
+  const files = WORKBENCH_LESSON_FILES[lesson][sdk];
+  const ranges = workbenchExcerpts(lesson, files, (path) =>
+    readFileSync(quickstartPath(path), 'utf8'),
+  );
   return {
     commit: workbenchSourceCommit(),
     files: await Promise.all(
-      WORKBENCH_LESSON_FILES[lesson][sdk].map(async (path, index) => ({
+      files.map(async (path) => ({
         path,
-        ...(index === 0 && isGuidedLesson(lesson)
-          ? { ranges: lessonRanges(path, lesson) }
-          : {}),
+        ...(ranges.has(path) ? { ranges: ranges.get(path) } : {}),
         html: await highlightFile(path),
       })),
     ),
@@ -692,12 +610,23 @@ export async function highlightWorkbenchSource(
  */
 export function splitWorkbenchSource(source: WorkbenchSourceHtml) {
   const assets = new Map<string, string>();
-  const files = source.files.map(({ path, html, ranges }) => {
+  const files = source.files.map(({ path, html, ranges }, index) => {
     const asset = createHash('sha256').update(html).digest('hex');
     assets.set(asset, html);
-    return { path, ranges, asset };
+    return {
+      path,
+      ranges,
+      asset,
+      ...(index !== 0 && ranges
+        ? { excerpts: excerptLines(source.files[index]) }
+        : {}),
+    };
   });
-  const primary = source.files[0];
+  const excerpts = excerptLines(source.files[0]);
+  return { index: { commit: source.commit, files, excerpts }, assets };
+}
+
+function excerptLines(primary: WorkbenchSourceHtml['files'][number]) {
   // Shiki emits one numbered span per source line. Keep its original markup
   // so excerpts and full files have identical tokens and line numbers.
   const lines = primary.html.split('\n');
@@ -715,5 +644,5 @@ export function splitWorkbenchSource(source: WorkbenchSourceHtml) {
   const excerpts = lines
     .filter((_, index) => selected.has(index + 1))
     .join('\n');
-  return { index: { commit: source.commit, files, excerpts }, assets };
+  return excerpts;
 }

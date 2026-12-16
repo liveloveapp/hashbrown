@@ -1,6 +1,6 @@
 # Guided workbench rollout
 
-Use `tools` and `prose` as references for the player. Ship each lesson only when its React and Angular recordings, Live controls and source highlights agree. The waves below group lessons that share implementation work. Each row describes observable behavior in both published captures.
+All 29 lessons share the result and steps player in React and Angular. The original `tools` and `prose` lessons cover tool calls and Markdown citations. Each row below identifies what to check in the other 27 lessons. The production recovery recording uses the same player and its Live session requires a separate host.
 
 | Wave | Lesson ID                 | Evidence to show and verify                                                                                                           |
 | ---- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,7 +15,7 @@ Use `tools` and `prose` as references for the player. Ship each lesson only when
 | 2    | `debugging`               | Keep the first HTTP 403 and error visible when revisiting the failed turn. Show the successful retry separately.                      |
 | 2    | `decisions`               | Show the whole `decision` with confidence. A later `choose` records the application action.                                           |
 | 2    | `predictions`             | Tie suggestions to `recipe.contextId`. Dismissal hides a suggestion. A later choice acts on a fresh set.                              |
-| 2    | `ui-selection`            | Show the candidate and confidence, then distinguish automatic and manual `choose` events using `manual`.                              |
+| 2    | `ui-selection`            | Show the candidate and confidence. Distinguish using the suggestion from a manual choice via `manual`.                                |
 | 2    | `ui-kits`                 | Match the captured registry and schema to `SummaryCard` then `StepsCard`. Each acceptance advances the revision.                      |
 | 2    | `ui-chatbot`              | The accepted card feeds a read-only `PlanReading` in the follow-up. Keep its revision unchanged.                                      |
 | 3    | `message-history`         | Show `keep`, `clear` and `restore` against SDK messages, then inspect the follow-up request.                                          |
@@ -32,19 +32,19 @@ Use `tools` and `prose` as references for the player. Ship each lesson only when
 | 6    | `server-threads`          | After reload, show the competing save, stale 409 and explicit reload. Preserve unsaved chat until reload.                             |
 | 6    | `production-recovery`     | The entire post-reload capture is turn zero. Show the paused recovery, explicit resume and revision-one application receipt.          |
 
-## Implement one lesson
+## Add a lesson
 
-1. Start with failing tests in `www/test/workbench-result-steps.spec.ts` and `workbench-results.spec.ts`. Read both SDK captures from `www/public/video/docs/canonical-workbench-<media>-<sdk>-capture.json`. Check the lesson and framework inside each file. Include incomplete, failed and cancelled runs.
+1. Start with failing tests alongside `www/test/workbench-core-steps.spec.ts`, `workbench-advanced-steps.spec.ts` and `workbench-results.spec.ts`. Read both SDK captures from `www/public/video/docs/canonical-workbench-<media>-<sdk>-capture.json`. Check the lesson and framework inside each file. Include incomplete, failed and cancelled runs.
 2. Map each step to its original frame index in `runtime/workbench-result-steps.ts`. Use event kinds and payloads instead of offsets or fixed step counts. Fourteen lessons include turn zero. Preserve setup before the first prompt and allow runs with no prompt. Keep later choices, saves and approvals distinct from completion.
-3. Replace Tools/Prose branches in `runtime/workbench-results.ts` with lesson-specific views. Keep the framework renderer, custom Live controls and raw inspector from `runtime/workbench-view.ts`. Attribute steps to the actual actor, including the server or local runtime where needed. Map each focus in `runtime/workbench-source-focus.ts` and `www/src/lib/workbench-source-files.ts` to a checked SDK excerpt.
-4. Register the lesson in `runtime/workbench-guided-lessons.ts`. In `www/src/tools/build-workbench.ts` and capture tests, resolve media names with `workbenchMediaName` from `www/src/components/workbench/workbench-media.ts`. Only the media names shorten `generative-ui` to `ui` and `structured-output` to `structured`. Keep canonical IDs in URLs and standalone `/captures/<lesson>-<sdk>.json` output. Include the input captures in `www/project.json` for Nx cache invalidation.
+3. Derive the read-only result from the selected frame in `runtime/workbench-recorded.ts`. Keep the React and Angular renderers free of calls to Live clients. Retain the lesson’s SDK controls and raw inspector in Live. Attribute steps to the actual actor, including the server or local runtime where needed. Map each focus in `runtime/workbench-source-focus.ts` and `www/src/lib/workbench-source-excerpts.ts` to a checked SDK excerpt.
+4. Register the lesson in `runtime/workbench-lessons.ts`. The guided list is derived from that registry. In `www/src/tools/build-workbench.ts` and capture tests, resolve media names with `workbenchMediaName` from `www/src/components/workbench/workbench-media.ts`. Only the media names shorten `generative-ui` to `ui` and `structured-output` to `structured`. Keep canonical IDs in URLs and standalone `/captures/<lesson>-<sdk>.json` output. Include the input captures in `www/project.json` for Nx cache invalidation.
 
-## Verify before enabling a wave
+## Verify a change
 
 - Exercise `/<sdk>.html?lesson=<id>` with and without `&mode=live`, docs panels and launchers, and existing blog embeds. Update nearby instructions. Docs and standalone replay start manually. Only opted-in blog recordings may start when the bottom enters view. Respect reduced motion and manual control. Preserve video fallback and after-reload notices.
 - Test desktop, narrow screens and keyboard control. Revisit each turn at step one. Steps, Inspect and Source must retain the same frame, highlight the matching lines and keep the player still. Replay must never send a prompt, run code, prepare a model, submit approvals or write application state.
-- Extend `www/src/tools/verify-workbench.ts` to test the public guided URL separately from fixture and recorder flows. Replace assumptions about two turns, six steps and the first and last actors with checks from the table. Keep `&mode=debug` for checks that require the raw shell.
-- Keep `public-endpoint` and `server-threads` Live on loopback. Preserve the separate `production-reference` host and setup link for `production-recovery`. Its captures are checked by `www/test/production-reference-captures.spec.ts` outside the hosted browser matrix.
+- Run `www/src/tools/verify-guided-workbench.ts` via the browser check below. It walks every recorded step on the public URL, checks source highlighting, and switches between Live and Example. Keep `&mode=debug` for checks that require the raw shell.
+- Keep `public-endpoint` and `server-threads` Live on loopback. Preserve the separate `production-reference` host and setup link for `production-recovery`. The full guided check includes both recovery recordings. The hosted fixture suite excludes that backend. `www/test/production-reference-captures.spec.ts` checks the recovery evidence.
 
 Run from the repository root, sequentially. Replace the example subset with the hosted lesson IDs under test. The full fixture check uses both SDKs.
 

@@ -55,7 +55,7 @@ If you need a complete chat interface, [Threadplane](/docs/react/recipes/threadp
 
 ## Explore it in the workbench
 
-The [workbench](/docs/react/start/workbench) uses a checked OpenAI server adapter for its public streaming lessons. Open **First plan** in the workbench below, inspect the request and streamed response, then follow a provider guide to configure your own endpoint. Reuse the frontend contract where the provider supports it; verify tool and schema behavior on that deployment.
+The [workbench](/docs/react/start/workbench) uses an OpenAI server adapter for its public streaming lessons. Open the workbench below and press **Replay**. Choose **Inspect** to follow the streamed response, then use a provider guide to configure your own endpoint.
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>

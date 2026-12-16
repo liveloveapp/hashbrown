@@ -21,16 +21,18 @@ Use the normal Hashbrown APIs to build the interface first. The [Quickstart](/do
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow `SummaryCard` from the model’s response to the rendered card.
 
 <hb-workbench lesson="generative-ui">
 </hb-workbench>
 
-The rest of this page describes that optional tooling in our teaching app. The bottom player replays captured observations. It does not restore a live runtime, repeat a tool, or perform an application write.
+Select a step to pause there. **Inspect** replaces the steps with the data for that moment. **Source** follows the same step in the framework code. Choose **Steps** to return to the list. On a narrow screen, choose **All steps** to expand it.
 
 ## Run the example
 
-Try it without installing anything at [workbench.hashbrown.dev/angular.html](https://workbench.hashbrown.dev/angular.html). Each lesson's local URL in the table below works there too, for example `/angular.html?lesson=tools`. The hosted version runs the same server code with a rate limit per visitor. Server-owned threads and Public endpoints run only on the local server, because their demo sessions live in one process.
+Open [workbench.hashbrown.dev/angular.html](https://workbench.hashbrown.dev/angular.html) to start with a recording. For example, `/angular.html?lesson=tools` opens the Tools example at its first step. Choose **Live** to try a prompt or add `&mode=live` to the lesson URL. Return to the recording with **Example**. On narrow screens, use **↗** in the docs to open the full workbench for Live.
+
+The hosted server rate-limits requests per visitor. For **Server threads** and **Public endpoints**, run Live on the local server below. Their demo sessions live in one process.
 
 The [production recovery reference](/docs/angular/platform/b4run) uses a separate TypeScript/Postgres server. Run that host to restore native checkpoints and approvals; the public anonymous backend does not expose its endpoints.
 
@@ -46,7 +48,7 @@ The local server uses the real OpenAI adapter, keeps the model and output limit 
 
 ## Choose one teaching focus
 
-The sidebar starts as an icon rail; select the rail button (or press Cmd+B or Ctrl+B) to open twenty-eight lessons under Get started, Concepts, Production, and Recipes over the chat. All use the same two-step plan and keep the chat, the inspector, and the bottom player in view. Drag the handle between the chat and the inspector to resize them. Focus it and use the left and right arrow keys or Home, or double-click it to reset.
+Open the sidebar with its toggle, Cmd+B or Ctrl+B to browse the twenty-eight lessons under Get started, Concepts, Production and Recipes. Each recording starts at the first step. Selecting a turn takes you to its first step, even if you have already watched it.
 
 The lessons are:
 
@@ -81,7 +83,7 @@ The lessons are:
 | [JavaScript runtime](/docs/angular/concept/runtime)                                 | `/angular.html?lesson=javascript-runtime`      | Actual QuickJS code, validated host calls, results and errors.             |
 | [Local models](/docs/angular/recipes/local-models)                                  | `/angular.html?lesson=local-models`            | Native model preparation, local structured chat and explicit acceptance.   |
 
-Selecting a lesson opens a fresh local page; it does not send a request. Conversations remain in memory within the current page. The player's scrubber shows meaningful milestones by default. Choose **Raw events** to put every captured stream frame on the scrubber.
+Selecting a lesson opens a fresh page without sending a model request. Live conversations remain in memory within the current page.
 
 Prose, predictive suggestions, and UI selection begin with the same application-owned plan at revision zero. Prose explains it without changing it. Predictive suggestions apply only after explicit acceptance. UI selection chooses a trusted view, and **Use view** or a manual choice commits that view. Predictions use completion snapshots; UI selection uses whole TypeSafe decisions. UI Kits and UI chatbot begin without an accepted plan; an explicit acceptance creates one.
 
@@ -93,25 +95,25 @@ The JavaScript runtime lesson executes visible application-owned scripts against
 
 ## Follow a Generative UI turn
 
-1. Send the first prompt. `uiChatResource` starts a real request.
+1. In **Live**, press **Send** with the first prompt. `uiChatResource` starts a real request.
 2. The `readContext` browser tool returns the current plan and revision. Reading context does not change it.
 3. Hashbrown sends the tool result in a continuation. The model selects the exposed `SummaryCard`.
-4. The JSON inspector shows the response text as it arrives. Beside the captured response, the SDK's resolved values appear, and Angular renders those values in the trusted component.
+4. Choose **Inspect** to see the incoming JSON and the props Hashbrown resolves. Angular renders those values in the trusted component.
 5. Accept the plan after a successful response. This explicit action updates application state and advances its revision.
 
 The next prompt stays in the conversation. Its tool call reads the accepted plan. A revised component is another proposal; rendering it does not apply it.
 
 ## Inspect and replay
 
-The bottom player records user prompts, requests, decoded stream events, tool results, parsed output, completion, and acceptance. Press play, step by event or by turn, or drag anywhere on the track to any moment in the captured conversation. With focus outside a control, Space plays and pauses, the left and right arrows step by event, and Shift with an arrow moves by turn. Press L to return to live. These shortcuts leave links, inputs, tabs, readable panels, and resize controls to handle their own keys.
+Press **Replay** to play the current turn. Click a step or use the arrow buttons to move through the run. With focus outside a control, Space plays or pauses, the left and right arrows move by step, and Shift with an arrow changes turns. JavaScript runtime groups steps by run.
 
-The chat, JSON, components, and application state all follow the same cursor. Playback uses immutable snapshots. It does not contact the provider, call a tool, or accept a plan. While you replay, the **LIVE** pill becomes **Return to live**. Choose it to continue the actual conversation.
+Playback reads captured data without calling the provider, running a tool or accepting a plan. While reviewing an earlier step in **Live**, choose **Latest** to return to the current conversation.
 
-The inspector opens on the view the lesson teaches. Its tab bar shows that view, sometimes one view that goes with it, then Requests and State; the rest are under **More**. Where a view can show the moment more than one way, a toggle at the end of the tab bar switches between them. Most views switch between what was captured, what the SDK or the app made of it, and **Raw**, the frame as captured. In a generative UI lesson, the UI tab shows **Streaming**, the JSON parsed so far, or **Schema**, and the JSON tab shows **Raw**, **Parsed**, and **Resolved**. While a component streams, the newest text is highlighted in the Streaming view and in the part of the card it fills.
+For individual events, open **Inspect**, then **Raw events and inspector**. Use **Requests** for HTTP and tool details, **State** for the selected snapshot and **More** for additional views. In Generative UI, compare **Streaming** and **Schema** in **UI**. Select **JSON** to switch between **Raw**, **Parsed** and **Resolved**. Choose **Back to steps** to close the inspector.
 
 Use Tab to reach the active inspector tab. Left and right arrows switch views; Home and End go to the first and last view. Press Tab again to leave the tab strip and reach the panel controls or its readable content. The request-detail tabs use the same keys. Switching a view doesn't send a request or apply a plan.
 
-Focus the bottom scrubber to use its native arrow, Home, and End keys. Its accessible value names the turn, event, milestone, and elapsed time. Status announcements follow lifecycle changes, such as loading or completion, rather than announcing every token.
+In the raw inspector, turn on **Raw events** to put every captured frame on the scrubber. Focus it to step with the arrow keys or jump to the start or end with Home or End.
 
 The Requests tab is a table of requests grouped by turn. It follows the player's playhead, so use the bottom scrubber to move through the run. Each row shows status, start, duration, events, and a waterfall, and tool calls sit under the request that called them. Select a request to open Overview, Messages, Tools, State, Raw request (as captured), and Response (every streamed event). Tool rows show Call, Result, and Raw. A failed HTTP request shows Overview and Raw. Press Escape or select **Close request detail** to go back to the table.
 
@@ -132,7 +134,7 @@ Continue with [Exposing components](/docs/angular/concept/components), [Tool cal
 
 ## Keep and Restore Completed Text
 
-Open `/angular.html?lesson=message-history` to keep, clear, and restore a completed exchange. The History inspector distinguishes the SDK transcript from the app's in-memory text copy. Open `/angular.html?lesson=save-text-conversations` to save Lighthouse and Harbor explicitly, refresh, and load text into a new runtime.
+Open `/angular.html?lesson=message-history&mode=live` to keep, clear, and restore a completed exchange. The History inspector distinguishes the SDK transcript from the app's in-memory text copy. Open `/angular.html?lesson=save-text-conversations&mode=live` to save Lighthouse and Harbor explicitly, refresh, and load text into a new runtime.
 
 Only successful completed text is saved. Browser slots do not restore shared state, activities, tools, or pending interrupts. The timeline after refresh starts a new capture; replay never requests or writes storage. See [Message history](/docs/angular/concept/message-history) and [Save text conversations](/docs/angular/recipes/browser-history).
 

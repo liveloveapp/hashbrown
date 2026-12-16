@@ -52,7 +52,7 @@ Pass a growing prefix such as `{"title":"Groceries","items":["ap` and then the f
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow the JSON as it arrives. Choose **Inspect** to compare the source text, partial values and validated document. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="json-parser">
 </hb-workbench>
@@ -61,7 +61,7 @@ Let's watch JSON become a plan. The title waits for a complete string, while ste
 
 ## Follow the JSON
 
-1. Open **JSON parser** in the [canonical workbench](/docs/react/start/workbench).
+1. Choose **Live** above. On narrow screens, open the full workbench with **↗** first. The [workbench guide](/docs/react/start/workbench) covers local setup.
 2. Send the first prompt and inspect **JSON** as the actual OpenAI response arrives.
 3. Switch to **Parser**. Compare the resolved values with source and parser completion.
 4. After the source finishes, inspect the validated original document.

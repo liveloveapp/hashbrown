@@ -142,7 +142,7 @@ The labelled inputs change only the reviewed copy. **Apply** validates it again 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to watch a generated draft become an editable form. Choose **Inspect** to compare the user’s edit with the plan the app saves. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="natural-forms">
 </hb-workbench>
@@ -162,7 +162,7 @@ The workbench begins with the same application-owned two-step plan at revision z
 
 ## Generate, review, edit, apply
 
-1. Open **Natural language forms** in the [canonical workbench](/docs/react/start/workbench).
+1. Choose **Live** above. On narrow screens, open the full workbench with **↗** first. The [workbench guide](/docs/react/start/workbench) covers local setup.
 2. Send the first prompt. The read-only `readContext` tool returns the current application plan and revision.
 3. Watch the JSON become a draft. **Review draft** stays disabled until the source successfully completes and the original document validates.
 4. Select **Review draft** to copy that document into **Plan title**, **First step**, and **Second step**.

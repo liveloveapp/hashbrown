@@ -227,7 +227,7 @@ Use the [OpenAI provider](https://github.com/liveloveapp/hashbrown/tree/main/pac
 
 ## Explore it in the workbench
 
-Open the workbench below. Send one prompt and inspect **Requests**, **JSON**, and **UI**. Follow a single run from its input to the text events and resolved component props.
+Open the workbench below and press **Replay**. Choose **Inspect** to follow the response into the card’s props. For the AG-UI request and stream, open **Raw events and inspector** and select **Requests**. This preview leaves application state unchanged.
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>

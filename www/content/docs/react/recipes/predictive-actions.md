@@ -69,7 +69,7 @@ Before offering **Accept**, require a successful completed request, a known acti
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to see a suggestion dismissed. Select **Turn 2** and use **Inspect** to see the new context ID and the action the user accepts.
 
 <hb-workbench lesson="predictions">
 </hb-workbench>
@@ -80,16 +80,16 @@ The workbench uses `useStructuredCompletion`. Each request receives an explicit 
 
 ## Run the workbench
 
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). The endpoint is `/api/workbench/predictions`. No request starts until you send a prompt.
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. The endpoint is `/api/workbench/predictions`. No request starts until you send a prompt.
 
 ## Review, dismiss, and accept
 
-1. Send **First prompt**. The request captures a fresh `contextId`, your prompt, and the application snapshot.
+1. Press **Send** with the first prompt. The request captures a fresh `contextId`, your prompt, and the application snapshot.
 2. Inspect the completion JSON. Wait for a complete, successful, valid result before offering an action.
 3. Choose **Dismiss** for the recording proposal. It hides that proposal for this reply. The application revision remains 0.
-4. Send **First prompt** again. This is a fresh request with a new context ID and the same unchanged plan. Choose **Accept** on its new recording proposal; the accepted action is saved and the revision advances to 1.
+4. Choose **First prompt**, then press **Send** again. This is a fresh request with a new context ID and the same unchanged plan. Choose **Accept** on its new recording proposal; the accepted action is saved and the revision advances to 1.
 5. Older proposals are now stale. Request fresh suggestions instead of applying an earlier snapshot. The first proposal stays marked as dismissed; accepting a later proposal does not rewrite its history.
-6. Send **Follow-up**. The third snapshot includes the accepted action, so it cannot be applied again. The model can now suggest reviewing the recorded demo.
+6. Choose **Follow-up**, then press **Send**. The third snapshot includes the accepted action, so it cannot be applied again. The model can now suggest reviewing the recorded demo.
 
 ## Keep the catalogue in the application
 
@@ -164,7 +164,7 @@ Changing application state does not silently apply or regenerate suggestions. A 
 
 ## Handle replacement and failure
 
-Partial, malformed, stale, failed, early, or cancelled output cannot apply an action. **Stop** invalidates the current result. Return to live and send again to retry. When a replacement request starts, the earlier result is no longer actionable.
+Partial, malformed, stale, failed, early, or cancelled output cannot apply an action. **Stop** invalidates the current result. Send the prompt again to retry. When a replacement request starts, the earlier result is no longer actionable.
 
 The bottom player replays captured completion JSON, proposals, dismissal, and acceptance. Historical controls are inert. Replay makes no requests and performs no application writes.
 

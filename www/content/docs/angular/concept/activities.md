@@ -45,7 +45,7 @@ On the producer side, send `ACTIVITY_SNAPSHOT` with a unique message ID, an acti
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow the agent’s progress. Choose **Inspect** to see which run each activity belongs to and when its status changes.
 
 <hb-workbench lesson="activities">
 </hb-workbench>
@@ -54,7 +54,7 @@ Let's explain our two-step plan and show the work around the reply. The agent va
 
 These stages describe work the agent performed. They do not mean the demo was outlined or recorded. The plan remains application data.
 
-Use the panel above, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). The replay uses the [checked Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/workflow-workbench.ts) and [local agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts).
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. The replay uses the [checked Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/workflow-workbench.ts) and [local agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts).
 
 The client makes real Hashbrown requests. The local AG-UI agent explicitly maps shared state into model instructions and wraps the provider's streamed text with workflow events. Direct provider adapters do not create these events or approval decisions automatically.
 
@@ -113,7 +113,7 @@ Activities remain in local history but are omitted from outgoing model conversat
 
 ### Inspect the Work Across Turns
 
-Select an activity event in the bottom timeline. The chat and the paired Activities inspector follow that captured frame. Compare the actual activity messages with their validated stages and links. Raw keeps the full selected SDK observation available. Replay is read-only and does not call the agent again.
+Open **Inspect**, then **Raw events and inspector**. In **Activities**, compare the activity messages with their validated stages and links. Choose **Raw** for the full SDK observation. Replay never calls the agent.
 
 An activity does not execute an action or prove an external task succeeded. Emit stages when the underlying work actually reaches them. Continue with [Tools](/docs/angular/concept/functions) or [Shared Agent State](/docs/angular/concept/shared-agent-state).
 

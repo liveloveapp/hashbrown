@@ -1,3 +1,6 @@
+import { lessonPrompts } from './workbench-lesson-prompts';
+import { workbenchLessons } from './workbench-lessons';
+import { workbenchLessonIcons } from './workbench-icons';
 import type { ResultLesson } from './workbench-guided-lessons';
 import type { WorkbenchSourceSnippet } from './workbench-source-pane';
 import type { SourceFocus } from './workbench-source-focus';
@@ -12,7 +15,11 @@ import {
   workbenchIcon,
   type WorkbenchIconName,
 } from './workbench-icons';
-import { type ResultStep, resultSteps } from './workbench-result-steps';
+import {
+  type ResultStep,
+  resultSteps,
+  resultTurns,
+} from './workbench-result-steps';
 
 function node<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -157,12 +164,17 @@ export function createWorkbenchResults(options: {
 }) {
   const { lesson, framework, store, embedded } = options;
   const tools = lesson === 'tools';
+  const prose = lesson === 'prose';
+  const extended = !tools && !prose;
+  const meta = workbenchLessons.find((item) => item.id === lesson);
+  const icon = workbenchLessonIcons[lesson];
   const sdk = framework.toLowerCase();
   const panel = node('section', 'wb-results');
   panel.setAttribute('aria-label', 'Result and steps');
+  panel.dataset.lesson = lesson;
   const top = node('div', 'wb-result-top');
-  const title = node('strong', '', tools ? 'Tools' : 'Prose');
-  title.prepend(workbenchIcon(tools ? 'wrench' : 'file-code'));
+  const title = node('strong', '', meta?.title ?? lesson);
+  title.prepend(workbenchIcon(icon));
   const controller = new AbortController();
   const ownSource = createSourcePane(lesson, sdk, controller.signal);
   const sourcePane = ownSource.pane;
@@ -256,7 +268,13 @@ export function createWorkbenchResults(options: {
     const frame = store.getSnapshot().frame;
     if (inspector.hidden || !frame || inspected === frame) return;
     inspected = frame;
-    const text = inspection(frame, tools, focus);
+    const evidence = steps[current]?.detail;
+    const value = evidence?.data ?? frame.payload;
+    const text = extended
+      ? typeof value === 'string'
+        ? value
+        : (JSON.stringify(value, null, 2) ?? '')
+      : inspection(frame, tools, focus);
     const marker = steps[current]?.marker ?? '';
     if (
       code.dataset.focus === focus &&
@@ -266,7 +284,14 @@ export function createWorkbenchResults(options: {
       return;
     code.dataset.focus = focus;
     code.dataset.marker = marker;
-    code.replaceChildren(inspectCode(text, focus, tools, marker));
+    code.replaceChildren(
+      extended
+        ? renderWorkbenchCode(
+            text,
+            evidence?.language ?? (typeof value === 'string' ? 'text' : 'json'),
+          )
+        : inspectCode(text, focus, tools, marker),
+    );
     code.hidden = !text;
   }
   function syncPane() {
@@ -318,19 +343,17 @@ export function createWorkbenchResults(options: {
   const empty = node('p', 'wb-result-empty');
   const welcome = node('div', 'wb-result-welcome');
   welcome.append(
-    workbenchIcon(tools ? 'wrench' : 'file-code'),
+    workbenchIcon(icon),
     node(
       'strong',
       '',
-      tools ? 'Generate a two-step plan' : 'Render a Markdown answer',
-    ),
-    node(
-      'p',
-      '',
       tools
-        ? 'Draft a plan, then accept it to use it in a follow-up.'
-        : 'Include a URL to try inline citations.',
+        ? 'Generate a two-step plan'
+        : prose
+          ? 'Render a Markdown answer'
+          : meta?.title,
     ),
+    node('p', '', lessonPrompts[lesson]),
   );
   const evidence = node('div', 'wb-result-evidence');
   const comparison = node('span', 'wb-result-original');
@@ -389,18 +412,20 @@ export function createWorkbenchResults(options: {
   toggle.className = 'wb-all-steps';
   toggle.setAttribute('aria-expanded', 'false');
   const pending = node('div', 'wb-result-pending');
-  const outline = tools
-    ? [
-        ['Model', 'Choose a tool'],
-        ['Browser', 'Read the current plan'],
-        ['Hashbrown', 'Validate component props'],
-        [framework, 'Render the plan'],
-      ]
-    : [
-        ['Model', 'Stream Markdown'],
-        ['Hashbrown', 'Parse the response'],
-        [framework, 'Render text and citations'],
-      ];
+  const outline = extended
+    ? []
+    : tools
+      ? [
+          ['Model', 'Choose a tool'],
+          ['Browser', 'Read the current plan'],
+          ['Hashbrown', 'Validate component props'],
+          [framework, 'Render the plan'],
+        ]
+      : [
+          ['Model', 'Stream Markdown'],
+          ['Hashbrown', 'Parse the response'],
+          [framework, 'Render text and citations'],
+        ];
   function renderActor(row: HTMLElement, actor: string, label: string) {
     const words = node('span', '');
     words.append(node('small', '', actor), label);
@@ -587,11 +612,22 @@ export function createWorkbenchResults(options: {
   }
   function update(fixture = false) {
     const snapshot = store.getSnapshot();
-    const { frame, events, readOnly } = snapshot;
+    const { events, readOnly } = snapshot;
     const cursor = snapshot.cursor ?? events.length - 1;
     const streaming = !readOnly && snapshot.status === 'loading';
     const reviewing = !readOnly && snapshot.cursor !== null;
     const recorded = readOnly || loadingExample;
+    // Ignore setup notifications until there is an action worth replaying.
+    // Recovery and other promptless flows can have real steps on turn zero.
+    const setupSteps =
+      extended &&
+      !recorded &&
+      !reviewing &&
+      !streaming &&
+      snapshot.frame?.turn === 0
+        ? resultSteps(events, 0, lesson, framework, [0])
+        : undefined;
+    const frame = setupSteps?.length === 0 ? undefined : snapshot.frame;
     state.textContent = loadingExample
       ? 'Loading…'
       : readOnly
@@ -608,6 +644,9 @@ export function createWorkbenchResults(options: {
                   ? 'Complete'
                   : 'Ready';
     state.hidden = readOnly || (!frame && !loadingExample);
+    if (!readOnly && snapshot.status === 'paused') state.textContent = 'Paused';
+    if (!readOnly && !frame && extended && !streaming && !reviewing)
+      state.textContent = 'Ready';
     if (fixture && !readOnly) state.textContent += ' · Test fixture';
     for (const link of links) {
       link.href =
@@ -626,18 +665,40 @@ export function createWorkbenchResults(options: {
     live.setAttribute('aria-pressed', String(!recorded));
     example.disabled = streaming;
     output.classList.toggle('is-history', tools && snapshot.cursor !== null);
-    compose.hidden = recorded || reviewing;
+    compose.hidden =
+      recorded || reviewing || (lesson === 'javascript-runtime' && !streaming);
     ask.hidden = !frame;
-    welcome.hidden = recorded || !!frame;
-    reply.hidden = !frame && !loadingExample;
+    welcome.hidden =
+      recorded ||
+      !!snapshot.frame ||
+      (extended && !!meta?.host) ||
+      lesson === 'decisions' ||
+      lesson === 'ui-selection' ||
+      lesson === 'javascript-runtime' ||
+      lesson === 'local-models';
+    reply.hidden = !extended && !frame && !loadingExample;
 
     panel.classList.toggle('is-idle', !frame);
     panel.classList.toggle('is-running', streaming);
-    footer.hidden = !frame || streaming;
+    footer.hidden =
+      !frame ||
+      streaming ||
+      (!readOnly &&
+        !reviewing &&
+        extended &&
+        !frame.turn &&
+        lesson !== 'production-recovery');
     latest.hidden = !reviewing;
     toggle.hidden = !frame;
     list.hidden = !frame;
     pending.hidden = !!frame;
+    if (extended) {
+      pending.textContent = recorded
+        ? 'Loading steps…'
+        : welcome.hidden
+          ? lessonPrompts[lesson]
+          : 'Steps appear as the run progresses.';
+    }
     evidence.hidden = !frame;
     activity.hidden = true;
     saved.hidden = true;
@@ -655,14 +716,15 @@ export function createWorkbenchResults(options: {
       recording = undefined;
       empty.hidden = !loadingExample;
       empty.textContent = 'Loading example…';
-      detail.textContent = 'readContext()';
+      detail.textContent = extended ? 'Application state' : 'readContext()';
       description.textContent = 'Current browser state';
-      raw.hidden = true;
+      raw.hidden = !snapshot.frame;
       code.hidden = recorded;
       if (!recorded) {
-        const context = tools
-          ? snapshot.application
-          : workbenchApplicationInput(snapshot.application);
+        const context =
+          tools || extended
+            ? snapshot.application
+            : workbenchApplicationInput(snapshot.application);
         code.replaceChildren(
           renderWorkbenchCode(JSON.stringify(context, null, 2), 'json'),
         );
@@ -672,14 +734,12 @@ export function createWorkbenchResults(options: {
     }
     raw.hidden = false;
 
-    if (events !== recording || frame.turn !== turn) {
-      const rebuild = recording !== events;
+    const ids = events === recording ? turnIds : resultTurns(events);
+    const activeTurn = frame.turn || ids[0] || 0;
+    if (events !== recording || activeTurn !== turn) {
       recording = events;
-      turn = frame.turn;
-      steps = resultSteps(events, turn, lesson, framework);
-      const ids = rebuild
-        ? [...new Set(events.map((event) => event.turn))].filter((id) => id > 0)
-        : turnIds;
+      turn = activeTurn;
+      steps = setupSteps ?? resultSteps(events, turn, lesson, framework, ids);
       if (
         ids.length !== turnIds.length ||
         ids.some((id, i) => id !== turnIds[i])
@@ -688,8 +748,9 @@ export function createWorkbenchResults(options: {
         turns.replaceChildren(
           ...turnIds.map((id) => {
             const button = action('', () => selectTurn(id));
-            button.append(node('span', '', 'Turn '), String(id));
-            button.setAttribute('aria-label', 'Turn ' + id);
+            const prefix = lesson === 'javascript-runtime' ? 'Run ' : 'Turn ';
+            button.append(node('span', '', prefix), String(id));
+            button.setAttribute('aria-label', id ? prefix + id : 'Setup');
             return button;
           }),
         );
@@ -715,7 +776,7 @@ export function createWorkbenchResults(options: {
       options.focusChanged(focus);
       syncPane();
     }
-    if (shown !== cursor && !streaming) {
+    if (shown !== cursor && !streaming && (readOnly || reviewing)) {
       content.scrollTop = 0;
       code.scrollTop = 0;
     }
@@ -724,101 +785,134 @@ export function createWorkbenchResults(options: {
       compare.setAttribute('aria-expanded', 'false');
       shown = cursor;
     }
-    if (
-      tools &&
-      snapshot.cursor !== null &&
-      frame.application.plan &&
-      !(
-        frame.status === 'complete' &&
-        frame.props?.title &&
-        frame.props.steps?.length
-      )
-    ) {
-      saved.hidden = false;
-      saved.textContent = 'Saved plan · Revision ' + frame.application.revision;
-    }
-    const original = frame.application.plan?.steps[1];
-    const updated = frame.props?.steps?.[1];
-    const changed =
-      frame.application.plan?.steps[0] === frame.props?.steps?.[0] &&
-      !!original &&
-      !!updated &&
-      original !== updated &&
-      frame.status === 'complete';
-    preview.classList.toggle('has-change', changed);
-    compare.hidden = !changed;
-    comparison.textContent = changed ? original : '';
-    reference.hidden = !frame.citation;
-    reference.textContent = frame.citation
-      ? 'Reference ' + frame.citation.number + ' · ' + frame.citation.url
-      : '';
-    hint.hidden = changed || !!frame.citation;
-
-    hint.textContent =
-      tools && updated && frame.status === 'loading'
-        ? 'Proposed step 2 · ' + updated
-        : step.explanation;
-    prompt.textContent =
-      frame.messages.filter((item) => item.role === 'user').at(-1)?.content ??
-      '';
-    empty.hidden = tools
-      ? !!frame.application.plan ||
-        (frame.status === 'complete' && !!frame.props?.title)
-      : !!frame.json;
-    empty.textContent = tools ? 'No saved plan yet' : 'Waiting for Markdown';
-    if (tools && !empty.hidden && (readOnly || reviewing)) {
-      const tool =
-        focus === 'call' || focus === 'handler' || focus === 'continuation';
-      if (tool || focus === 'component' || focus === 'schema') {
-        activity.hidden = false;
-        empty.hidden = true;
-        operation.textContent = tool ? 'readContext()' : 'SummaryCard';
-        status.textContent =
-          focus === 'call'
-            ? 'Requested'
-            : tool
-              ? 'Revision ' + frame.application.revision + ' · No saved plan'
-              : focus === 'component'
-                ? 'Streaming'
-                : (frame.props?.title ?? 'Props parsed');
+    if (extended) {
+      const user = frame.messages
+        .filter((message) => message.role === 'user')
+        .at(-1);
+      ask.hidden = !frame.turn || !user || lesson === 'javascript-runtime';
+      prompt.textContent = ask.hidden ? '' : (user?.content ?? '');
+      empty.hidden = true;
+      compare.hidden = comparison.hidden = reference.hidden = true;
+      hint.hidden = false;
+      hint.textContent = step.explanation;
+      detail.textContent =
+        step.actor + ' · ' + (step.detail?.label ?? step.title);
+      description.textContent = step.explanation;
+      evidence.classList.add('is-description');
+      // The read-only renderer already displays plan fields and state facts.
+      const summary = step.detail?.summary;
+      if (
+        summary &&
+        (reviewing ||
+          (readOnly &&
+            frame.kind !== 'accept' &&
+            step.focus !== 'accept' &&
+            summary !== frame.props?.title &&
+            summary !== frame.uiComponent &&
+            summary !== frame.localModel?.state &&
+            !(frame.production && step.focus === 'restore')))
+      ) {
+        saved.hidden = false;
+        saved.textContent = summary;
       }
-    }
-    evidence.classList.toggle(
-      'is-description',
-      !hint.hidden &&
-        hint.textContent === step.explanation &&
-        frame.kind !== 'accept',
-    );
-    if (!readOnly && snapshot.cursor === null) {
+    } else {
+      if (
+        tools &&
+        snapshot.cursor !== null &&
+        frame.application.plan &&
+        !(
+          frame.status === 'complete' &&
+          frame.props?.title &&
+          frame.props.steps?.length
+        )
+      ) {
+        saved.hidden = false;
+        saved.textContent =
+          'Saved plan · Revision ' + frame.application.revision;
+      }
+      const original = frame.application.plan?.steps[1];
+      const updated = frame.props?.steps?.[1];
+      const changed =
+        frame.application.plan?.steps[0] === frame.props?.steps?.[0] &&
+        !!original &&
+        !!updated &&
+        original !== updated &&
+        frame.status === 'complete';
+      preview.classList.toggle('has-change', changed);
+      compare.hidden = !changed;
+      comparison.textContent = changed ? original : '';
+      reference.hidden = !frame.citation;
+      reference.textContent = frame.citation
+        ? 'Reference ' + frame.citation.number + ' · ' + frame.citation.url
+        : '';
+      hint.hidden = changed || !!frame.citation;
+
+      hint.textContent =
+        tools && updated && frame.status === 'loading'
+          ? 'Proposed step 2 · ' + updated
+          : step.explanation;
+      prompt.textContent =
+        frame.messages.filter((item) => item.role === 'user').at(-1)?.content ??
+        '';
       empty.hidden = tools
-        ? !!frame.props?.title || frame.status === 'error'
-        : !!frame.json ||
-          frame.status === 'error' ||
-          frame.status === 'cancelled';
-      empty.textContent =
-        frame.status === 'cancelled'
-          ? 'Generation stopped.'
-          : tools
-            ? 'Waiting for the plan…'
-            : 'Waiting for Markdown…';
-      if (changed) compare.textContent = 'Compare with saved plan';
-      if (frame.kind === 'accept')
-        hint.textContent =
-          'Saved in the browser. The next turn can read this plan.';
+        ? !!frame.application.plan ||
+          (frame.status === 'complete' && !!frame.props?.title)
+        : !!frame.json;
+      empty.textContent = tools ? 'No saved plan yet' : 'Waiting for Markdown';
+      if (tools && !empty.hidden && (readOnly || reviewing)) {
+        const tool =
+          focus === 'call' || focus === 'handler' || focus === 'continuation';
+        if (tool || focus === 'component' || focus === 'schema') {
+          activity.hidden = false;
+          empty.hidden = true;
+          operation.textContent = tool ? 'readContext()' : 'SummaryCard';
+          status.textContent =
+            focus === 'call'
+              ? 'Requested'
+              : tool
+                ? 'Revision ' + frame.application.revision + ' · No saved plan'
+                : focus === 'component'
+                  ? 'Streaming'
+                  : (frame.props?.title ?? 'Props parsed');
+        }
+      }
+      evidence.classList.toggle(
+        'is-description',
+        !hint.hidden &&
+          hint.textContent === step.explanation &&
+          frame.kind !== 'accept',
+      );
+      if (!readOnly && snapshot.cursor === null) {
+        empty.hidden = tools
+          ? !!frame.props?.title || frame.status === 'error'
+          : !!frame.json ||
+            frame.status === 'error' ||
+            frame.status === 'cancelled';
+        empty.textContent =
+          frame.status === 'cancelled'
+            ? 'Generation stopped.'
+            : tools
+              ? 'Waiting for the plan…'
+              : 'Waiting for Markdown…';
+        if (changed) compare.textContent = 'Compare with saved plan';
+        if (frame.kind === 'accept')
+          hint.textContent =
+            'Saved in the browser. The next turn can read this plan.';
+      }
+      detail.textContent = tools
+        ? frame.kind === 'event' && frame.json
+          ? 'Streaming JSON'
+          : frame.props
+            ? 'SummaryCard props'
+            : frame.kind === 'request'
+              ? 'Request message'
+              : 'Event payload'
+        : showsMarkdown(tools, focus)
+          ? 'Markdown'
+          : 'Event payload';
+      description.textContent = step.explanation;
+      detail.textContent = step.actor + ' · ' + detail.textContent;
     }
-    detail.textContent = tools
-      ? frame.kind === 'event' && frame.json
-        ? 'Streaming JSON'
-        : frame.props
-          ? 'SummaryCard props'
-          : frame.kind === 'request'
-            ? 'Request message'
-            : 'Event payload'
-      : showsMarkdown(tools, focus)
-        ? 'Markdown'
-        : 'Event payload';
-    description.textContent = step.explanation;
-    detail.textContent = step.actor + ' · ' + detail.textContent;
     showCode();
     Array.from(list.children).forEach((el, i) => {
       el.setAttribute('aria-pressed', String(i === current));

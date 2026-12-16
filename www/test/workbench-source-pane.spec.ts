@@ -263,3 +263,71 @@ for (const request of ['index', 'file']) {
     },
   );
 }
+
+test('Step code follows the file for each actor even when the same line number appears twice', async () => {
+  const { load, fetch, press, view, pane, focus } = setup();
+  const other = '<span data-line="2">executeOnServer()</span>';
+  fetch
+    .mockReset()
+    .mockResolvedValueOnce(
+      response({
+        ...index,
+        files: [
+          files[0],
+          {
+            ...files[1],
+            ranges: {
+              handler: {
+                start: 2,
+                end: 2,
+                excerpt: { start: 2, end: 2, title: 'Handle on the server' },
+              },
+            },
+            excerpts: other,
+          },
+        ],
+      }),
+    )
+    .mockResolvedValueOnce(response({ html: other }));
+  await load();
+
+  focus('handler');
+  const server = view()?.querySelector('.wb-source-hit')?.textContent;
+  const count = fetch.mock.calls.length;
+  press('Full file');
+  await vi.waitFor(() => expect(view()?.textContent).toBe('executeOnServer()'));
+  const selected = pane.querySelector('select')?.value;
+  press('Step code');
+  focus('call');
+
+  expect(server).toBe('executeOnServer()');
+  expect(count).toBe(1);
+  expect(selected).toBe('helper.ts');
+  expect(view()?.querySelector('.wb-source-hit')?.textContent).toBe(
+    'useTool()',
+  );
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test('newly inserted source lines pulse only when motion is allowed', async () => {
+  const { load, view } = setup();
+  const animate = vi.fn();
+  const old = Element.prototype.animate;
+  Element.prototype.animate = animate;
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
+  onTestFinished(() => {
+    Element.prototype.animate = old;
+    vi.unstubAllGlobals();
+  });
+
+  await load();
+  const count = animate.mock.calls.length;
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
+  await setup().load();
+
+  expect(view()?.querySelector('.wb-source-hit')?.textContent).toBe(
+    'useTool()',
+  );
+  expect(count).toBe(1);
+  expect(animate).toHaveBeenCalledTimes(1);
+});

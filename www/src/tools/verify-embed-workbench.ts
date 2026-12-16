@@ -165,7 +165,7 @@ async function verifyEmbedCase(
       route.fulfill({
         contentType: 'text/html',
         body: harnessHtml(
-          `${options.origin}/react.html?lesson=${lesson}&embed=replay`,
+          `${options.origin}/react.html?lesson=${lesson}&embed=replay${lesson === 'tools' ? '' : '&mode=debug'}`,
           options.origin,
           capture,
         ),

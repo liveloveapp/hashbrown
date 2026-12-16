@@ -23,6 +23,8 @@ export type WorkbenchIconName =
   | 'transform'
   | 'model'
   | 'browser'
+  | 'server'
+  | 'terminal'
   | 'wand'
   | 'lightbulb'
   | 'square-check'
@@ -128,6 +130,12 @@ const icons: Readonly<Record<WorkbenchIconName, readonly IconElement[]>> = {
       'M12 2C13.5 9.5 14.5 10.5 22 12 14.5 13.5 13.5 14.5 12 22 10.5 14.5 9.5 13.5 2 12 9.5 10.5 10.5 9.5 12 2Z',
     ),
   ],
+  server: [
+    rect('3', '3', '18', '7', '2'),
+    rect('3', '14', '18', '7', '2'),
+    path('M7 6.5h.1M7 17.5h.1'),
+  ],
+  terminal: [polyline('4 5 11 12 4 19'), line('12', '19', '20', '19')],
   browser: [rect('2.5', '4', '19', '16', '3'), path('M3 9h18M6 6.5h.1')],
   wand: [
     path(
@@ -237,5 +245,11 @@ export function workbenchActorIcon(actor: string) {
     logo.src = '/' + actor.toLowerCase() + '.svg';
     return logo;
   }
-  return workbenchIcon('file-code');
+  return workbenchIcon(
+    actor === 'Server'
+      ? 'server'
+      : actor === 'QuickJS'
+        ? 'terminal'
+        : 'file-code',
+  );
 }

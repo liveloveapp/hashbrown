@@ -58,7 +58,9 @@ export async function verifyWorkflowWorkbench(options: {
   let succeeded = false;
   let releaseActivityPreview: (() => void) | undefined;
   try {
-    await page.goto(`${options.origin}/${framework}.html?lesson=${lesson}`);
+    await page.goto(
+      `${options.origin}/${framework}.html?lesson=${lesson}&mode=debug`,
+    );
     const root = page.locator('.wb:visible');
     const send = root.locator('[data-send]');
     const status = root.locator('.wb-chat .wb-panel-head');

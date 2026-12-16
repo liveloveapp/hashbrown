@@ -147,7 +147,7 @@ Before deploying, use your verified account identity, HTTPS cookie settings, pro
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to see what happens after the page reloads. Choose **Inspect** to follow recovery of the paused run, approval and the application receipt.
 
 <hb-workbench lesson="production-recovery">
 </hb-workbench>
@@ -172,7 +172,7 @@ npx nx serve production-reference
 
 Keep the same cookie secret, database, and origin when restarting the server. `PORT` defaults to `4310`; update the port and origin together when changing it. There is no memory or SQLite fallback when Postgres is missing.
 
-Open [`/react.html?lesson=production-recovery`](http://localhost:4310/react.html?lesson=production-recovery) on this server. Use `localhost` consistently so the origin and session cookie match.
+Open [`/react.html?lesson=production-recovery`](http://localhost:4310/react.html?lesson=production-recovery) on this server and choose **Live**. Use `localhost` consistently so the origin and session cookie match.
 
 ## Follow the pause across a restart
 
@@ -180,7 +180,7 @@ Open [`/react.html?lesson=production-recovery`](http://localhost:4310/react.html
 2. Ask for the recording plan. The server's `acceptPlan` tool pauses for approval before writing the plan.
 3. Inspect the pending interrupt, request, events, and current application revision. The plan is still unaccepted at revision `0`.
 4. Restart the reference server using the same configuration and refresh the browser.
-5. Enter the original **Thread ID** and choose **Read and restore recovery**. Its history and pending approval return without a provider request or plan write.
+5. Return to **Live**, enter the original **Thread ID** and choose **Read and restore recovery**. Its history and pending approval return without a provider request or plan write.
 6. Review the restored proposal and choose **Approve plan**. This explicitly resumes the tool; the accepted plan advances to revision `1`.
 7. Choose **Read application receipt** to inspect the database result without replacing SDK history. Replay the captured timeline to review the observations without sending requests or accepting the plan again.
 

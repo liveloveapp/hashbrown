@@ -51,7 +51,7 @@ The [standalone support agent](https://github.com/liveloveapp/hashbrown/blob/mai
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow a routing decision. Choose **Inspect** to see the proposed route, confidence and handler that wrote the reply. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="agent-decisions">
 </hb-workbench>
@@ -60,9 +60,9 @@ Let's put a decision inside our agent. We'll ask which part of the same two-step
 
 ## Follow the decision
 
-1. Open **Decisions in agents** in the [canonical workbench](/docs/react/start/workbench).
+1. Choose **Live** above. On narrow screens, open the full workbench with **↗** first. The [workbench guide](/docs/react/start/workbench) covers local setup.
 2. Ask for help outlining the trusted UI demo.
-3. Inspect **Agent**: the actual TypeSafe response chooses a known route and includes its confidence.
+3. In the raw inspector, choose **Agent** to see the route TypeSafe selected and its confidence.
 4. When confidence passes the policy, our server calls the outline handler. A lower score returns a clarification reply.
 5. Ask how to record the prepared demo. Inspect the next proposed route and the handler permitted by its confidence.
 6. Replay both turns and compare their requests, route choices, handler replies, and unchanged application state.

@@ -62,7 +62,7 @@ Input changes trigger decisions; editing a draft should not send requests unless
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to see the model suggest a next action. Use **Inspect** to compare its confidence with the choice the user applies. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="decisions">
 </hb-workbench>
@@ -73,7 +73,7 @@ Let’s ask a closed question. The allowed answers are `record`, `review`, and `
 
 ### Run the workbench
 
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example).
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live.
 
 A local run also needs `TYPESAFE_API_KEY` and `TYPESAFE_MODEL` in the server environment. The replay pins `jev-1.14.0`; see [TypeSafe models](https://docs.typesafe.ai/models.md) for supported versions. Credentials stay on the server. Without those settings, the decision endpoint reports that it is unavailable; the generation lessons still work with OpenAI.
 
@@ -148,7 +148,7 @@ The workbench enables **Use suggestion** at confidence `0.75` or higher, after a
 
 Below the threshold, the interface asks us to review the plan manually. Errors and cancellation also preserve application state and offer retry or manual review. A response from an older request cannot authorize a new turn, and an already used suggestion cannot be applied again.
 
-Use the timeline to inspect **Decision** and **Suggestion applied** separately. Replay shows captured choices, confidence, and state. It cannot make another decision or apply a suggestion.
+Select the decision step and compare it with the later application action in **Inspect**. Replay shows captured choices, confidence, and state. It cannot make another decision or apply a suggestion.
 
 ### Choose a decision or generation
 

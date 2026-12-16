@@ -1,3 +1,5 @@
+import { verifyGuidedWorkbench } from './verify-guided-workbench';
+import { workbenchLessons as guidedLessons } from '../../examples/quickstart/runtime/workbench-lessons';
 import {
   readApplicationState,
   readInspectorJson,
@@ -746,6 +748,31 @@ function saveCheckpoint(complete = false) {
   );
 }
 try {
+  if (!live && process.env['WORKBENCH_RECORD'] !== '1') {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    const guided = [];
+    try {
+      for (const lesson of guidedLessons) {
+        if (requestedLessons && !requestedLessons.includes(lesson.id)) continue;
+        for (const sdk of ['react', 'angular']) {
+          console.log('Checking guided ' + sdk + '/' + lesson.id);
+          const steps = await verifyGuidedWorkbench(
+            page,
+            'http://127.0.0.1:' + address.port,
+            lesson,
+            sdk,
+          );
+          guided.push({ lesson: lesson.id, framework: sdk, steps });
+        }
+      }
+    } finally {
+      await page.close();
+      writeFileSync(
+        resolve(work, 'guided-report.json'),
+        JSON.stringify(guided, null, 2),
+      );
+    }
+  }
   for (const lesson of lessons) {
     for (const framework of ['react', 'angular']) {
       // Exercise the public URL separately from the live fixture (or recorder).
@@ -1134,7 +1161,7 @@ try {
           statuses.push(response.status());
       });
       await page.goto(
-        `http://127.0.0.1:${address.port}/${framework}.html?lesson=${lesson.id}${lesson.id === 'tools' ? '&mode=debug' : ''}`,
+        `http://127.0.0.1:${address.port}/${framework}.html?lesson=${lesson.id}&mode=debug`,
       );
       const send = page.locator('.wb:visible [data-send]');
       const newConversation = async () => {
@@ -1693,12 +1720,7 @@ try {
           .locator(`.wb:visible .wb-lessons a[href$="lesson=${target}"]`)
           .click();
         await expect(page.locator('.wb-nav-overlay')).toHaveCount(0);
-        if (target === 'tools') {
-          await expectGuidedReplay(page);
-        } else {
-          await expect(page.locator('.wb:visible [data-send]')).toBeEnabled();
-        }
-        await expect(page.locator('.wb:visible .wb-summary')).toHaveCount(0);
+        await expectGuidedReplay(page);
         expect(requests).toHaveLength(beforeNavigation);
       }
       expect(errors).toEqual([]);

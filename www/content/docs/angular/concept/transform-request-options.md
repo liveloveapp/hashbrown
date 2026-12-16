@@ -41,7 +41,7 @@ Spreading `options` preserves `input`, `tools`, `text.format`, and other mapped 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow the browser request to the provider. Choose **Inspect** on each transformation to compare the options before and after the server callback. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="request-transformation">
 </hb-workbench>
@@ -52,7 +52,7 @@ Our browser knows the conversation. Our server may know workspace context that b
 
 ### Run the workbench
 
-Use the panel above, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). The **Transform** view opens first.
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. Select **Transform** in the raw inspector.
 
 Send the first prompt. The model reads the current plan through `readContext`, then streams a trusted `SummaryCard`. Choose **Accept plan** after successful completion, and send the follow-up to shorten the second step. The accepted plan stays at revision 1 until you explicitly accept another proposal.
 
@@ -60,7 +60,7 @@ Send the first prompt. The model reads the current plan through `readContext`, t
 
 The Transform view compares the mapped options before and after the actual callback. It shows the model, tool names, response format, storage setting, output limit, and added instructions. **Preserved mapped** shows which mapped fields were preserved, and **Raw** shows the sanitized trace.
 
-These values are captured inside the server callback, not reconstructed from the browser request. Each provider continuation has its own trace. Select **Request transformed** in the bottom timeline to inspect that callback. A request frame before the callback shows a waiting message; replay changes only the captured view.
+The server records a separate trace for each provider request. Select either transformation step and choose **Inspect** to compare the mapped options before and after the actual callback.
 
 The sample exposes only fixed public demo context. The trace omits message input, headers, and credentials. Do not copy private workspace instructions or user content into a browser inspector or log.
 

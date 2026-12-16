@@ -265,7 +265,7 @@ export class LocalModelsWorkbenchConversation implements AfterViewInit {
     );
     const controls = mountWorkbenchLocalControls(
       this.shell().nativeElement.querySelector<HTMLElement>(
-        '.wb-chat .wb-panel-head',
+        '.wb-prepare-model, .wb-chat:not([hidden]) .wb-panel-head',
       ) ?? mounted.live,
       this.session.store,
       this.session.preparation,

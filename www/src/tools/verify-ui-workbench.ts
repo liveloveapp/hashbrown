@@ -72,7 +72,9 @@ export async function verifyUiWorkbench(options: {
   let releaseFallback: (() => void) | undefined;
   let releasePartial: (() => void) | undefined;
   try {
-    await page.goto(`${options.origin}/${framework}.html?lesson=${lesson}`);
+    await page.goto(
+      `${options.origin}/${framework}.html?lesson=${lesson}&mode=debug`,
+    );
     const root = page.locator('.wb:visible');
     const button = (name: string) =>
       root.getByRole('button', { name, exact: true });

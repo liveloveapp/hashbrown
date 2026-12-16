@@ -1,3 +1,5 @@
+import { RecordedWorkbench } from './RecordedWorkbench';
+import { isRecordedSession } from '../../runtime/workbench-guided-lessons';
 import { ProductionWorkbenchConversation } from './ProductionWorkbench';
 import { LocalModelsWorkbenchConversation } from './LocalModelsWorkbench';
 import { RuntimeWorkbenchConversation } from './RuntimeWorkbench';
@@ -299,45 +301,9 @@ function WorkbenchConversation({
 
 /** Retains independent SDK conversations and their captured application histories. */
 export function Workbench() {
-  const Conversation =
-    getWorkbenchLesson(window.location.search).id === 'production-recovery'
-      ? ProductionWorkbenchConversation
-      : getWorkbenchLesson(window.location.search).id === 'local-models'
-        ? LocalModelsWorkbenchConversation
-        : getWorkbenchLesson(window.location.search).id === 'javascript-runtime'
-          ? RuntimeWorkbenchConversation
-          : ['ui-kits', 'ui-chatbot'].includes(
-                getWorkbenchLesson(window.location.search).id,
-              )
-            ? UiKitWorkbenchConversation
-            : getWorkbenchLesson(window.location.search).host === 'loopback'
-              ? ServerWorkbenchConversation
-              : ['agent-decisions', 'json-parser', 'natural-forms'].includes(
-                    getWorkbenchLesson(window.location.search).id,
-                  )
-                ? AuthoringWorkbenchConversation
-                : getWorkbenchLesson(window.location.search).format ===
-                    'history'
-                  ? HistoryWorkbenchConversation
-                  : getWorkbenchLesson(window.location.search).format ===
-                      'workflow'
-                    ? WorkflowWorkbenchConversation
-                    : getWorkbenchLesson(window.location.search).format ===
-                        'text'
-                      ? ProseWorkbenchConversation
-                      : getWorkbenchLesson(window.location.search).format ===
-                          'predictions'
-                        ? PredictionsWorkbenchConversation
-                        : getWorkbenchLesson(window.location.search).format ===
-                            'selection'
-                          ? SelectionWorkbenchConversation
-                          : getWorkbenchLesson(window.location.search)
-                                .format === 'decision'
-                            ? DecisionWorkbenchConversation
-                            : getWorkbenchLesson(window.location.search)
-                                  .format === 'structured'
-                              ? StructuredWorkbenchConversation
-                              : WorkbenchConversation;
+  const search = window.location.search;
+  const lesson = getWorkbenchLesson(search);
+  const LiveConversation = liveClient(lesson);
   const [conversations, setConversations] = useState([
     { id: '1', label: 'Two-step plan' },
   ]);
@@ -353,21 +319,63 @@ export function Workbench() {
   }
   return (
     <>
-      {conversations.map((conversation) => (
-        <div key={conversation.id} hidden={conversation.id !== activeId}>
-          <Conversation
-            active={conversation.id === activeId}
-            navigation={{
-              currentId: conversation.id,
-              workspace,
-              activeId,
-              conversations,
-              select: setActiveId,
-              create,
-            }}
-          />
-        </div>
-      ))}
+      {conversations.map((conversation) => {
+        const Conversation =
+          lesson.id !== 'tools' &&
+          lesson.id !== 'prose' &&
+          isRecordedSession(search, conversation.id)
+            ? RecordedWorkbench
+            : LiveConversation;
+        return (
+          <div key={conversation.id} hidden={conversation.id !== activeId}>
+            <Conversation
+              active={conversation.id === activeId}
+              navigation={{
+                currentId: conversation.id,
+                workspace,
+                activeId,
+                conversations,
+                select: setActiveId,
+                create,
+              }}
+            />
+          </div>
+        );
+      })}
     </>
   );
+}
+
+/** Select the stateful client once per render, including lesson-specific hosts. */
+function liveClient({
+  id,
+  host,
+  format,
+}: ReturnType<typeof getWorkbenchLesson>) {
+  if (host === 'loopback') return ServerWorkbenchConversation;
+  switch (id) {
+    case 'production-recovery':
+      return ProductionWorkbenchConversation;
+    case 'local-models':
+      return LocalModelsWorkbenchConversation;
+    case 'javascript-runtime':
+      return RuntimeWorkbenchConversation;
+    case 'ui-kits':
+    case 'ui-chatbot':
+      return UiKitWorkbenchConversation;
+    case 'agent-decisions':
+    case 'json-parser':
+    case 'natural-forms':
+      return AuthoringWorkbenchConversation;
+  }
+  return {
+    ui: WorkbenchConversation,
+    workflow: WorkflowWorkbenchConversation,
+    history: HistoryWorkbenchConversation,
+    text: ProseWorkbenchConversation,
+    predictions: PredictionsWorkbenchConversation,
+    selection: SelectionWorkbenchConversation,
+    decision: DecisionWorkbenchConversation,
+    structured: StructuredWorkbenchConversation,
+  }[format];
 }

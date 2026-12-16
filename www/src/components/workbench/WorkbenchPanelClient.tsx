@@ -1,6 +1,5 @@
 'use client';
 
-import { isGuidedLesson } from '../../../examples/quickstart/runtime/workbench-guided-lessons';
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -221,7 +220,6 @@ export function WorkbenchPanelClient(initial: WorkbenchPanelClientProps) {
   const [autoplay, setAutoplay] = useState(initial.autoplay);
   const props =
     initial.alternate?.sdk === selected ? initial.alternate : initial;
-  const guided = isGuidedLesson(props.lesson);
   const hydrated = useHydrated();
   const narrow = useNarrow();
   const openLink = props.openHref && (
@@ -273,22 +271,20 @@ export function WorkbenchPanelClient(initial: WorkbenchPanelClientProps) {
   );
   return (
     <>
-      {(!hydrated || (narrow && !props.source && !guided)) && (
+      {!hydrated && (
         <NarrowPanel title={props.title}>
           {props.fallback}
           {openLink}
         </NarrowPanel>
       )}
-      {(!hydrated || props.source || !narrow || guided) && (
-        <TabbedPanel
-          key={props.sdk}
-          {...props}
-          autoplay={autoplay}
-          hydrated={hydrated}
-          narrow={narrow}
-          openLink={openLink}
-        />
-      )}
+      <TabbedPanel
+        key={props.sdk}
+        {...props}
+        autoplay={autoplay}
+        hydrated={hydrated}
+        narrow={narrow}
+        openLink={openLink}
+      />
     </>
   );
 }
@@ -368,7 +364,6 @@ function TabbedPanel({
   hydrated: boolean;
 }) {
   const id = useId();
-  const guided = isGuidedLesson(lesson);
   const tabs: readonly Tab[] = narrow
     ? source
       ? ['replay', 'source']
@@ -395,7 +390,6 @@ function TabbedPanel({
   const [liveFrame, setLiveFrame] = useState<HTMLIFrameElement | null>(null);
   const sourceFrame = sourceRun === 'live' && !narrow ? liveFrame : frame;
   const inlineSource =
-    guided &&
     sourceFrame !== null &&
     sourceFrame ===
       (sourceRun === 'live' && !narrow ? inlineLive : inlineReplay);
@@ -433,8 +427,7 @@ function TabbedPanel({
   // Only observe panels that can mount a replay at the current width.
   useEffect(() => {
     const element = panel.current;
-    if (near || !hasCapture || !element || (!guided && (narrow || isNarrow())))
-      return;
+    if (near || !hasCapture || !element) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -445,7 +438,7 @@ function TabbedPanel({
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [narrow, near, hasCapture, guided]);
+  }, [near, hasCapture]);
 
   // A mobile replay or failed desktop replay uses the deferred video poster.
   useEffect(() => {
@@ -497,7 +490,7 @@ function TabbedPanel({
         setTab((previous) => (previous === 'source' ? 'replay' : previous)),
       focus: ({ focus }) => setReplayFocus(focus),
       size: ({ height }) => {
-        if (guided) resizeReplay(frame, height);
+        resizeReplay(frame, height);
       },
       // StrictMode and reloads can say ready twice; load again each time.
       ready: (message) => {
@@ -558,7 +551,7 @@ function TabbedPanel({
       stopWatching?.();
       embed.dispose();
     };
-  }, [guided, frame, origin, mediaId, lesson, sdk]);
+  }, [frame, origin, mediaId, lesson, sdk]);
 
   // See it run: show the Replay (mounting it if need be), seek once it has
   // loaded, mark the snippet and point Source at the snippet's file. A page
@@ -567,7 +560,7 @@ function TabbedPanel({
     useCallback(
       (detail) => {
         // Before hydration both panels listen; only the one showing acts.
-        if (isNarrow() && (!hydrated || (!source && !guided))) return;
+        if (isNarrow() && !hydrated) return;
         manual.current = true;
         const snippet = revealSnippet(panel.current, detail);
         setTab('replay');
@@ -580,7 +573,7 @@ function TabbedPanel({
             seq: (last?.seq ?? 0) + 1,
             lines: detail.lines,
           }));
-        if ((!guided && isNarrow()) || !hasCapture || failed) return;
+        if (!hasCapture || failed) return;
         lastMoment.current = detail.moment;
         setNear(true);
         // Before the replay loads, `loaded` seeks to it instead.
@@ -592,7 +585,7 @@ function TabbedPanel({
           });
         }
       },
-      [hasCapture, failed, source, hydrated, guided],
+      [hasCapture, failed, hydrated],
     ),
   );
 
@@ -610,12 +603,12 @@ function TabbedPanel({
         setTab((previous) => (previous === 'source' ? 'live' : previous)),
       focus: ({ focus }) => setLiveFocus(focus),
       size: ({ height }) => {
-        if (guided) resizeReplay(liveFrame, height);
+        resizeReplay(liveFrame, height);
       },
       ready: (message) => {
         clearTimeout(timer);
         if (!readyFor(message, 'live', lesson, sdk)) fail();
-        else if (guided) {
+        else {
           setInlineLive(message.inlineSource === true ? liveFrame : null);
           client.post({ type: 'hb-workbench:measure', version: 1 });
         }
@@ -629,7 +622,7 @@ function TabbedPanel({
       clearTimeout(timer);
       client.dispose();
     };
-  }, [liveFrame, origin, lesson, sdk, guided]);
+  }, [liveFrame, origin, lesson, sdk]);
 
   // New frames display code in their existing details slot. Older or unavailable
   // frames retain the site's file browser and the docs' snippet links.
@@ -733,14 +726,16 @@ function TabbedPanel({
     'aria-labelledby': `${id}-${tab === 'source' && name === sourcePanel ? 'source' : name}-tab`,
     hidden:
       tab !== name &&
-      !(guided && tab === 'source' && name === (narrow ? 'replay' : sourceRun)),
+      !(tab === 'source' && name === (narrow ? 'replay' : sourceRun)),
     className: styles.view,
   });
 
   return (
     <div
-      className={`${styles.panel} ${!hydrated || (!source && !guided) ? styles.wide : ''}`}
+      className={`${styles.panel} ${!hydrated ? styles.wide : ''}`}
       data-component="workbench-panel"
+      role="region"
+      aria-label={title + ' workbench'}
       ref={panel}
     >
       <div className={styles.bar}>
@@ -773,18 +768,18 @@ function TabbedPanel({
         {openLink}
       </div>
       <div {...panelProps('replay')}>
-        {(narrow && !guided) || !hasCapture || failed ? (
+        {!hasCapture || failed ? (
           fallback
         ) : near ? (
           <>
             <iframe
               ref={setFrame}
               className={styles.frame}
-              style={guided ? { height: 520 } : { aspectRatio: FRAME_RATIO }}
+              style={{ height: 520 }}
               src={`${origin}/${sdk}.html?lesson=${lesson}&embed=replay`}
               title={`Hashbrown workbench replay: ${title}`}
             />
-            {autoplay && guided && (
+            {autoplay && (
               <span
                 ref={edge}
                 className={styles.replayEdge}
@@ -802,7 +797,7 @@ function TabbedPanel({
         ) : (
           <img
             className={styles.frame}
-            style={guided ? { height: 520 } : { aspectRatio: FRAME_RATIO }}
+            style={{ height: 520 }}
             src={`/video/docs/${mediaId}-poster.png`}
             width={width}
             height={height}
@@ -847,7 +842,7 @@ function TabbedPanel({
             key={liveAttempt}
             ref={setLiveFrame}
             className={styles.frame}
-            style={guided ? { height: 520 } : { aspectRatio: FRAME_RATIO }}
+            style={{ height: 520 }}
             src={`${origin}/${sdk}.html?lesson=${lesson}&embed=live`}
             title={`Hashbrown workbench live: ${title}`}
             allow="language-model; clipboard-write"
@@ -880,13 +875,7 @@ function TabbedPanel({
             load={sourceLoad}
             visible={tab === 'source'}
             select={snippetFile}
-            focus={
-              guided
-                ? sourceRun === 'live' && !narrow
-                  ? liveFocus
-                  : replayFocus
-                : undefined
-            }
+            focus={sourceRun === 'live' && !narrow ? liveFocus : replayFocus}
           />
         </div>
       )}

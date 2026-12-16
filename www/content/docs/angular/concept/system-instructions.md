@@ -86,7 +86,7 @@ Use `input: withReadingPolicy(validatedInput)` in your existing server adapter c
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to see which instructions reach the provider. Choose **Inspect** to compare the browser’s system message with the server policy. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="system-instructions">
 </hb-workbench>
@@ -97,11 +97,11 @@ Here the application supplies a fixed copy of the plan as context. The endpoint 
 
 ### Inspect the instruction that reaches the provider
 
-Use the **Live** tab above, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example).
+Choose **Live** to try the prompts below, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live.
 
-1. Send **First prompt** to ask for the application plan.
+1. Press **Send** with the first prompt to ask for the application plan.
 2. In **Instructions**, compare the browser declaration with the effective public policy.
-3. Send **Follow-up** to ask for the first step. Inspect the policy captured for this new request.
+3. Choose **Follow-up**, then press **Send** to ask for the first step. Inspect the policy captured for this new request.
 4. Step back through the timeline. The selected request, text, policy evidence, and state update together. Replay does not call the provider.
 
 The browser deliberately declares a different task:

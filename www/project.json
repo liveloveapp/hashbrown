@@ -313,8 +313,9 @@
     "workbench": [
       "{workspaceRoot}/www/examples/quickstart/**/*",
       "{workspaceRoot}/www/src/components/menus/icons.tsx",
+      "{workspaceRoot}/www/src/components/workbench/workbench-media.ts",
       "{workspaceRoot}/www/public/image/logo/brand-mark.svg",
-      "{workspaceRoot}/www/public/video/docs/canonical-workbench-{tools,prose}-*-capture.json",
+      "{workspaceRoot}/www/public/video/docs/canonical-workbench-*-capture.json",
       "{workspaceRoot}/www/src/tools/**/*",
       "{workspaceRoot}/www/src/lib/og/fonts/**/*",
       "{workspaceRoot}/www/src/lib/{workbench-source*,rehype-shiki,shiki-hashbrown}.ts",

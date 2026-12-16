@@ -74,7 +74,7 @@ Export the exposed component from a shared module as your catalogue grows. Compo
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow the selection of `SummaryCard`. Use **Inspect** to see the registered components, then compare `StepsCard` in **Turn 2**. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="ui-kits">
 </hb-workbench>
@@ -83,7 +83,7 @@ Let's put two components in one kit. We'll ask for a summary of our two-step pla
 
 ## Try the same kit twice
 
-1. Open **UI Kits** in the [canonical workbench](/docs/react/start/workbench).
+1. Choose **Live** above. On narrow screens, open the full workbench with **↗** first. The [workbench guide](/docs/react/start/workbench) covers local setup.
 2. Send the first prompt. The read-only `readContext` tool supplies the current application plan and revision.
 3. Watch `SummaryCard` render from its validated props. Select **Accept plan** after the request completes.
 4. Send the follow-up. This time, ask for `StepsCard` with a shorter second step.

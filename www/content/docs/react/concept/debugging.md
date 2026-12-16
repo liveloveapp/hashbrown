@@ -66,7 +66,7 @@ Inspect `lastRunFinishReason` when a response ends early: `length`, `content_fil
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow a failed request. Choose **Inspect** to see the HTTP 403 response, then select **Turn 2** to compare the retry. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="debugging">
 </hb-workbench>
@@ -75,19 +75,19 @@ When a card does not appear, I want to find where the turn stopped before changi
 
 ### Run the workbench
 
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example).
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live.
 
 ### Follow a failed request
 
-The **Deny requests for this demo** checkbox starts checked. Send the first prompt. The local endpoint returns HTTP 403 before it invokes the provider, and the source badge reads **Local demo failure**. The plan stays at revision 0.
+In **Live**, leave **Deny requests for this demo** checked and press **Send**. The demo server returns HTTP 403 before invoking the provider. The plan stays at revision 0.
 
 This is an intentional local demo denial, not authentication or a provider outage. The checkbox only demonstrates the failure path. Your application still needs its own authentication and authorization.
 
 1. In **Requests**, find the failed row. Its status shows in the table, and the workbench opens its detail so you can read the HTTP response and the captured URL. **Raw** shows the request and response as captured.
-2. Choose **Return to live**, then clear **Deny requests for this demo**, then send the first prompt again in the same conversation. Changing the checkbox does not send a request or change the plan.
+2. Return to **Steps**. If you are reviewing a past step, choose **Latest**. Clear **Deny requests for this demo**, choose **First prompt**, then press **Send** to retry.
 3. Watch the real model call `readContext` and stream the trusted `SummaryCard`. After successful completion, choose **Accept plan**. Application state advances to revision 1.
 4. Send the follow-up to shorten the second step. The next tool call reads the accepted plan; the revised card remains a proposal.
-5. Select **HTTP 403** in the bottom player. The chat, request evidence, JSON, UI, and state follow that point in the conversation. Its source still reads **Local demo failure**, even after later successful provider requests. Choose **Return to live** to continue.
+5. Select **Turn 1** and choose the HTTP 403 step to revisit the original failure. Choose **Latest** to continue your live conversation.
 
 Playback does not send requests, execute tools, or apply a plan. The demo checkbox and acceptance control are disabled while inspecting historical frames.
 

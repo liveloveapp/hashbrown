@@ -593,7 +593,7 @@ Azure API-key, Azure CLI, and managed-identity authentication configuration is i
 
 ## Explore it in the workbench
 
-Open the workbench below. Send a prompt and compare **Requests**, **JSON**, and **UI**. Follow the AG-UI response into resolved props and a trusted component; the preview does not change application state.
+Open the workbench below and press **Replay**. Choose **Inspect** to follow the response into the card’s props. For the AG-UI request and stream, open **Raw events and inspector** and select **Requests**. This preview leaves application state unchanged.
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>

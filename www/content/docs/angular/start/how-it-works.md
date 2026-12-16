@@ -44,7 +44,7 @@ Use the [Quickstart](/docs/angular/start/quick) for the complete HTTP handler an
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to watch the model choose `SummaryCard`. Use **Inspect** to compare the component name with the props Hashbrown parses.
 
 <hb-workbench lesson="first-plan">
 </hb-workbench>
@@ -59,7 +59,7 @@ Now follow those boundaries in a concrete implementation. The replay uses the re
 4. **Hashbrown parses the streamed values.** The schema describes a title and an array of steps. Streaming fields become available as the response arrives, so we can render a preview before the entire response is complete.
 5. **Our component renders.** `hb-render-message` resolves `SummaryCard` to the application component we exposed. Its props come from the generated response. Its markup and behavior come from our code.
 
-In the **Replay** tab above, step through the bottom timeline, drag it anywhere, and compare **Requests**, **JSON**, and **UI**. They describe the same run at the selected moment.
+Choose a step and open **Inspect** to see its data. For the full trace, choose **Raw events and inspector** and compare **Requests**, **JSON** and **UI** at the same moment.
 
 ### What goes to the model?
 

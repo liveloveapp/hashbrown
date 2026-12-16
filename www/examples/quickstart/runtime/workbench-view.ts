@@ -454,6 +454,8 @@ export interface WorkbenchNavigation {
 
 /** Optional collaborators for {@link mountWorkbench}. */
 export interface WorkbenchMountOptions {
+  /** Mount the full raw event workspace for diagnostics and fixture recording. */
+  readonly debug?: boolean;
   /** The layout preference store; defaults to the shared `workbenchLayout`. */
   readonly layout?: WorkbenchLayoutStore;
   /** The installed UI owns its composer; omit the shell composer. */
@@ -1025,7 +1027,7 @@ export function mountWorkbench(
   const resultLesson = commands.lesson?.id;
   const mode = new URLSearchParams(globalThis.location?.search).get('mode');
   const results =
-    isGuidedLesson(resultLesson) && (embed || mode !== 'debug')
+    isGuidedLesson(resultLesson) && !options.debug && mode !== 'debug'
       ? createWorkbenchResults({
           lesson: resultLesson,
           framework: commands.framework,
@@ -1078,7 +1080,7 @@ export function mountWorkbench(
     }
     // A replay embed has no live run to return to.
     if (shortcut === 'live' && embed === 'replay') return;
-    if (results && shortcut !== 'live') {
+    if (results && !results.eventsVisible() && shortcut !== 'live') {
       event.preventDefault();
       results.shortcut(shortcut);
       return;
@@ -1097,7 +1099,12 @@ export function mountWorkbench(
     if (!embed) header.children[1].replaceWith(results.sdkSwitch);
     chat.hidden = split.element.hidden = true;
     layout.append(chat, split.element, results.panel);
-    results.output.append(live);
+    if (debugging && embed !== 'replay') form.prepend(debugControls);
+    results.output.append(live, replay);
+    if (resultLesson === 'local-models') {
+      const prep = element('div', '', 'wb-prepare-model');
+      results.output.prepend(prep);
+    }
     root.append(header, layout);
     prompt.rows = 1;
     prompt.maxLength = 2000;
@@ -1269,12 +1276,16 @@ export function mountWorkbench(
       !!frame?.history?.sdk.recoveryRequired;
     const guided = !!results;
     results?.update(source === 'test-fixture');
-    live.hidden = !guided && historical && !commands.managedChat;
+    const useRecordedFeed =
+      historical &&
+      !commands.managedChat &&
+      (!guided || resultLesson !== 'tools');
+    live.hidden = useRecordedFeed;
     live.inert = historical && options.externalComposer === true;
-    replay.hidden = !historical || !!commands.managedChat;
+    replay.hidden = !useRecordedFeed;
     prompt.disabled = historical || blocked;
     if (guided)
-      prompt.placeholder = frame ? 'Ask a follow-up' : 'Write a prompt';
+      prompt.placeholder = frame?.turn ? 'Ask a follow-up' : 'Write a prompt';
     const server = frame?.history?.app.server;
     const serverLesson = commands.lesson?.id;
     const serverUnloaded =
@@ -1318,8 +1329,7 @@ export function mountWorkbench(
     if (status.textContent !== statusText) status.textContent = statusText;
     // Rebuild the replay feed only when what it shows changes, so a
     // re-render on the same frame keeps the cards and any running fade.
-    const replayFrame =
-      !guided && historical && !commands.managedChat ? frame : null;
+    const replayFrame = useRecordedFeed ? frame : null;
     const replayChanged =
       replayFrame !== renderedReplay.frame ||
       commands.lesson?.id !== renderedReplay.lesson;
@@ -1383,7 +1393,8 @@ export function mountWorkbench(
       });
     // Preserve the live request selection, but defer the raw event timeline
     // and its detailed inspector until revealed or generation has finished.
-    if (results && busy && !results.eventsVisible()) return;
+    if (results && !snapshot.readOnly && busy && !results.eventsVisible())
+      return;
     const onboardingText =
       commands.lesson?.id === 'conversation' ||
       commands.lesson?.id === 'system-instructions';

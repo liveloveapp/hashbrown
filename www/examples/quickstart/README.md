@@ -14,7 +14,7 @@ Open `http://127.0.0.1:4370/react.html` or `/angular.html`. The loopback server 
 
 For a custom prompt, open `/react.html?lesson=tools&mode=live` or `/angular.html?lesson=prose&mode=live`. Both lessons work with either framework. Replace the sample prompt and press Send. Tools proposes a two-step plan. Prose streams Markdown and can cite a URL you supply. Example and Replay use local recordings. Live sends the conversation and demo context to the configured model and may incur provider charges. Set `WORKBENCH_PORT` to change the local port.
 
-The [guided lesson rollout](GUIDED-LESSONS.md) lists the evidence and checks for adding another lesson. In the release post, each guided recording starts once when its lower edge enters the viewport. Manual interaction or reduced motion keeps playback under reader control. Docs and standalone examples wait for Replay.
+The [guided lesson checklist](GUIDED-LESSONS.md) covers the six rollout waves in both frameworks. In a blog post, each guided recording starts once when its lower edge enters the viewport. Manual interaction or reduced motion keeps playback under reader control. Docs and standalone examples wait for Replay.
 
 The bottom player captures actual requests, decoded AG-UI events, tool results, SDK-resolved props, completion and application snapshots. Playback reads those immutable frames; it never calls a tool, contacts the server or accepts a plan. Conversation sessions retain their own SDK history and application state in memory. Hiding a session cancels active generation and pauses playback. Refresh clears sessions.
 
@@ -87,7 +87,7 @@ memory and reset on refresh. No real device is controlled.
 
 ## Canonical workbench lessons
 
-The workbench now has twenty-eight allowlisted lessons in both framework hosts:
+Both frameworks offer 28 lessons on the shared host. The production recovery example adds a 29th recording and uses a dedicated TypeScript/Postgres server for Live.
 
 - `?lesson=generative-ui`: real UI-chat, trusted SummaryCard, streamed props.
 - `?lesson=tools`: the same conversation, initially focused on requests and readContext.
@@ -108,8 +108,17 @@ The workbench now has twenty-eight allowlisted lessons in both framework hosts:
 - `?lesson=interrupts`: whole approval batches and same-turn resume.
 - `?lesson=message-history`: keep completed text, clear/restore actual SDK messages, inspect follow-up context.
 - `?lesson=save-text-conversations`: explicit two-slot saves, refresh, load validated text into a new runtime.
+- `?lesson=ui-kits` shows the registered components and two accepted revisions.
+- `?lesson=ui-chatbot` follows a proposal with a read of the accepted plan.
+- `?lesson=agent-decisions` follows routing decisions to their handlers.
+- `?lesson=json-parser` tracks incremental parsing and final validation.
+- `?lesson=natural-forms` separates reviewing a draft from applying it.
+- `?lesson=javascript-runtime` follows QuickJS calls, failures and recovery.
+- `?lesson=local-models` shows explicit preparation and on-device inference.
+- `?lesson=public-endpoint` and `?lesson=server-threads` use the loopback server for Live.
+- `?lesson=production-recovery` opens the separate recovery example.
 
-The sidebar collapses, the chat and inspector resize, and the inspector pairs each captured frame with what the SDK or app made of it. The player shows compact milestones; Raw events puts every frame on the scrubber. Selecting a lesson navigates to a fresh page without sending a model request. Existing conversations remain in memory only within their current page.
+Every turn opens on step one. **Inspect** replaces the steps with evidence for the current frame. **Source** follows the same frame in a short excerpt of the checked implementation. Choose **Full file** for the surrounding code. Selecting a lesson opens a fresh page without sending a model request. The recorder and diagnostic checks use `&mode=debug` for direct access to the raw event timeline.
 
 Run `npx nx workbench-demo www` with server-only `OPENAI_API_KEY` and `OPENAI_MODEL` to verify and record the selected paths, encode MP4/WebM with ffmpeg, and publish local media, posters, result screenshots, measured captions and transcripts. It refuses to publish fixture footage. `WORKBENCH_LESSONS=generative-ui,tools,structured-output` optionally selects a subset and rejects unknown values. Run sequentially with other compilation/recording targets. Footage uses half-speed timing for readable streaming; reports include captured phase times and provider provenance. Each recording run preserves its original captures and report under a unique `dist/docs-workbench/captures/<run-id>` directory. The Generative UI recording also refreshes the workbench overview media.
 

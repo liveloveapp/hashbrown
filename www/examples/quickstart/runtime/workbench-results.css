@@ -621,7 +621,7 @@
   text-align: center;
   margin: auto;
   flex: 1;
-  min-height: 0;
+  min-height: min-content;
   max-width: 340px;
 }
 .wb-result-welcome .wb-icon {
@@ -1049,5 +1049,193 @@
   .wb-result-top:has(.wb-result-modes) .wb-result-views {
     grid-column: 2;
     justify-self: end;
+  }
+}
+
+/* Captured values are rendered by each SDK. Keep their labels separate from
+   actor labels so a plan, an operation and a pending approval look distinct. */
+.wb-result-rail [data-actor='Server'] {
+  --actor: #285d85;
+}
+.wb-result-rail [data-actor='QuickJS'] {
+  --actor: #50682f;
+}
+.wb-recorded-result {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.wb-recorded-result dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding-block: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.wb-recorded-result dt {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.wb-recorded-result dd {
+  margin: 0;
+  color: var(--wb-ink);
+  font-weight: 600;
+}
+.wb-recorded-result p {
+  white-space: pre-wrap;
+  margin: 0;
+}
+.wb-recorded-result pre {
+  min-width: 0;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/20px var(--wb-mono-font);
+}
+.wb-recorded-result article + article {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.wb-result-output .wb-feed {
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+.wb-results
+  .wb-result-output
+  :is(
+    .wb-history-controls,
+    .wb-local-controls,
+    .wb-runtime,
+    .wb-authoring-controls,
+    .wb-actions
+  ) {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.wb-results
+  .wb-result-output
+  :is(
+    .wb-history-controls,
+    .wb-local-controls,
+    .wb-runtime,
+    .wb-authoring-controls,
+    .wb-actions
+  )
+  button {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  white-space: normal;
+}
+.wb-results
+  .wb-result-output
+  :is(
+    .wb-primary,
+    .wb-runtime .wb-primary,
+    .wb-local-controls [data-local-prepare]
+  ) {
+  background: var(--wb-ink);
+  color: white;
+}
+.wb-results .wb-result-output .wb-local-controls {
+  justify-content: flex-start;
+}
+.wb-results .wb-result-output :is(input, textarea, select) {
+  max-width: 100%;
+  min-width: 0;
+}
+.wb-results .wb-result-output .wb-history-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wb-results .wb-history-controls > :is(p, h3, ol, pre) {
+  flex-basis: 100%;
+  margin: 0;
+}
+.wb-results .wb-history-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+}
+.wb-results
+  .wb-result-output
+  :is(.wb-history-controls, .wb-workflow-state, .wb-workflow-approvals)
+  :is(input, select) {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--wb-panel);
+  color: inherit;
+  font-weight: 400;
+}
+.wb-results
+  .wb-result-output
+  :is(.wb-workflow-state, .wb-workflow-approvals)
+  button {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.wb-results .wb-result-output .wb-authoring-controls > button:last-child {
+  color: white;
+  background: var(--wb-ink);
+}
+.wb-results .wb-debug-controls {
+  padding: 0 0 8px;
+}
+.wb-results .wb-debug-controls p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.wb-results .wb-result-top strong {
+  min-width: 0;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.wb-results .wb-result-top .wb-result-turns {
+  flex-shrink: 1;
+}
+.wb-results .wb-result-top .wb-result-turns button {
+  flex: none;
+}
+.wb-results .wb-result-top .wb-result-turns:not([hidden]) {
+  min-width: 52px;
+}
+.wb-results .wb-result-preview .wb-result-saved {
+  overflow-wrap: anywhere;
+}
+@container results (max-width: 599px) {
+  .wb-results .wb-result-content {
+    padding: 12px;
+  }
+  .wb-results .wb-result-output :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .wb-results .wb-result-output button {
+    min-height: 44px;
+  }
+  .wb-results .wb-result-top .wb-result-turns:not([hidden]) {
+    min-width: 44px;
+  }
+  .wb-results .wb-result-top:not(:has(.wb-result-modes)) .wb-result-turns {
+    flex: 0 0 auto;
+    max-width: 42%;
+  }
+}
+@container results (max-width: 360px) {
+  .wb-results
+    .wb-result-top:not(:has(.wb-result-modes)):has(
+      .wb-result-turns:not([hidden])
+    )
+    strong {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    display: block;
+    font-size: 13px;
   }
 }

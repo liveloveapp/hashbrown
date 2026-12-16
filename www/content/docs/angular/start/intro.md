@@ -30,7 +30,7 @@ Keep rendering separate from applying a change. A generated card is a proposal. 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to watch the model choose `SummaryCard`. Use **Inspect** to compare the component name with the props Hashbrown parses.
 
 <hb-workbench lesson="first-plan">
 </hb-workbench>

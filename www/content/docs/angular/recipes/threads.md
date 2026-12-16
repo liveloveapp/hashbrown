@@ -51,7 +51,7 @@ On Save, capture the loaded version and completed messages together. Adopt only 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow the thread after a page reload. Choose **Inspect** to see why a competing save causes HTTP 409 and what changes after the user reloads. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="server-threads">
 </hb-workbench>
@@ -60,7 +60,7 @@ Let's move our conversation to the server. We'll save Lighthouse, refresh the br
 
 ## Before we start
 
-Use the [canonical workbench](/docs/angular/start/workbench) and run its checked Angular client. The server owns the session, thread records, and model configuration. The browser owns the visible chat and makes an explicit request to save it.
+[Run the workbench locally](/docs/angular/start/workbench#run-the-example), open **Server threads** and choose **Live**. The server owns the session, thread records and model configuration. The browser owns the visible chat and makes an explicit request to save it.
 
 This example stores completed user and assistant text. A saved conversation does not contain tool calls, generated components, shared agent state, or a paused agent checkpoint. Choose a broader persistence contract when your agent needs those values.
 
@@ -69,7 +69,7 @@ This example stores completed user and assistant text. A saved conversation does
 1. Start a **local demo session**. The server provisions Lighthouse and Harbor for that session.
 2. Load Lighthouse before sending the first prompt. The SDK uses the loaded thread ID.
 3. Ask the model to name the plan Lighthouse. Wait for successful completion, then save the text against the loaded version.
-4. Refresh the page and explicitly load Lighthouse again. Loading text does not start a model request.
+4. Refresh the page, return to **Live** and load Lighthouse again. Loading text does not start a model request.
 5. Ask the follow-up. Inspect the request: it includes the saved exchange and a new run ID.
 6. Use the competing-client action to make an independent HTTP save. Our browser still remembers the earlier version.
 7. Save from our browser. The server returns **409** and the unsaved conversation stays visible.

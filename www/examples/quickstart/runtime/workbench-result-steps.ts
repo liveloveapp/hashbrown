@@ -1,3 +1,5 @@
+import { advancedSteps } from './workbench-advanced-steps';
+import { coreSteps } from './workbench-core-steps';
 import type { ResultLesson } from './workbench-guided-lessons';
 import { create, finish, push, resolve } from '@cacheplane/partial-markdown';
 import type { SourceFocus } from './workbench-source-focus';
@@ -12,9 +14,19 @@ export interface ResultStep {
   readonly title: string;
   readonly explanation: string;
   readonly marker?: string;
+  readonly detail?: StepDetail;
 }
 
-interface TurnFrame {
+/** A focused piece of evidence, independent of the full raw event. */
+export interface StepDetail {
+  readonly label?: string;
+  readonly data?: unknown;
+  readonly summary?: string;
+  readonly language?: 'text' | 'json' | 'markdown';
+}
+
+/** A frame and its absolute position in the unfiltered recording. */
+export interface TurnFrame {
   readonly index: number;
   readonly frame: WorkbenchFrame;
 }
@@ -23,23 +35,27 @@ interface TurnFrame {
 type AddStep = (
   item: TurnFrame | undefined,
   focus: SourceFocus,
-  actor: 'Model' | 'Browser' | 'Hashbrown' | 'Renderer',
+  actor: string,
   title: string,
   explanation: string,
   marker?: string,
+  detail?: StepDetail,
 ) => void;
 
-interface TurnEvidence {
+/** Events available to one lesson while identifying its teaching points. */
+export interface TurnEvidence {
   readonly frames: readonly TurnFrame[];
   readonly complete: TurnFrame | undefined;
   readonly framework: string;
   readonly add: AddStep;
 }
 
-const lessons = {
-  tools: toolSteps,
-  prose: proseSteps,
-} satisfies Record<ResultLesson, (evidence: TurnEvidence) => void>;
+/** Setup belongs to the first run. A recovery-only recording has no numbered turns. */
+export function resultTurns(events: readonly WorkbenchFrame[]): number[] {
+  const turns = new Set<number>();
+  for (const event of events) if (event.turn > 0) turns.add(event.turn);
+  return turns.size ? [...turns] : events.length ? [0] : [];
+}
 
 /** Shows the selected answer, including the exact chunk before the next SDK observation. */
 export function resultMessages(snapshot: WorkbenchSnapshot) {
@@ -284,13 +300,29 @@ export function resultSteps(
   turn: number,
   lesson: ResultLesson,
   framework: string,
+  turns: readonly number[] = resultTurns(events),
 ): readonly ResultStep[] {
   const frames: TurnFrame[] = [];
   events.forEach((frame, index) => {
-    if (frame.turn === turn) frames.push({ frame, index });
+    if (
+      frame.turn === turn ||
+      (frame.turn === 0 &&
+        turn === turns[0] &&
+        lesson !== 'tools' &&
+        lesson !== 'prose')
+    )
+      frames.push({ frame, index });
   });
   const steps: ResultStep[] = [];
-  const add: AddStep = (item, focus, actor, title, explanation, marker) => {
+  const add: AddStep = (
+    item,
+    focus,
+    actor,
+    title,
+    explanation,
+    marker,
+    detail,
+  ) => {
     if (item && item.index > (steps.at(-1)?.index ?? -1))
       steps.push({
         index: item.index,
@@ -299,12 +331,38 @@ export function resultSteps(
         title,
         explanation,
         ...(marker ? { marker } : {}),
+        ...(detail ? { detail } : {}),
       });
   };
   const complete = frames.find(
     ({ frame }) => frame.kind === 'complete' && frame.status === 'complete',
   );
-  lessons[lesson]({ frames, complete, framework, add });
+  const evidence = { frames, complete, framework, add };
+  switch (lesson) {
+    case 'tools':
+      toolSteps(evidence);
+      break;
+    case 'prose':
+      proseSteps(evidence);
+      break;
+    case 'agent-decisions':
+    case 'json-parser':
+    case 'natural-forms':
+    case 'message-history':
+    case 'save-text-conversations':
+    case 'shared-state':
+    case 'activities':
+    case 'interrupts':
+    case 'local-models':
+    case 'javascript-runtime':
+    case 'server-threads':
+    case 'public-endpoint':
+    case 'production-recovery':
+      advancedSteps(lesson, evidence);
+      break;
+    default:
+      coreSteps(lesson, evidence);
+  }
   const last = frames.at(-1);
   if (last?.frame.status === 'error' || last?.frame.status === 'cancelled') {
     const cancelled = last.frame.status === 'cancelled';
@@ -325,7 +383,8 @@ export function resultSteps(
       'Waiting for the first response from the model.',
     );
   }
-  if (!steps.length)
+  // An SDK can publish its initial state before a user or server action.
+  if (!steps.length && turn !== 0)
     add(
       last,
       'prompt',

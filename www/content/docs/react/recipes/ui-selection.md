@@ -63,7 +63,7 @@ This example previews a choice and never changes delivery data. The candidate ID
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to see the suggested view. Select **Turn 2** and use **Inspect** to compare a low-confidence decision with the user’s manual choice.
 
 <hb-workbench lesson="ui-selection">
 </hb-workbench>
@@ -74,13 +74,13 @@ I sometimes want the model to choose a view without generating its content. Let'
 
 ## Run the workbench
 
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). The replay uses `jev-1.14.0`. This lesson uses the decision endpoint `/api/workbench/ui-selection`. A decision arrives whole; it is not a JSON text stream.
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. The replay uses `jev-1.14.0`. This lesson uses the decision endpoint `/api/workbench/ui-selection`. A decision arrives whole; it is not a JSON text stream.
 
 ## Follow the selected view
 
-1. Send **First prompt** to ask for an overview. Inspect the known candidate ID and confidence beside the app-owned summary.
+1. Press **Send** with the first prompt to ask for an overview. Inspect the known candidate ID and confidence beside the app-owned summary.
 2. Choose **Use view** after a fresh, successful, confident decision. If confidence is below the threshold, choose **Show summary** manually instead. Either explicit action saves the summary view and advances the revision to 1.
-3. Send **Follow-up** to ask for ordered steps. A confident result can preview that candidate; a low-confidence result remains inspectable and offers manual choice. Neither result applies the view automatically.
+3. Choose **Follow-up**, then press **Send** to ask for ordered steps. A confident result can preview that candidate; a low-confidence result remains inspectable and offers manual choice. Neither result applies the view automatically.
 4. Choose **Show steps** manually. This explicit action saves the steps view and advances the revision to 2. It does not rewrite the plan's title or steps.
 5. Use the bottom timeline to compare the complete decisions, manual choice, and application state. Replay renders the same trusted views with no active handlers, requests, or writes.
 

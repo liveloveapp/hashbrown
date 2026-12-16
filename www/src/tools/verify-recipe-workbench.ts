@@ -126,9 +126,7 @@ export async function verifyRecipeWorkbench(options: {
     );
   };
   try {
-    await page.goto(
-      `${origin}/${framework}.html?lesson=${lesson}${lesson === 'prose' ? '&mode=debug' : ''}`,
-    );
+    await page.goto(`${origin}/${framework}.html?lesson=${lesson}&mode=debug`);
     const root = page.locator('.wb:visible');
     const send = root.locator('[data-send]');
     await expect(send).toBeEnabled();

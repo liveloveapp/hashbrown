@@ -288,16 +288,16 @@ After fixing the cause, send again. Continue with [Debugging](/docs/react/concep
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to watch the model choose `SummaryCard`. Use **Inspect** to compare the component name with the props Hashbrown parses.
 
 <hb-workbench lesson="first-plan">
 </hb-workbench>
 
 Now we have a standalone app, let's inspect a second implementation of the same component contract. The workbench above uses `PlanCard`, registered as `SummaryCard`, inside the [conversation workbench](/docs/react/start/workbench). Its endpoint and capturing transport are specific to that teaching app; your standalone endpoint remains `/api/chat`.
 
-To inspect the same interaction, use the **Replay** tab above. Its **UI** view shows the registered component and resolved values. **State** stays unchanged: this is a preview, with no tools or acceptance action.
+For the full trace, choose **Inspect**, then **Raw events and inspector**. The **UI** view shows the registered component and resolved values. **State** stays unchanged because this preview has no tools or acceptance action.
 
-Compare the declared schema with the resolved props, then scrub the bottom timeline back to the first response values. The workbench captures these observations for inspection. Replaying them sends no provider request and does not write application state.
+Compare the declared schema with the resolved props, then return to **Steps** and select the first response. Replaying a step sends no provider request and leaves application state unchanged.
 
 ## Keep the conversation going
 

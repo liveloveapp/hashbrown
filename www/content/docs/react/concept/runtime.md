@@ -57,7 +57,7 @@ Each call creates a fresh QuickJS context, so variables do not persist between c
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow a script in QuickJS. Select **Run 3** or **Run 4** and choose **Inspect** to compare a script error with a failed host call. **Run 5** shows recovery. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="javascript-runtime">
 </hb-workbench>
@@ -66,11 +66,11 @@ Let's estimate how long our plan will take. We have two steps. At 15 minutes per
 
 ### Run the example
 
-In the **Live** tab above, start with **15 minutes per step**, then choose **Run in QuickJS**. Next, choose **10 minutes per step** and run again.
+Choose **Live**. On narrow screens, open the full workbench with **↗** first. Start with **15 minutes per step**, then choose **Run in QuickJS**. Next, choose **10 minutes per step** and run again.
 
 These are application-owned scripts running through the real Hashbrown React runtime API. There is no model or provider request in this lesson. Code doesn't stream into a generated component. The workbench captures the submitted source, actual host calls, and the result or error as each occurs.
 
-Use **Code** to inspect the script, **Runtime** to inspect execution, and **State** to compare the application-owned plan. The bottom player moves through captured moments. Replay executes no scripts, host functions, requests, or application writes.
+Use **Code** to inspect the script, **Runtime** to inspect execution, and **State** to compare the application-owned plan. Select a run to revisit its first step. Replay executes no scripts, host functions, requests, or application writes.
 
 ### Give JavaScript a narrow capability
 

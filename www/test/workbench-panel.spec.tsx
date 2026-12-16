@@ -639,7 +639,9 @@ test('Source groups filenames in collapsible real directories', async () => {
       ?.textContent,
   ).toContain('Workbench.tsx');
   expect(
-    document.querySelector('[role="region"]')?.getAttribute('aria-label'),
+    document
+      .querySelector('[role="region"][aria-label$=" source"]')
+      ?.getAttribute('aria-label'),
   ).toBe('runtime/workbench.ts source');
 });
 
@@ -691,7 +693,9 @@ test('mobile Source opens a collapsed file picker and closes it after selection'
   expect(toggle.textContent).toContain('workbench.ts');
   expect(document.activeElement).toBe(toggle);
   expect(
-    document.querySelector('[role="region"]')?.getAttribute('aria-label'),
+    document
+      .querySelector('[role="region"][aria-label$=" source"]')
+      ?.getAttribute('aria-label'),
   ).toBe('runtime/workbench.ts source');
   expect(document.querySelector('iframe')).toBeNull();
 });
@@ -712,13 +716,17 @@ test('Source selection and loaded files survive desktop to mobile resizing', asy
   );
 
   resize(true);
-  const mobileRegion = document.querySelector('[role="region"]');
+  const mobileRegion = document.querySelector(
+    '[role="region"][aria-label$=" source"]',
+  );
   resize(false);
 
   expect(mobileRegion?.getAttribute('aria-label')).toBe(
     'runtime/workbench.ts source',
   );
-  expect(document.querySelector('[role="region"]')).toBe(mobileRegion);
+  expect(document.querySelector('[role="region"][aria-label$=" source"]')).toBe(
+    mobileRegion,
+  );
   expect(
     document.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
   ).toBe('Source');
@@ -870,16 +878,15 @@ test('every lesson is either live on the hosted workbench or links to a local ru
   ).toEqual(['server-threads', 'public-endpoint']);
 });
 
-test('narrow viewports get the video and an open link', () => {
-  setup({ narrow: true });
+test('narrow viewports get a lazy guided player and an open link', () => {
+  const { intersect } = setup({ narrow: true });
   render(<WorkbenchPanel lesson="structured-output" sdk="react" />);
 
-  const video = document.querySelector('video');
-
   expect(document.querySelector('iframe')).toBeNull();
-  expect(video?.getAttribute('poster')).toBe(
-    '/video/docs/canonical-workbench-structured-react-poster.png',
-  );
+  intersect();
+
+  expect(document.querySelector('video')).toBeNull();
+  expect(replayFrame()?.src).toContain('lesson=structured-output&embed=replay');
   expect(
     document.querySelector(
       `a[href="${origin}/react.html?lesson=structured-output"]`,
@@ -1356,7 +1363,7 @@ test('See it run moves focus to the Replay tab without scrolling again', () => {
   focus.mockRestore();
 });
 
-test('See it run on a narrow screen moves focus to the panel', () => {
+test('See it run on a narrow screen moves focus to the Replay tab', () => {
   setup({ narrow: true });
   vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(vi.fn());
   addSnippet();
@@ -1364,9 +1371,8 @@ test('See it run on a narrow screen moves focus to the panel', () => {
 
   seeItRun();
 
-  expect(document.activeElement?.getAttribute('data-component')).toBe(
-    'workbench-panel',
-  );
+  expect(document.activeElement?.getAttribute('role')).toBe('tab');
+  expect(document.activeElement?.textContent).toBe('Replay');
 });
 
 function seeks(post: ReturnType<typeof spyOnFrame>) {
@@ -1622,7 +1628,7 @@ test('the server render has the narrow video and the tabbed panel, each shown by
   );
 });
 
-test('a phone hydrates the server render into the video alone, with no observer or frame', async () => {
+test('a phone hydrates into one lazy guided replay without loading its frame early', async () => {
   setup({ narrow: true });
   const host = document.createElement('div');
   host.innerHTML = renderToString(
@@ -1643,9 +1649,10 @@ test('a phone hydrates the server render into the video alone, with no observer 
   const panels = host.querySelectorAll('[data-component="workbench-panel"]');
   expect(errors).not.toHaveBeenCalled();
   expect(panels).toHaveLength(1);
-  expect(panels[0].querySelector('video')).not.toBeNull();
-  expect(host.querySelector('[role="tablist"]')).toBeNull();
-  expect(vi.mocked(IntersectionObserver)).not.toHaveBeenCalled();
+  expect(panels[0].querySelector('video')).toBeNull();
+  expect(host.querySelector('iframe')).toBeNull();
+  expect(host.querySelector('[role="tablist"]')).not.toBeNull();
+  expect(vi.mocked(IntersectionObserver)).toHaveBeenCalled();
 });
 
 test('a phone hydrates Source without hiding it or starting replay work', async () => {
@@ -1673,11 +1680,9 @@ test('a phone hydrates Source without hiding it or starting replay work', async 
   expect(
     [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent),
   ).toEqual(['Replay', 'Source']);
-  expect(host.querySelector('video')?.getAttribute('poster')).toBe(
-    '/video/docs/canonical-workbench-streaming-react-poster.png',
-  );
+  expect(host.querySelector('video')).toBeNull();
   expect(host.querySelector('iframe')).toBeNull();
-  expect(vi.mocked(IntersectionObserver)).not.toHaveBeenCalled();
+  expect(vi.mocked(IntersectionObserver)).toHaveBeenCalled();
 });
 
 test('Tools and Prose keep the guided replay interactive on narrow screens', () => {

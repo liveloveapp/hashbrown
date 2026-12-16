@@ -549,7 +549,7 @@ The recorder separately checks unavailable APIs, download progress/failure, canc
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow a recorded Chrome session without preparing a model. Choose **Inspect** to compare the native request, parsed plan and accepted revision. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="local-models">
 </hb-workbench>
@@ -560,7 +560,7 @@ The replay uses real Chrome inference through the actual React client and `exper
 
 ## Follow the local turn
 
-Open the **Live** tab above in a supported desktop Chrome browser. Choose **Prepare model**. Generation stays disabled until preparation succeeds.
+Choose **Live** in a supported desktop Chrome browser. Choose **Prepare model**. Generation stays disabled until preparation succeeds.
 
 1. Send the first prompt. Hashbrown sends the request to the browser's native model.
 2. Inspect **Requests**. The row says **LOCAL Chrome Prompt API**, with the effective SDK envelope and native stream events. There is no HTTP model response.

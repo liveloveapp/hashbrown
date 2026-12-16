@@ -98,7 +98,7 @@ The start button sends an ordinary request through this same chat instance. The 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow the pause and resume within one turn. Select **Turn 2** and choose **Inspect** to see the next batch awaiting approval.
 
 <hb-workbench lesson="interrupts">
 </hb-workbench>
@@ -107,7 +107,7 @@ Let's explain the same two-step plan, pause for two approvals, and continue once
 
 Approval in this example permits another explanation. It does not execute either plan step, record a video, or write a file. A later user turn creates a fresh approval batch with fresh form choices.
 
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). The replay uses the [checked React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/WorkflowWorkbench.tsx) and [local agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts).
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. The replay uses the [checked React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/WorkflowWorkbench.tsx) and [local agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts).
 
 The client makes real Hashbrown requests. The local AG-UI agent explicitly maps shared state into model instructions and wraps the provider's streamed text with workflow events. Direct provider adapters do not create these events or approval decisions automatically.
 
@@ -130,7 +130,7 @@ Hashbrown preserves `responseSchema` as data. Your form must validate answers; t
 
 ### Submit Every Answer Together
 
-The paired inspector shows the SDK batch beside the application form and request outcome. Raw retains the full selected SDK observation.
+In **Inspect**, open **Raw events and inspector** and choose **Interrupts**. This view shows the SDK batch beside the application form and request outcome. Raw retains the full selected SDK observation.
 
 Keep form drafts attached to the original displayed `batchId`. Do not replace it with a newer batch ID when submitting an old form. One unanswered question holds up the whole batch.
 
@@ -176,7 +176,7 @@ Pending batches and form drafts are local runtime state, not durable persisted c
 
 ### Replay Without Resubmitting
 
-Select the paused frame to inspect its original batch and the form choices captured at that moment. The controls are disabled during replay. Return to Live to continue with the current batch; replay never submits another decision.
+Select the paused frame to inspect its original batch and the form choices captured at that moment. The controls are disabled during replay. Choose **Latest** when reviewing a live turn to return to its current batch. Replay never submits another decision.
 
 Continue with [Shared Agent State](/docs/react/concept/shared-agent-state) and [Message History](/docs/react/concept/message-history).
 

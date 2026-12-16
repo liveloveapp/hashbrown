@@ -95,7 +95,7 @@ Send the first message, then ask **What did I name our club, and what should we 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow the first exchange. Select **Turn 2** and choose **Inspect** to see which messages Hashbrown sends with the next prompt. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="conversation">
 </hb-workbench>
@@ -106,7 +106,9 @@ This lesson uses text chat. There are no tools or generated components, so we ca
 
 ### Inspect the two requests
 
-In the **Live** tab above, or [on your machine](/docs/angular/start/workbench#run-the-example), send **First prompt**, then **Follow-up**. Select **Requests**, pick each turn's request, and open **Raw request** to compare the envelopes:
+Choose **Live** or [run the workbench locally](/docs/angular/start/workbench#run-the-example). On narrow screens, use **↗** to open the full workbench for Live.
+
+Press **Send** with the first prompt. Once the reply finishes, choose **Follow-up** and press **Send**. In the raw inspector, select **Requests** and open **Raw request** for each turn to compare the envelopes.
 
 | Value      | What to look for                                                     |
 | ---------- | -------------------------------------------------------------------- |
@@ -114,7 +116,7 @@ In the **Live** tab above, or [on your machine](/docs/angular/start/workbench#ru
 | `threadId` | The conversation keeps the same thread identity.                     |
 | `runId`    | The next run has a fresh identity.                                   |
 
-Drag the bottom timeline, or the overview above the request table, to revisit either turn. The chat, current request, text, and captured state move together. Replay makes no new request.
+Select a turn and step through the conversation. The chat, request, text and captured state move together. Replay makes no new request.
 
 ### A message, a turn, and a request
 

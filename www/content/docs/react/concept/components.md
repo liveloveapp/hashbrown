@@ -79,7 +79,7 @@ export function BookSummary() {
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow `SummaryCard` from the model’s response to the rendered card. Choose **Inspect** to see its props, or **Source** to follow the code. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="generative-ui">
 </hb-workbench>
@@ -90,7 +90,7 @@ I use the same plan in [Tools](/docs/react/concept/functions) and [Structured ou
 
 ### Run the same conversation
 
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example).
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live.
 
 The replay uses this checked React client with real provider requests. The local server keeps credentials, instructions, tools, and response schema on the server. Refresh clears the in-memory conversations and accepted plan.
 
@@ -126,7 +126,7 @@ const components = [
 
 ### Watch the props arrive
 
-The title uses an ordinary `s.string`. The steps use `s.streaming.array`, so resolved items can appear while the response is still arriving. The **UI** tab opens on **Streaming** to follow the raw response as it arrives, with **Schema** beside it. Resolved props are under **JSON** → **Resolved**; this lesson keeps **JSON** under **More**.
+The title uses an ordinary `s.string`. The steps use `s.streaming.array`, so resolved items can appear while the response is still arriving. In the raw inspector, open **UI** to compare **Streaming** and **Schema**. For resolved props, choose **More**, then **JSON** and **Resolved**.
 
 A partial value is useful feedback. It is still a preview. The workbench enables **Accept plan** only after a fresh, successfully completed response passes its two-step plan rules. Rendering the card does not update the accepted plan.
 
@@ -142,7 +142,7 @@ Assistant messages expose `message.ui`, which React renders inside the conversat
 
 Send the first prompt and select **Accept plan**. In **State**, the application revision advances from `0` to `1`. Then choose **Follow-up** and send “Make the second step shorter.” The tool reads the accepted plan before the model proposes its revision.
 
-Use the bottom player to revisit the first streamed JSON, parsed output, or acceptance. The chat, inspector, and state follow the same captured moment. **Raw events** puts every frame on the scrubber; playback makes no provider requests and cannot accept a plan.
+Revisit the steps to compare the first streamed JSON, parsed props and acceptance. Choose **Raw events** in the raw inspector to step through every captured frame. Playback cannot accept a plan.
 
 ### Grow the component catalog
 

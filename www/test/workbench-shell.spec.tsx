@@ -52,7 +52,7 @@ function mountShell(layout = openLayoutStore()) {
       stop: vi.fn(),
       reset: vi.fn(),
     },
-    { layout },
+    { layout, debug: true },
   );
   return { host, store, shell, layout };
 }
@@ -970,18 +970,23 @@ test('history inspector pairs actual SDK and retained app text and Raw keeps the
   const host = document.createElement('div');
   document.body.append(host);
   const store = createWorkbenchStore('history');
-  const shell = mountWorkbench(host, store, {
-    framework: 'React',
-    lesson: {
-      id: 'message-history',
-      title: 'Message history',
-      format: 'history',
-      inspector: 'History',
+  const shell = mountWorkbench(
+    host,
+    store,
+    {
+      framework: 'React',
+      lesson: {
+        id: 'message-history',
+        title: 'Message history',
+        format: 'history',
+        inspector: 'History',
+      },
+      send: vi.fn(),
+      stop: vi.fn(),
+      reset: vi.fn(),
     },
-    send: vi.fn(),
-    stop: vi.fn(),
-    reset: vi.fn(),
-  });
+    { debug: true },
+  );
   store.recordHistory({
     messages: [
       { id: 'actual-user', role: 'user', content: 'Lighthouse' },
@@ -1033,18 +1038,23 @@ test('history Text and UI views describe the actual selected text without genera
   const host = document.createElement('div');
   document.body.append(host);
   const store = createWorkbenchStore('history');
-  const shell = mountWorkbench(host, store, {
-    framework: 'React',
-    lesson: {
-      id: 'message-history',
-      title: 'Message history',
-      format: 'history',
-      inspector: 'History',
+  const shell = mountWorkbench(
+    host,
+    store,
+    {
+      framework: 'React',
+      lesson: {
+        id: 'message-history',
+        title: 'Message history',
+        format: 'history',
+        inspector: 'History',
+      },
+      send: vi.fn(),
+      stop: vi.fn(),
+      reset: vi.fn(),
     },
-    send: vi.fn(),
-    stop: vi.fn(),
-    reset: vi.fn(),
-  });
+    { debug: true },
+  );
   store.recordHistory({
     messages: [
       { id: 'u', role: 'user', content: 'Lighthouse' },

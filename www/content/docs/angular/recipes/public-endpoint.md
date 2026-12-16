@@ -47,7 +47,7 @@ Use the [checked application endpoint](https://github.com/liveloveapp/hashbrown/
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to compare three requests. Choose **Inspect** to see the anonymous 401, the authorized chat and the 404 for another user’s thread. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="public-endpoint">
 </hb-workbench>
@@ -55,6 +55,8 @@ The workbench below replays a recorded run of this lesson.
 Who can start a reply? Let's make that boundary visible. We'll reject an anonymous request, load our own thread through a local demo session, and stream a real reply. Then we'll try a thread owned by someone else.
 
 ## Follow one request
+
+[Run the workbench locally](/docs/angular/start/workbench#run-the-example), open **Public endpoints** and choose **Live**.
 
 1. Try the anonymous request. It returns **401** before any provider work.
 2. Start a **local demo session** and load Lighthouse. The server resolves the session and authorizes the thread.

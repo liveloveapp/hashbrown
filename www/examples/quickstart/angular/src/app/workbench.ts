@@ -1,3 +1,5 @@
+import { RecordedWorkbench } from './recorded-workbench';
+import { isRecordedSession } from '../../../runtime/workbench-guided-lessons';
 import { ProductionWorkbenchConversation } from './production-workbench';
 import { LocalModelsWorkbenchConversation } from './local-models-workbench';
 import { RuntimeWorkbenchConversation } from './runtime-workbench';
@@ -352,6 +354,7 @@ export class WorkbenchConversation implements AfterViewInit {
 @Component({
   selector: 'app-workbench',
   imports: [
+    RecordedWorkbench,
     WorkbenchConversation,
     RuntimeWorkbenchConversation,
     UiKitWorkbenchConversation,
@@ -369,7 +372,13 @@ export class WorkbenchConversation implements AfterViewInit {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@for (conversation of conversations(); track conversation.id) {
-    @if (production) {
+    @if (recorded(conversation.id)) {
+      <app-recorded-workbench
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (production) {
       <app-production-workbench-conversation
         [hidden]="conversation.id !== activeId()"
         [active]="conversation.id === activeId()"
@@ -457,6 +466,14 @@ export class WorkbenchConversation implements AfterViewInit {
   }`,
 })
 export class Workbench {
+  protected recorded(id: string) {
+    const lesson = getWorkbenchLesson(window.location.search).id;
+    return (
+      lesson !== 'tools' &&
+      lesson !== 'prose' &&
+      isRecordedSession(window.location.search, id)
+    );
+  }
   readonly production =
     getWorkbenchLesson(window.location.search).id === 'production-recovery';
   protected readonly javascriptRuntime =

@@ -621,13 +621,13 @@ test('reduced motion skips send motion without delaying playback', () => {
   );
 });
 
-test('the guided lesson registry covers both frameworks with real steps and schema-backed actor names', async () => {
-  const { guidedLessons, isGuidedLesson } =
+test('Tools and Prose start with the model and end at the selected renderer', async () => {
+  const { isGuidedLesson } =
     await import('../examples/quickstart/runtime/workbench-guided-lessons');
   const { resultSteps } =
     await import('../examples/quickstart/runtime/workbench-result-steps');
 
-  for (const lesson of guidedLessons) {
+  for (const lesson of ['tools', 'prose'] as const) {
     expect(isGuidedLesson(lesson)).toBe(true);
     for (const sdk of ['react', 'angular'] as const) {
       const { store } = mount(lesson, sdk);
@@ -665,3 +665,169 @@ test('Inspect follows the selected reference in a reply with multiple footnotes'
     '[^1]',
   );
 });
+
+test('Live recovery offers setup before the first observable operation', () => {
+  const host = document.createElement('div');
+  const store = createWorkbenchStore('workflow');
+  const shell = mountWorkbench(
+    host,
+    store,
+    {
+      lesson: getWorkbenchLesson('?lesson=production-recovery'),
+      framework: 'Angular',
+      managedChat: true,
+      send: vi.fn(),
+      stop: vi.fn(),
+      reset: vi.fn(),
+    },
+    { embed: 'live' },
+  );
+  onTestFinished(() => shell.dispose());
+
+  store.recordProduction({
+    threadId: '',
+    disposition: 'unread',
+    application: null,
+    busy: false,
+    operation: 'Create a thread',
+    error: '',
+  });
+
+  const ui = within(host);
+  expect(ui.queryByRole('button', { name: 'Replay' })).toBeNull();
+  expect(ui.queryByText('Recorded state')).toBeNull();
+  expect(
+    ui.getByText(/Attach the thread/, { selector: '.wb-result-pending' }),
+  ).toBeTruthy();
+});
+
+test('QuickJS has no empty chat composer while waiting for a script', () => {
+  const host = document.createElement('div');
+  const store = createWorkbenchStore('text');
+
+  const shell = mountWorkbench(
+    host,
+    store,
+    {
+      lesson: getWorkbenchLesson('?lesson=javascript-runtime'),
+      framework: 'React',
+      managedChat: true,
+      send: vi.fn(),
+      stop: vi.fn(),
+      reset: vi.fn(),
+    },
+    { embed: 'live' },
+  );
+  onTestFinished(() => shell.dispose());
+
+  expect(host.querySelector<HTMLElement>('.wb-result-compose')?.hidden).toBe(
+    true,
+  );
+});
+
+test('recorded cards show each title and saved revision only once', () => {
+  const host = document.createElement('div');
+  const store = createWorkbenchStore('ui');
+  const shell = mountWorkbench(
+    host,
+    store,
+    {
+      lesson: getWorkbenchLesson('?lesson=generative-ui'),
+      framework: 'React',
+      managedChat: true,
+      send: vi.fn(),
+      stop: vi.fn(),
+      reset: vi.fn(),
+    },
+    { embed: 'replay' },
+  );
+  onTestFinished(() => shell.dispose());
+  const capture = JSON.parse(
+    readFileSync(
+      join(
+        __dirname,
+        '../public/video/docs/canonical-workbench-ui-react-capture.json',
+      ),
+      'utf8',
+    ),
+  ) as WorkbenchCapture;
+
+  store.load(capture.events);
+  const saved = host.querySelector<HTMLElement>('.wb-result-saved');
+  const initial = capture.events.findIndex(
+    (event) => event.kind === 'parsed' && event.props?.title,
+  );
+  store.seek(initial);
+  const titleRepeated = saved?.hidden === false;
+  store.seek(capture.events.findIndex((event) => event.kind === 'accept'));
+
+  expect(initial).toBeGreaterThan(0);
+  expect(titleRepeated).toBe(false);
+  expect(saved?.hidden).toBe(true);
+});
+
+test('Live setup controls replace the welcome panel before the first turn', () => {
+  const host = document.createElement('div');
+  const store = createWorkbenchStore('workflow');
+  const shell = mountWorkbench(
+    host,
+    store,
+    {
+      lesson: getWorkbenchLesson('?lesson=activities'),
+      framework: 'React',
+      managedChat: true,
+      send: vi.fn(),
+      stop: vi.fn(),
+      reset: vi.fn(),
+    },
+    { embed: 'live' },
+  );
+  onTestFinished(() => shell.dispose());
+
+  store.recordWorkflow({
+    state: { planTitle: 'Demo', status: 'idle' },
+    messages: [],
+    isLoading: false,
+    isResuming: false,
+  });
+
+  expect(host.querySelector<HTMLElement>('.wb-result-welcome')?.hidden).toBe(
+    true,
+  );
+  expect(host.querySelector<HTMLElement>('.wb-result-reply')?.hidden).toBe(
+    false,
+  );
+  expect(host.querySelector<HTMLElement>('.wb-result-footer')?.hidden).toBe(
+    true,
+  );
+});
+
+for (const id of ['decisions', 'ui-selection'] as const) {
+  test(id + ' gives the application plan the whole Live result pane', () => {
+    const lesson = getWorkbenchLesson('?lesson=' + id);
+    const host = document.createElement('div');
+    const store = createWorkbenchStore(lesson.format);
+
+    const shell = mountWorkbench(
+      host,
+      store,
+      {
+        lesson,
+        framework: 'React',
+        managedChat: true,
+        send: vi.fn(),
+        stop: vi.fn(),
+        reset: vi.fn(),
+      },
+      { embed: 'live' },
+    );
+    onTestFinished(() => shell.dispose());
+
+    expect(host.querySelector<HTMLElement>('.wb-result-welcome')?.hidden).toBe(
+      true,
+    );
+    expect(host.querySelector<HTMLElement>('.wb-result-reply')?.hidden).toBe(
+      false,
+    );
+  });
+}

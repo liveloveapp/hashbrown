@@ -88,7 +88,7 @@ Send a follow-up through the same chat instance to retain the exchange. If a lat
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to see the user accept a proposed plan. In **Turn 2**, choose **Inspect** to follow the saved plan into the read-only `PlanReading` component. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="ui-chatbot">
 </hb-workbench>
@@ -97,7 +97,7 @@ Let's give our conversation something to work with. The assistant will propose a
 
 ## Follow both turns
 
-1. Open **UI chatbot** in the [canonical workbench](/docs/angular/start/workbench).
+1. Choose **Live** above. On narrow screens, open the full workbench with **↗** first. The [workbench guide](/docs/angular/start/workbench) covers local setup.
 2. Send the first prompt. `readContext` returns the current application plan and revision without changing them.
 3. Review the generated `SummaryCard`. Its appearance does not accept the proposal.
 4. Select **Accept plan** after successful completion and validation. **State** now shows the accepted plan at revision one.

@@ -44,7 +44,7 @@ The copy bound describes allowed values. It cannot tell us whether two copies ex
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to see the plan take shape. Choose **Inspect** on the first step to read the response schema, then compare it with the parsed plan.
 
 <hb-workbench lesson="schemas">
 </hb-workbench>
@@ -55,7 +55,7 @@ Skillet is exported as `s` from `@hashbrownai/core`. Its TypeScript API describe
 
 ### Run the workbench
 
-Use the panel above, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example).
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live.
 
 ### Describe the plan
 
@@ -81,7 +81,7 @@ The array is streaming, while its step strings are ordinary strings. Resolved it
 
 ### Inspect the contract and the preview
 
-The **Schema** view shows the response contract selected for this lesson. Beside it, **Preview validation** keeps the parsed preview, application-rule check, and response status separate. A preview can match the plan rules while the response is still in progress; **Accept plan** remains disabled.
+Choose **Inspect**, then **Raw events and inspector**. **Schema** shows the response contract for this lesson. **Preview validation** keeps the parsed preview, application-rule check, and response status separate. A preview can match the plan rules while the response is still in progress; **Accept plan** remains disabled.
 
 Send the first prompt, review the completed plan, and accept it. Then send the follow-up. The response uses the same contract while the data changes. A schema describes fields; it does not grant permission to change application state.
 

@@ -110,7 +110,7 @@ For **Save**, first require a current successful run with `lastRunFinishReason` 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to follow the conversation after a page reload. Choose **Inspect** to see which messages the app loads before the next request.
 
 <hb-workbench lesson="save-text-conversations">
 </hb-workbench>
@@ -119,17 +119,17 @@ Let's keep our two-step plan after a refresh. We'll save a completed Lighthouse 
 
 The saved-text selector chooses a browser slot. The left sidebar still chooses a live conversation. Selecting a saved slot does not load its messages or send a request. We make those actions explicit so you can see what each one changes.
 
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). The [checked React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/HistoryWorkbench.tsx) uses real Hashbrown requests and provider streaming.
+Use **↗** to open the full workbench and choose **Live** for the sidebar and refresh steps below, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). The [checked React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/HistoryWorkbench.tsx) uses real Hashbrown requests and provider streaming.
 
 ## Save Text Deliberately
 
 1. Complete the Lighthouse request and save it to the Lighthouse slot.
 2. Create a new live conversation from the sidebar. Select Harbor, name its plan Harbor, and save the completed reply there.
 3. Refresh the page. The live conversations and their old timeline are gone; the saved text remains.
-4. Select Lighthouse and load its text. Loading makes no model request.
-5. Send a follow-up, inspect the restored context in Requests, and save after the new reply succeeds.
+4. Return to **Live**, select Lighthouse and load its text. Loading makes no model request.
+5. Send a follow-up. Open **Inspect**, then **Raw events and inspector** and select **Requests** to verify the restored context. Save after the new reply succeeds.
 
-The replay shows three provider requests across independent live instances. The timeline after refresh contains this page's load and continuation. It does not reconstruct the old requests or their timings. Replay makes no requests and writes no storage.
+The walkthrough spans three provider requests. Replay starts after the refresh and shows the load and continuation on the new page. It makes no requests and writes no storage.
 
 ## Define a Small Format
 

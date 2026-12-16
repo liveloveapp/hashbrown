@@ -434,7 +434,7 @@ const stream = HashbrownOpenAI.stream.text({
 
 ## Explore it in the workbench
 
-Open the workbench below and ask for a two-step plan. In **Requests**, compare the AG-UI input with the streamed response; in **UI**, follow the resolved props into the trusted card. **State** stays unchanged because this lesson previews a plan without accepting it.
+Open the workbench below and press **Replay**. Choose **Inspect** to follow the response into the card’s props. For the AG-UI request and stream, open **Raw events and inspector** and select **Requests**. This preview leaves application state unchanged.
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>

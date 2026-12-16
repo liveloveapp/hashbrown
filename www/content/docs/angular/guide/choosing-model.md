@@ -58,12 +58,12 @@ Changing providers also means checking provider capabilities. An adapter transla
 
 ## Explore it in the workbench
 
-Open the workbench below to run the [Structured output](/docs/angular/concept/structured-output) lesson. The teaser uses real OpenAI output; it is one observed run, not a benchmark or a comparison between providers.
+Open the workbench below and press **Replay**. Choose **Inspect** to follow the [Structured output](/docs/angular/concept/structured-output) lesson. The recording shows one OpenAI response. Use **Live** to try your own prompt.
 
 <hb-workbench-launcher lesson="structured-output">
 </hb-workbench-launcher>
 
-1. Run the same first prompt with your current server model configuration. Inspect **Requests** and **JSON** and record the completed result.
+1. In **Live**, run the same first prompt with your current server model configuration. Open **Raw events and inspector** to compare **Requests** and **JSON** and record the completed result.
 2. Change the server-owned `OPENAI_MODEL`, restart the local host, and begin a fresh conversation. Reuse the prompt and response schema.
 3. Compare resolved values, completion, and the application's acceptance checks. Replay each capture to inspect it without another provider request.
 

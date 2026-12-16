@@ -38,6 +38,7 @@ export function createSourcePane(
   pane.append(status);
   let requested = false;
   let full = false;
+  let pinned = false;
   let snippet: WorkbenchSourceSnippet | undefined;
   let current: SourceFocus = 'prompt';
   let display: (() => void) | undefined;
@@ -46,6 +47,7 @@ export function createSourcePane(
     if (snippet) {
       snippet = undefined;
       full = false;
+      pinned = false;
       files.selectedIndex = 0;
     }
     current = next;
@@ -121,6 +123,7 @@ export function createSourcePane(
           html?: string;
           asset?: string;
           ranges?: SourceRanges;
+          excerpts?: string;
         }[];
       } = await request('/source/' + lesson + '-' + sdk + '.json', refresh);
       if (!data.files.length) throw new Error('Empty source');
@@ -164,15 +167,21 @@ export function createSourcePane(
       }
       // Both modes use the exact same build-time Shiki source. The excerpt
       // retains real line numbers and excludes the rest of the application.
-      const template = document.createElement('template');
-      template.innerHTML = data.excerpts ?? data.files[0].html ?? '';
-      const lines = Array.from(
-        template.content.querySelectorAll<HTMLElement>('[data-line]'),
-      );
+      const excerpts = data.files.map((file, index) => {
+        if (!file.ranges) return [];
+        const template = document.createElement('template');
+        template.innerHTML =
+          file.excerpts ??
+          (index === 0 ? data.excerpts : undefined) ??
+          file.html ??
+          '';
+        return Array.from(
+          template.content.querySelectorAll<HTMLElement>('[data-line]'),
+        );
+      });
       const pre = document.createElement('pre');
       const code = document.createElement('code');
       pre.append(code);
-      const ranges = data.files[0].ranges;
       display = () => {
         if (snippet) {
           const index = data.files.findIndex(
@@ -184,13 +193,19 @@ export function createSourcePane(
             full = true;
           }
         }
+        // Each point belongs to exactly one file. Keep an explicit file
+        // selection pinned, otherwise follow the step into the server or SDK.
+        const indexFor = (key: SourceFocus) =>
+          data.files.findIndex((file) => file.ranges?.[key]?.excerpt);
         const key =
-          current === 'prompt'
+          current === 'prompt' && indexFor(current) < 0
             ? lesson === 'tools'
               ? 'call'
               : 'render'
             : current;
-        const active = ranges?.[key];
+        const index = indexFor(key);
+        const active = data.files[index]?.ranges?.[key];
+        if (!pinned && !snippet && index >= 0) files.selectedIndex = index;
         const excerpt = active?.excerpt;
         const short = !full && !!excerpt;
         files.hidden = short;
@@ -201,10 +216,11 @@ export function createSourcePane(
         if (short) {
           copy.disabled = false;
           title.textContent = excerpt.title;
-          const id = 'excerpt-' + excerpt.start;
+          const id =
+            'excerpt-' + index + '-' + excerpt.start + '-' + excerpt.end;
           if (shown !== id) {
             shown = id;
-            const selected = lines.filter((line) => {
+            const selected = excerpts[index].filter((line) => {
               const n = Number(line.dataset.line);
               return n >= excerpt.start && n <= excerpt.end;
             });
@@ -254,10 +270,12 @@ export function createSourcePane(
       };
       expand.onclick = () => {
         snippet = undefined;
+        pinned = false;
         full = !full;
         display?.();
       };
       files.onchange = () => {
+        pinned = true;
         snippet = undefined;
         display?.();
       };

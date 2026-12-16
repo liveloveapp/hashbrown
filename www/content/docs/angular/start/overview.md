@@ -51,12 +51,12 @@ For on-device inference, follow [Local Models](/docs/angular/recipes/local-model
 
 ## Explore it in the workbench
 
-Use the workbench below to compare result shapes after choosing an API; the [workbench guide](/docs/angular/start/workbench) covers every lesson. Start with **Messages and turns** for text, **Structured output** for typed data, and **Generative UI** for trusted components. Each lesson uses the same plan so the changed API is easier to spot.
+Open the workbench below and press **Replay**. Choose **Inspect** to see the values that populate the trusted component. The [workbench guide](/docs/angular/start/workbench) also covers **Messages and turns** for text and **Structured output** for typed data.
 
 <hb-workbench-launcher lesson="generative-ui">
 </hb-workbench-launcher>
 
-Inspect **Requests** and **JSON**, then compare the live renderer and application **State**. A different output API changes how the response is interpreted; it does not grant permission to apply it. The teaser demonstrates generative UI with real OpenAI output, not every API in the table.
+From **Inspect**, open **Raw events and inspector** to compare **Requests** and **JSON** with the rendered component and application **State**. A different output API changes how the response is interpreted; it does not grant permission to apply it. The teaser demonstrates generative UI with real OpenAI output, not every API in the table.
 
 ## Follow one learning path
 

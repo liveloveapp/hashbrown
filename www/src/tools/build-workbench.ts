@@ -1,3 +1,4 @@
+import { workbenchMediaName } from '../components/workbench/workbench-media';
 import { guidedLessons } from '../../examples/quickstart/runtime/workbench-guided-lessons';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -48,7 +49,11 @@ for (const framework of ['react', 'angular'] as const) {
       sourceAssets.set('files/' + hash, JSON.stringify({ html }));
     cpSync(
       resolve(
-        'www/public/video/docs/canonical-workbench-' + id + '-capture.json',
+        'www/public/video/docs/canonical-workbench-' +
+          workbenchMediaName(lesson) +
+          '-' +
+          framework +
+          '-capture.json',
       ),
       resolve(work, 'public/captures/' + id + '.json'),
     );

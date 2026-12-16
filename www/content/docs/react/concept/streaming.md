@@ -73,7 +73,7 @@ Provider chunk sizes vary. Several fields may resolve together. Use ordinary str
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** to watch the title grow before the first step resolves. Use **Inspect** to see which fields are available at each point. For the full trace, open **Raw events and inspector**.
 
 <hb-workbench lesson="streaming">
 </hb-workbench>
@@ -84,7 +84,7 @@ I use the same conversation in [Structured output](/docs/react/concept/structure
 
 ### Run the workbench
 
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example).
+Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live.
 
 ### Choose what can appear early
 
@@ -113,7 +113,7 @@ The title uses `s.streaming.string`, so the interface can display it before its 
 
 ### Follow one response
 
-Keep **JSON** selected. The center feed shows the plan preview, and the inspector's **Typed plan** section lists the SDK's resolved values.
+Choose **Inspect** to follow the partial plan. In the raw inspector, **JSON** shows the response and **Typed plan** lists the values the SDK has resolved.
 
 | Moment                               | Preview                  | Application state                  |
 | ------------------------------------ | ------------------------ | ---------------------------------- |
@@ -129,7 +129,7 @@ Provider chunk sizes and timing vary. Several values may arrive together. The re
 
 Accept the first plan, choose **Follow-up**, and send “Make the second step shorter.” The browser tool reads the accepted plan before the model proposes a revision. The first step stays the same; the second becomes shorter.
 
-Use the bottom player to revisit **Streaming JSON**, **Parsed output**, and **Plan accepted**. The chat, JSON, and state follow the same captured moment. **Raw events** puts every frame on the scrubber. Replay does not call the model, execute a tool, or accept a plan.
+Step back through the title, resolved steps and acceptance. Choose **Raw events** in the raw inspector to see every frame. Replay cannot call a model, run a tool or accept a plan.
 
 ### Keep previews separate from writes
 

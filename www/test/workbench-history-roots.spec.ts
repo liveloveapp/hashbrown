@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { expect, test } from 'vitest';
+import { isRecordedSession } from '../examples/quickstart/runtime/workbench-guided-lessons';
 import { workbenchLessons } from '../examples/quickstart/runtime/workbench-lessons';
 
-function reactDispatch(format: string, id?: string) {
+function reactDispatch(format: string, id?: string, search = '?mode=debug') {
   const source = readFileSync(
     'www/examples/quickstart/react/src/Workbench.tsx',
     'utf8',
@@ -42,6 +43,8 @@ function reactDispatch(format: string, id?: string) {
     'useState',
     'getWorkbenchLesson',
     'window',
+    'isRecordedSession',
+    'RecordedWorkbench',
     ...names,
     code,
   )(
@@ -60,7 +63,9 @@ function reactDispatch(format: string, id?: string) {
       id,
       host: workbenchLessons.find((lesson) => lesson.id === id)?.host,
     }),
-    { location: { search: '' } },
+    { location: { search } },
+    isRecordedSession,
+    'RecordedWorkbench',
     ...names,
   );
   return exports['Workbench']().children[0][0].children[0].type;
@@ -145,4 +150,16 @@ test('authoring lesson IDs dispatch directly before broad format branches in bot
     expect(angular).toContain(`'${id}'`);
   }
   expect(angular).toContain('<app-authoring-workbench-conversation');
+});
+
+test('React opens the read-only lesson renderer before mounting any advanced Live client', () => {
+  const lessons = workbenchLessons.filter(
+    (lesson) => !['tools', 'prose'].includes(lesson.id),
+  );
+
+  const selected = lessons.map((lesson) =>
+    reactDispatch(lesson.format, lesson.id, '?lesson=' + lesson.id),
+  );
+
+  expect(selected).toEqual(lessons.map(() => 'RecordedWorkbench'));
 });
