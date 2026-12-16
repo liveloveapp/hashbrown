@@ -1,4 +1,4 @@
-#pragma warning disable MAAI001 // Pinned MAF 1.26.0 keyed store/isolation APIs are experimental.
+#pragma warning disable MAAI001 // Pinned MAF keyed store/isolation APIs are experimental.
 using System.Data.Common;
 using System.Text.Json;
 using AGUI.Abstractions;

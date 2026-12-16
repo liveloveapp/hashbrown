@@ -1,3 +1,4 @@
+import { structuredUi } from './structured-ui';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   computed,
@@ -29,6 +30,10 @@ import {
   type TokenUsage,
   type TransportOrFactory,
   ɵassertRuntimeMessageSchedulingAllowed,
+  ɵstructuredChat,
+  ɵstructuredInputs,
+  ɵstructuredSchema,
+  ɵstructuredShape,
 } from '@hashbrownai/core';
 import { ɵinjectDevelopmentCollector } from '../growth/collector';
 import { ɵinjectHashbrownConfig } from '../providers/provide-hashbrown.fn';
@@ -36,7 +41,7 @@ import { readReactiveOption, toNgSignal } from '../utils/signals';
 import { ReactiveOption } from '../utils/types';
 import { bindToolToInjector } from '../utils/create-tool.fn';
 import { createTransport } from '../utils/create-transport.fn';
-import { toDeepSignal } from '../utils/deep-signal';
+
 import {
   createResourceSnapshot,
   createResourceValue,
@@ -46,15 +51,34 @@ import {
  * A reference to the structured chat resource.
  *
  * @public
- * @typeParam Output - The type of the output from the chat.
+ * @typeParam Schema - The schema for the JSON document, preview and completed result.
  * @typeParam Tools - The set of tool definitions available to the chat.
  * @typeParam State - The JSON-compatible state synchronized with the agent.
  */
 export interface StructuredChatResourceRef<
-  Output,
+  Schema extends s.SchemaOutput,
   Tools extends Chat.AnyTool,
   State = unknown,
-> extends Resource<Chat.Message<Output, Tools>[]> {
+  Result = s.InferSchemaOutput<Schema>,
+> extends Resource<
+  Chat.StructuredMessage<
+    s.InferSchemaInput<Schema>,
+    s.InferPreview<Schema>,
+    Result,
+    Tools
+  >[]
+> {
+  /** Complete model JSON before transformations. */
+  readonly json: Signal<s.InferSchemaInput<Schema> | undefined>;
+  /** Latest display value, including partial results. */
+  readonly preview: Signal<s.InferPreview<Schema> | undefined>;
+  /** Value accepted by the schema. */
+  readonly result: Signal<Result | undefined>;
+  /** Validation state for the current answer. */
+  readonly validation: Signal<Chat.Validation<Result>>;
+  /** Validate a completed historical answer without replaying tools. */
+  validateMessage(id: string): Promise<void>;
+
   /** The currently visible shared agent state. */
   readonly state: Signal<State | undefined>;
   /** Observed native subagent invocations in the current conversation. */
@@ -158,7 +182,9 @@ export interface StructuredChatResourceRef<
    *
    * @param messages - The new array of chat messages.
    */
-  setMessages: (messages: Chat.MessageInput<Output, Tools>[]) => void;
+  setMessages: (
+    messages: Chat.StructuredMessageInput<s.InferSchemaInput<Schema>, Tools>[],
+  ) => void;
 
   /**
    * Remove the last assistant response and re-send the previous user message. Returns true if a reload was performed.
@@ -174,7 +200,13 @@ export interface StructuredChatResourceRef<
    */
   stop: (clearStreamingMessage?: boolean) => void;
   lastAssistantMessage: Signal<
-    Chat.AssistantMessage<Output, Tools> | undefined
+    | Chat.StructuredAssistantMessage<
+        s.InferSchemaInput<Schema>,
+        s.InferPreview<Schema>,
+        Result,
+        Tools
+      >
+    | undefined
   >;
 }
 
@@ -184,14 +216,14 @@ export interface StructuredChatResourceRef<
  * @public
  * @typeParam Schema - The schema that defines assistant output.
  * @typeParam Tools - The set of tool definitions available to the chat.
- * @typeParam Output - The assistant output inferred from the schema.
  * @typeParam State - The JSON-compatible state synchronized with the agent.
  */
 export interface StructuredChatResourceOptions<
   Schema extends s.SchemaOutput,
   Tools extends Chat.AnyTool,
-  Output extends s.InferSchemaOutput<Schema> = s.InferSchemaOutput<Schema>,
   State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
+  ValidatorInput = unknown,
 > {
   /**
    * The system prompt to use for the structured chat resource.
@@ -203,6 +235,8 @@ export interface StructuredChatResourceOptions<
    * change it after creation; the next request uses the latest schema.
    */
   schema: ReactiveOption<Schema>;
+  /** Validate the completed Skillet value. */
+  validator?: s.ValidatorFor<Schema, Result, ValidatorInput>;
 
   /**
    * The tools to use for the structured chat resource.
@@ -212,7 +246,7 @@ export interface StructuredChatResourceOptions<
   /**
    * The initial messages for the structured chat resource.
    */
-  messages?: Chat.MessageInput<Output, Tools>[];
+  messages?: Chat.StructuredMessageInput<s.InferSchemaInput<Schema>, Tools>[];
 
   /** The initial shared agent state. */
   state?: State;
@@ -260,17 +294,23 @@ export interface StructuredChatResourceOptions<
  * @returns The structured chat resource.
  * @typeParam Schema - The schema that defines assistant output.
  * @typeParam Tools - The set of tool definitions available to the chat.
- * @typeParam Output - The assistant output inferred from the schema.
  * @typeParam State - The JSON-compatible state synchronized with the agent.
  */
 export function structuredChatResource<
   Schema extends s.SchemaOutput,
   Tools extends Chat.AnyTool,
-  Output extends s.InferSchemaOutput<Schema> = s.InferSchemaOutput<Schema>,
   State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
+  ValidatorInput = unknown,
 >(
-  options: StructuredChatResourceOptions<Schema, Tools, Output, State>,
-): StructuredChatResourceRef<Output, Tools, State> {
+  options: StructuredChatResourceOptions<
+    Schema,
+    Tools,
+    State,
+    Result,
+    ValidatorInput
+  >,
+): StructuredChatResourceRef<Schema, Tools, State, Result> {
   const config = ɵinjectHashbrownConfig();
   const injector = inject(Injector);
   const destroyRef = inject(DestroyRef);
@@ -291,12 +331,21 @@ export function structuredChatResource<
     }),
   );
   const collector = ɵinjectDevelopmentCollector();
-  const runtime = createChatRuntime<Schema, Tools, Output, State>({
+  const readSchema = () =>
+    ɵstructuredSchema(readReactiveOption(options.schema), options.validator);
+  const initial = untracked(readSchema);
+  const wire = ɵstructuredShape(initial);
+  const runtime = createChatRuntime<
+    s.HashbrownType,
+    Tools,
+    s.InferSchemaInput<Schema>,
+    State
+  >({
     system: readReactiveOption(options.system),
     state: options.state,
-    messages: [...(options.messages ?? [])],
+    messages: ɵstructuredInputs(options.messages ?? []),
     tools: options.tools?.map((tool) => bindToolToInjector(tool, injector)),
-    responseSchema: untracked(() => readReactiveOption(options.schema)),
+    responseSchema: wire,
     debugName: options.debugName,
     debounce: options.debounce,
     retries: options.retries,
@@ -313,22 +362,22 @@ export function structuredChatResource<
     options.threadId !== undefined
       ? readReactiveOption(options.threadId)
       : undefined;
-  // A schema with the same JSON Schema is not reapplied. Sends sync it first,
-  // so a schema set right before a send is the one the request uses. The
-  // last schema object is remembered, so an unchanged schema is never
-  // serialized again (`uiChatResource` keeps the kit's schema object while
-  // its serialized schema is unchanged).
-  const schemaKeyOf = (schema: Schema) =>
-    JSON.stringify(s.toJsonSchema(s.normalizeSchemaOutput(schema)));
+  const projection = ɵstructuredChat<Schema, Tools, State, Result>(
+    runtime,
+    initial,
+    structuredUi in options,
+  );
   let appliedSchema = untracked(() => readReactiveOption(options.schema));
-  let appliedSchemaKey = schemaKeyOf(appliedSchema);
+  let appliedSchemaKey = JSON.stringify(s.toJsonSchema(wire));
   function syncSchema(schema: Schema) {
     if (schema === appliedSchema) return;
+    const effective = ɵstructuredSchema(schema, options.validator);
+    const responseSchema = ɵstructuredShape(effective);
+    const key = JSON.stringify(s.toJsonSchema(responseSchema));
+    if (key !== appliedSchemaKey) runtime.updateOptions({ responseSchema });
     appliedSchema = schema;
-    const key = schemaKeyOf(schema);
-    if (key === appliedSchemaKey) return;
     appliedSchemaKey = key;
-    runtime.updateOptions({ responseSchema: schema });
+    projection.configure(effective);
   }
   const schemaEffect = effect(() => {
     const schema = readReactiveOption(options.schema);
@@ -336,7 +385,6 @@ export function structuredChatResource<
   });
   const syncLatestSchema = () =>
     syncSchema(untracked(() => readReactiveOption(options.schema)));
-
   const optionsEffect = effect(() => {
     const threadId =
       options.threadId !== undefined
@@ -355,18 +403,21 @@ export function structuredChatResource<
     });
   });
 
+  const disconnect = projection.start();
   const teardown = runtime.start();
 
   destroyRef.onDestroy(() => {
+    disconnect();
     detach();
     teardown();
     optionsEffect.destroy();
     schemaEffect.destroy();
   });
 
-  const rawValueSignal = toNgSignal(
-    runtime.messages,
-    options.debugName && `${options.debugName}.rawValue`,
+  const view = toNgSignal(projection.signal);
+  const rawValue = computed(() => view().messages);
+  const validation = computed<Chat.Validation<Result>>(
+    () => view().current?.validation ?? { status: 'idle' },
   );
   const subagents = toNgSignal(runtime.subagents);
   const pendingInterrupts = toNgSignal(runtime.pendingInterrupts);
@@ -375,7 +426,7 @@ export function structuredChatResource<
     runtime.state,
     options.debugName && `${options.debugName}.state`,
   );
-  const rawValue = toDeepSignal(rawValueSignal);
+
   const isReceiving = toNgSignal(
     runtime.isReceiving,
     options.debugName && `${options.debugName}.isReceiving`,
@@ -392,11 +443,11 @@ export function structuredChatResource<
     runtime.isRunningToolCalls,
     options.debugName && `${options.debugName}.isRunningToolCalls`,
   );
-  const isLoading = toNgSignal(
+  const generatingOrSending = toNgSignal(
     runtime.isLoading,
     options.debugName && `${options.debugName}.isLoading`,
   );
-  const error = toNgSignal(
+  const runtimeError = toNgSignal(
     runtime.error,
     options.debugName && `${options.debugName}.error`,
   );
@@ -408,10 +459,9 @@ export function structuredChatResource<
     runtime.generatingError,
     options.debugName && `${options.debugName}.generatingError`,
   );
-  const lastAssistantMessage = toNgSignal(
-    runtime.lastAssistantMessage,
-    options.debugName && `${options.debugName}.lastAssistantMessage`,
-  );
+  const lastAssistantMessage = computed(() => view().last);
+  const isLoading = computed(() => generatingOrSending() || view().validating);
+  const error = computed(() => view().error ?? runtimeError());
   const lastRunResult = toNgSignal(
     runtime.lastRunResult,
     options.debugName && `${options.debugName}.lastRunResult`,
@@ -461,22 +511,8 @@ export function structuredChatResource<
 
   function reload() {
     ɵassertRuntimeMessageSchedulingAllowed(runtime);
-    const messages = rawValue();
-    // Activities never count as the last message: they trail the turn that
-    // produced them, so reload drops them along with that turn's answer.
-    const lastIndex = messages.findLastIndex(
-      (message) => message.role !== 'activity',
-    );
-    const lastMessage = messages[lastIndex];
-
-    if (lastMessage?.role === 'assistant') {
-      syncLatestSchema();
-      runtime.setMessages(messages.slice(0, lastIndex));
-
-      return true;
-    }
-
-    return false;
+    syncLatestSchema();
+    return projection.reload();
   }
 
   function hasValue() {
@@ -496,9 +532,11 @@ export function structuredChatResource<
     runtime.resendMessages();
   }
 
-  function setMessages(messages: Chat.MessageInput<Output, Tools>[]) {
+  function setMessages(
+    messages: Chat.StructuredMessageInput<s.InferSchemaInput<Schema>, Tools>[],
+  ) {
     syncLatestSchema();
-    runtime.setMessages(messages);
+    runtime.setMessages(ɵstructuredInputs(messages));
   }
 
   function setState(nextState: State) {
@@ -506,7 +544,7 @@ export function structuredChatResource<
   }
 
   function stop(clearStreamingMessage = false) {
-    runtime.stop(clearStreamingMessage);
+    projection.stop(clearStreamingMessage);
   }
 
   return {
@@ -519,7 +557,10 @@ export function structuredChatResource<
     ),
     resumeConversationRecovery: runtime.resumeConversationRecovery,
     recovery: toNgSignal(runtime.recovery),
-    restoreConversation: runtime.restoreConversation,
+    restoreConversation(snapshot, options) {
+      syncLatestSchema();
+      runtime.restoreConversation(snapshot, options);
+    },
     getRecoveryConfiguration: runtime.getRecoveryConfiguration,
     hasValue: hasValue as any,
     snapshot,
@@ -543,6 +584,14 @@ export function structuredChatResource<
     generatingError,
     setMessages,
     setState,
+    json: computed(() => view().current?.json),
+    preview: computed(() => view().current?.preview),
+    result: computed(() => view().current?.result),
+    validation,
+    validateMessage(id: string) {
+      syncLatestSchema();
+      return projection.validateMessage(id);
+    },
     lastAssistantMessage,
   };
 }

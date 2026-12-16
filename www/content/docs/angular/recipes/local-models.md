@@ -148,6 +148,7 @@ export interface TripBriefRun {
     readonly id?: string;
     readonly role: string;
     readonly content?: unknown;
+    readonly result?: unknown;
   }[];
   readonly isSending: boolean;
   readonly isReceiving: boolean;
@@ -311,7 +312,7 @@ export function getReadyTripBrief(run: TripBriefRun): TripBrief | undefined {
   const answer = reversed
     .slice(0, userIndex)
     .find((message) => message.role === 'assistant');
-  return validateTripBrief(answer?.content);
+  return validateTripBrief(answer?.result);
 }
 ```
 
@@ -321,7 +322,7 @@ export function getReadyTripBrief(run: TripBriefRun): TripBrief | undefined {
 
 `getReadyTripBrief` requires a fresh request, successful completion, settled runtime, valid fields, and no stop or error. A partial response can be useful for display in other applications, but it does not make this typed preview ready.
 
-This helper validates the parsed `message.content`, not the original model JSON. A successful native stream ending and valid parsed fields do not independently prove that the source document was well formed: a parser may recover usable values from malformed source. This standalone read-only preview does not provide an original-document validation boundary for writes. If acceptance depends on exact source validity, retain and validate the original text separately; the recorded workbench below uses its capture layer for that stronger check.
+The helper reads the completed `message.result` and checks the trip rules. Use `message.preview` to show a draft while the response streams. If you also need to audit the original text, keep a separate copy of the source as the workbench does below.
 
 ## Connect the frontend
 

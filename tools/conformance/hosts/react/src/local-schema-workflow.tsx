@@ -124,8 +124,8 @@ export function LocalSchemaWorkflow() {
       <div data-testid="operations">{JSON.stringify(snapshot.operations)}</div>
       <div data-testid="status">{chat.isLoading ? 'loading' : 'idle'}</div>
       <div data-testid="assistant">
-        {chat.lastAssistantMessage?.content
-          ? JSON.stringify(chat.lastAssistantMessage.content)
+        {chat.lastAssistantMessage?.preview
+          ? JSON.stringify(chat.lastAssistantMessage.preview)
           : ''}
       </div>
       <div data-testid="history">{JSON.stringify(chat.messages)}</div>

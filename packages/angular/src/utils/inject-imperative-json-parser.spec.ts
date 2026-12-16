@@ -119,3 +119,19 @@ test('injectImperativeJsonParser reset clears resolved value', () => {
   expect(parser.value()).toBeUndefined();
   expect(parser.error()).toBeUndefined();
 });
+
+test('standalone parsing keeps the timestamp and skips custom finalization', () => {
+  const timestamp = '2026-12-17T09:00:00-08:00';
+  const transform = vi.fn((text: string) => new Date(text));
+  const schema = s.object('Meeting', {
+    start: s.custom({ schema: s.string('Time'), transform }),
+  });
+  const json = JSON.stringify({ start: timestamp });
+
+  const parser = injectImperativeJsonParser(schema);
+  parser.parseChunk(json);
+  const start: string | undefined = parser.value()?.start;
+
+  expect(start).toBe(timestamp);
+  expect(transform).not.toHaveBeenCalled();
+});

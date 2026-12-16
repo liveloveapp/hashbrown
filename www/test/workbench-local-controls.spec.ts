@@ -93,7 +93,7 @@ test('local proposal acceptance requires the original document and a current nat
   const user = store.send('Plan a demo');
   const messages = [
     user,
-    { id: 'answer', role: 'assistant', content: proposal },
+    { id: 'answer', role: 'assistant', preview: proposal, result: proposal },
   ];
   const origin = { turn: 1, revision: 0 };
   const observation = {
@@ -129,7 +129,7 @@ test('native completion without finish metadata accepts once and stale previous 
   const user = store.send('Plan a demo');
   const messages = [
     user,
-    { id: 'answer', role: 'assistant', content: proposal },
+    { id: 'answer', role: 'assistant', preview: proposal, result: proposal },
   ];
   const origin = { turn: 1, revision: 0 };
   const previousError = new Error('Previous request');
@@ -190,7 +190,7 @@ test('an earlier SDK finish reason cannot settle a new local stream before its o
       {
         id: 'new-answer',
         role: 'assistant',
-        content: { title: 'Partial', steps: [] },
+        preview: { title: 'Partial', steps: [] },
       },
     ],
     origins: { 'new-answer': { turn: 1, revision: 0 } },

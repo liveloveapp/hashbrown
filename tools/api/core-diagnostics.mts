@@ -1,3 +1,29 @@
+import {
+  ExtractorLogLevel,
+  type ExtractorMessage,
+} from '@microsoft/api-extractor';
+import { join, relative, sep } from 'node:path';
+
+/** Keep the same source-scoped diagnostic policy in SDK and website reports. */
+export function recordPrivateCoreDiagnostic(
+  message: ExtractorMessage,
+  root: string,
+  diagnostics: string[],
+): void {
+  if (!message.sourceFilePath) return;
+  const file = relative(join(root, 'packages/core/src'), message.sourceFilePath)
+    .split(sep)
+    .join('/');
+  const name =
+    message.properties.exportName ??
+    /^The symbol "([^"]+)"/.exec(message.text)?.[1];
+  if (name && isPrivateCoreDiagnostic(message.messageId, name, file)) {
+    diagnostics.push(message.formatMessageWithLocation(root));
+    // Marking a diagnostic handled alone still counts it as an error.
+    message.logLevel = ExtractorLogLevel.None;
+  }
+}
+
 /**
  * Classify package-private implementation details separately from broken
  * public references. Keep the list local to the declaring file so a leak in

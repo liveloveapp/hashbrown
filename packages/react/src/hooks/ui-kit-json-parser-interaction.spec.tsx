@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { createElement, type ReactNode } from 'react';
+import { createElement, type ReactElement, type ReactNode } from 'react';
 import { s } from '@hashbrownai/core';
 import { exposeComponent } from '../expose-component.fn';
 import { useImperativeJsonParser } from './use-imperative-json-parser';
@@ -131,7 +131,9 @@ test('ui kit json parser interaction renders complex ui without errors', () => {
   expect(rendered[0]?.type).toBe(Card);
   expect(rendered[0]?.props.title).toBe('Welcome');
 
-  const cardChildren = rendered[0]?.props.children as any[];
+  const cardChildren = rendered[0]?.props.children as ReactElement<
+    Record<string, unknown>
+  >[];
   expect(cardChildren).toHaveLength(2);
   expect(cardChildren[0]?.type).toBe(Paragraph);
   expect(cardChildren[0]?.props.tone).toBe('info');

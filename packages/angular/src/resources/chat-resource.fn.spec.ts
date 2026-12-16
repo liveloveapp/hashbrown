@@ -283,7 +283,7 @@ test('chatResource updates runtime options when option signals change', () => {
     transport: expect.any(Function),
   });
   expect(updatedOptions).not.toHaveProperty('apiUrl');
-  expect(resolveTransportOption(updatedOptions.transport)).toBe(transport);
+  expect(resolveTransportOption(updatedOptions?.['transport'])).toBe(transport);
   expect(createHttpTransportMock).toHaveBeenLastCalledWith({
     baseUrl: '/chat-b',
     middleware: undefined,
@@ -337,7 +337,7 @@ test('chatResource preserves an empty apiUrl option', () => {
   TestBed.flushEffects();
 
   const updatedTransport =
-    runtime.updateOptions.mock.calls.at(-1)?.[0].transport;
+    runtime.updateOptions.mock.calls.at(-1)?.[0]['transport'];
   expect(resolveTransportOption(updatedTransport)).toBe(transport);
   expect(createHttpTransportMock).toHaveBeenLastCalledWith({
     baseUrl: '/chat-b',
@@ -348,7 +348,7 @@ test('chatResource preserves an empty apiUrl option', () => {
   TestBed.flushEffects();
 
   const clearedTransport =
-    runtime.updateOptions.mock.calls.at(-1)?.[0].transport;
+    runtime.updateOptions.mock.calls.at(-1)?.[0]['transport'];
   expect(resolveTransportOption(clearedTransport)).toBe(transport);
   expect(createHttpTransportMock).toHaveBeenLastCalledWith({
     baseUrl: '',
@@ -383,7 +383,7 @@ test('chatResource preserves a literal empty apiUrl option', () => {
   TestBed.flushEffects();
 
   const updatedTransport =
-    runtime.updateOptions.mock.calls.at(-1)?.[0].transport;
+    runtime.updateOptions.mock.calls.at(-1)?.[0]['transport'];
   expect(resolveTransportOption(updatedTransport)).toBe(transport);
   expect(createHttpTransportMock).toHaveBeenLastCalledWith({
     baseUrl: '',
@@ -651,13 +651,13 @@ function createRuntimeStub({
     threadLoadError: createSignal(undefined),
     threadSaveError: createSignal(undefined),
     start: vi.fn(() => vi.fn()),
-    updateOptions: vi.fn(),
+    updateOptions: vi.fn<(options: Record<string, unknown>) => void>(),
     sendMessage: vi.fn(),
     resendMessages: vi.fn(),
     stop: vi.fn(),
     setMessages: vi.fn((nextMessages) => messagesSignal.set(nextMessages)),
     setState: vi.fn(),
-  } as never;
+  };
 }
 
 function getLastUpdateOptions(runtime: {

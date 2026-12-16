@@ -1,10 +1,11 @@
-import { expect, it } from 'vitest';
+import { expect, expectTypeOf, test } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { s } from '@hashbrownai/core';
+import { z } from 'zod';
+import { Chat, s } from '@hashbrownai/core';
 
 import { useTool } from './use-tool';
 
-it('should populate an empty schema if no schema is provided', () => {
+test('should populate an empty schema if no schema is provided', () => {
   const expected = s.object('Empty schema', {});
 
   const { result } = renderHook(() =>
@@ -16,10 +17,13 @@ it('should populate an empty schema if no schema is provided', () => {
     }),
   );
 
-  expect(result.current.schema.toJsonSchema()).toEqual(expected.toJsonSchema());
+  expect(
+    s.isHashbrownType(result.current.schema) &&
+      result.current.schema.toJsonSchema(),
+  ).toEqual(expected.toJsonSchema());
 });
 
-it('should return the provided schema if it exists', () => {
+test('should return the provided schema if it exists', () => {
   const expected = s.string('A string schema');
 
   const { result } = renderHook(() =>
@@ -35,7 +39,7 @@ it('should return the provided schema if it exists', () => {
   expect(result.current.schema).toEqual(expected);
 });
 
-it('should return the provided unknown schema if it exists', () => {
+test('should return the provided unknown schema if it exists', () => {
   const expected = { a: 'test' };
 
   const { result } = renderHook(() =>
@@ -51,7 +55,7 @@ it('should return the provided unknown schema if it exists', () => {
   expect(result.current.schema).toEqual(expected);
 });
 
-it('should require a deps array', () => {
+test('should require a deps array', () => {
   renderHook(() => {
     try {
       // @ts-expect-error - Testing missing deps array
@@ -67,7 +71,7 @@ it('should require a deps array', () => {
   });
 });
 
-it('should re-render if the name changes', () => {
+test('should re-render if the name changes', () => {
   const oldName = 'test-tool';
   const newName = 'updated-tool';
   const handler = async () => 'result';
@@ -91,7 +95,7 @@ it('should re-render if the name changes', () => {
   expect(result.current.name).toBe(expected.name);
 });
 
-it('should re-render if the description changes', () => {
+test('should re-render if the description changes', () => {
   const oldDescription = 'A test tool with empty deps';
   const newDescription = 'An updated description for the test tool';
   const handler = async () => 'result';
@@ -115,7 +119,7 @@ it('should re-render if the description changes', () => {
   expect(result.current.description).toBe(expected.description);
 });
 
-it('should NOT re-render if the schema changes', () => {
+test('should NOT re-render if the schema changes', () => {
   const oldSchema = s.string('An old string schema');
   const newSchema = s.string('An updated string schema');
   const handler = async () => 'result';
@@ -139,7 +143,7 @@ it('should NOT re-render if the schema changes', () => {
   expect(result.current.schema).toBe(expected.schema);
 });
 
-it('should NOT re-render if the handler changes', () => {
+test('should NOT re-render if the handler changes', () => {
   const oldHandler = async () => 'old result';
   const newHandler = async () => 'new result';
   const { result, rerender } = renderHook(
@@ -161,7 +165,7 @@ it('should NOT re-render if the handler changes', () => {
   expect(result.current.handler).toBe(initialResult.handler);
 });
 
-it('should only calculate tool once, on initial render, if the deps array is empty, but a re-render occurs with the same props', () => {
+test('should only calculate tool once, on initial render, if the deps array is empty, but a re-render occurs with the same props', () => {
   const handler = async () => 'result';
   const { result, rerender } = renderHook(() =>
     useTool({
@@ -182,7 +186,7 @@ it('should only calculate tool once, on initial render, if the deps array is emp
   expect(result.current).toBe(initialTool); // Ensure the tool object is the same
 });
 
-it('should re-calculate tool if any of the deps in the deps array changes', async () => {
+test('should re-calculate tool if any of the deps in the deps array changes', async () => {
   const { result, rerender } = renderHook(
     ({ foo }) =>
       useTool({
@@ -196,15 +200,19 @@ it('should re-calculate tool if any of the deps in the deps array changes', asyn
     },
   );
   const initialHandler = result.current.handler;
-  await expect(result.current.handler()).resolves.toBe(100);
+  await expect(
+    result.current.handler(undefined, new AbortController().signal),
+  ).resolves.toBe(100);
 
   rerender({ foo: 200 }); // Change the dependency
 
-  await expect(result.current.handler()).resolves.toBe(200);
+  await expect(
+    result.current.handler(undefined, new AbortController().signal),
+  ).resolves.toBe(200);
   expect(result.current.handler).not.toBe(initialHandler); // Ensure handler was recreated
 });
 
-it('should not re-calculate tool if deps array has contents, but those values do not change', () => {
+test('should not re-calculate tool if deps array has contents, but those values do not change', () => {
   const { result, rerender } = renderHook(
     ({ foo }) =>
       useTool({
@@ -222,4 +230,175 @@ it('should not re-calculate tool if deps array has contents, but those values do
   rerender({ foo: 100 }); // Same dependency value
 
   expect(result.current.handler).toBe(initialHandler); // Ensure handler was not recreated
+});
+
+test('updates the schema with the tool dependencies', () => {
+  const schema = s.string('old');
+  const next = s.string('new');
+  const { result, rerender } = renderHook(
+    ({ schema }) =>
+      useTool({
+        name: 'check',
+        description: 'Check',
+        schema,
+        handler: async (value) => value,
+        deps: [schema],
+      }),
+    { initialProps: { schema } },
+  );
+
+  rerender({ schema: next });
+
+  expect(result.current.schema).toBe(next);
+});
+
+test('a tool without arguments receives its abort signal', async () => {
+  const signal = new AbortController().signal;
+  const { result } = renderHook(() =>
+    useTool({
+      name: 'check',
+      description: 'Check',
+      handler: async (signal) => signal,
+      deps: [],
+    }),
+  );
+
+  const received = await result.current.handler(undefined, signal);
+
+  expect(received).toBe(signal);
+});
+
+test('infers JSON for tool calls and transformed handler parameters for both schema families', async () => {
+  const start = '2026-12-17T09:00:00Z';
+  const schema = z.strictObject({
+    start: z.string().transform((value) => new Date(value)),
+  });
+  const tool = renderHook(() =>
+    useTool({
+      name: 'check',
+      description: 'Check',
+      schema,
+      handler: async ({ start }) => start.toISOString(),
+      deps: [],
+    }),
+  ).result.current;
+  const nested = renderHook(() =>
+    useTool({
+      name: 'nested',
+      description: 'Check',
+      schema: s.object('Time', { start: s.dateTime('Start') }),
+      handler: async ({ start }) => start.toISOString(),
+      deps: [],
+    }),
+  ).result.current;
+
+  type Call = Chat.ToolCall<typeof tool | typeof nested>;
+
+  expectTypeOf<Parameters<typeof tool.handler>[0]>().toEqualTypeOf<{
+    start: Date;
+  }>();
+  expect(s.isHashbrownType(nested.schema)).toBe(true);
+  expectTypeOf<Parameters<typeof nested.handler>[0]>().toEqualTypeOf<{
+    start: Date;
+  }>();
+  expectTypeOf<Extract<Call, { status: 'done' }>['args']>().toEqualTypeOf<{
+    start: string;
+  }>();
+  expectTypeOf<Extract<Call, { status: 'pending' }>['args']>().toEqualTypeOf<{
+    start?: string;
+  } | null>();
+  expect(
+    await tool.handler(
+      { start: new Date(start) },
+      new AbortController().signal,
+    ),
+  ).toEqual(new Date(start).toISOString());
+});
+
+test('composes an explicit validator with the Skillet shape before execution', async () => {
+  const schema = s.object('Order', { code: s.string('Code') });
+  const validator = z.strictObject({
+    code: z.string().transform((value) => value.length),
+  });
+  const tool = renderHook(() =>
+    useTool({
+      name: 'lookup',
+      description: 'Lookup',
+      schema,
+      validator,
+      handler: async ({ code }) => code.toFixed(),
+      deps: [],
+    }),
+  ).result.current;
+  if (!s.isHashbrownType(tool.schema))
+    throw new Error('Expected a Skillet schema');
+
+  const parsed = await s.parseAsync(tool.schema, { code: 'abc' });
+
+  expectTypeOf<Parameters<typeof tool.handler>[0]>().toEqualTypeOf<{
+    code: number;
+  }>();
+  expect(parsed).toEqual({ success: true, value: { code: 3 } });
+});
+
+test('accepts inline raw JSON Schema definitions', () => {
+  const tool = renderHook(() =>
+    useTool({
+      name: 'lookup',
+      description: 'Look up a code',
+      schema: { type: 'object', properties: {} },
+      handler: async () => true,
+      deps: [],
+    }),
+  ).result.current;
+
+  expect(tool.schema).toEqual({ type: 'object', properties: {} });
+});
+
+test('a converter without validation supplies input types to the handler', () => {
+  const schema: s.StandardJSONSchemaV1<{ code: string }, number> = {
+    '~standard': {
+      version: 1,
+      vendor: 'test',
+      jsonSchema: {
+        input: () => ({ type: 'object' }),
+        output: () => ({ type: 'number' }),
+      },
+    },
+  };
+
+  const tool = renderHook(() =>
+    useTool({
+      name: 'convert',
+      description: 'Check',
+      schema,
+      deps: [],
+      handler: async ({ code }) => code.toUpperCase(),
+    }),
+  ).result.current;
+
+  expect(tool.schema).toBe(schema);
+  expectTypeOf<Parameters<typeof tool.handler>[0]>().toEqualTypeOf<{
+    code: string;
+  }>();
+});
+
+test('a library schema cannot silently fall back to raw arguments', () => {
+  const schema = z.strictObject({
+    code: z.string().transform((code) => code.length),
+  });
+  const options = {
+    name: 'convert',
+    description: 'Check',
+    schema,
+    deps: [],
+    handler: async (args: { code: string }) => args.code,
+  };
+
+  const invalid = { ...options, validator: schema, handler: async () => true };
+
+  // @ts-expect-error The handler receives a number after the transform.
+  renderHook(() => useTool(options));
+  // @ts-expect-error A direct library schema already supplies validation.
+  expect(() => renderHook(() => useTool(invalid))).toThrow(/Skillet schema/);
 });

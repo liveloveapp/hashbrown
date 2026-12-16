@@ -50,7 +50,15 @@ jobs:
             -f head_sha="$GITHUB_SHA" -f branch=main -f per_page=100 > "$RUNNER_TEMP/main-ci.json"
           node scripts/nuget-release.mjs require-ci "$RUNNER_TEMP/main-ci.json"
       - run: npm ci
+      - name: Install the original preview.1 verifier SDK
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-historical-sdk'
+        with:
+          dotnet-version: '10.0.402'
       - uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
         with:
           global-json-file: tools/conformance/dotnet/global.json
       - name: Install Playwright Chromium
@@ -68,6 +76,8 @@ jobs:
           docker logs "$PG_CONTAINER"
           exit 1
       - name: Run full package acceptance once
+        env:
+          HASHBROWN_HISTORICAL_DOTNET_ROOT: '${{ runner.temp }}/hashbrown-historical-sdk'
         run: npx nx package-acceptance dotnet-conformance
       - name: Validate immutable release proof
         id: proof

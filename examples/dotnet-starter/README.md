@@ -14,7 +14,7 @@ Messages, arguments and recovery diagnostics render as escaped ordinary text.
 
 ## Requirements and candidate setup
 
-Use Node/npm from this repository, .NET SDK `10.0.402` with latest patch in that
+Use Node/npm from this repository, .NET SDK `10.0.405` with latest patch in that
 feature band (`global.json`), a running PostgreSQL database, and the existing
 repository dependencies (`npm ci`). No additional dependency is required.
 Preparation uses the retained pinned third-party graph, its integrity values, and

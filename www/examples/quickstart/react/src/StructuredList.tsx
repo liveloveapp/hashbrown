@@ -30,7 +30,7 @@ export function StructuredList() {
   };
   const candidate = getApplicableShoppingList(run);
   const busy = chat.isSending || chat.isLoading;
-  const draft = chat.lastAssistantMessage?.content;
+  const draft = chat.preview;
   const status = request?.cancelled
     ? 'Generation cancelled. Generate another draft to continue.'
     : chat.error

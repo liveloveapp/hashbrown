@@ -38,10 +38,12 @@
       "delivery-kit"
     ],
     "using-zod": [
-      "lookup-order"
+      "lookup-order",
+      "order-response"
     ],
     "using-arktype": [
-      "lookup-order"
+      "lookup-order",
+      "order-response"
     ],
     "ui-selection": [
       "delivery-view"

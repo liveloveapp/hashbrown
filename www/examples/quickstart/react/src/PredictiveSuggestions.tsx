@@ -27,7 +27,7 @@ export function PredictiveSuggestions() {
   const run = {
     input,
     ...local,
-    output: completion.output,
+    output: completion.result ?? null,
     isSending: completion.isSending,
     isReceiving: completion.isReceiving,
     isGenerating: completion.isGenerating,

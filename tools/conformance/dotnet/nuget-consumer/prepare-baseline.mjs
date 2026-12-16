@@ -12,7 +12,7 @@ import {
   acceptsSdk,
   sdkPolicy,
 } from './verify.mjs';
-import { run } from './prepare.mjs';
+import { lockedDependencies, prepareDependencyFeed, run } from './prepare.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repository = path.resolve(here, '../../../..');
@@ -112,16 +112,16 @@ export async function prepareBaseline(metadata, archivedDirectory) {
     )
   ).trim();
   assert.ok(acceptsSdk(sdk, manifest.sdk), 'Historical SDK pin differs');
-  for (const dependency of metadata.closure) {
-    const name = `${dependency.id.toLowerCase()}.${dependency.version.toLowerCase()}.nupkg`;
-    const file = 'dependency-feed/' + name;
-    assert.equal(
-      await hashFile(path.join(metadata.root, file)),
-      metadata.files[file],
-      'Qualified dependency changed',
-    );
-    await fs.copyFile(path.join(metadata.root, file), path.join(root, file));
-  }
+  // The immutable pre-extraction host predates the candidate's dependency upgrades.
+  // Its manifest has already authenticated both the lock and NuGet configuration.
+  const lock = JSON.parse(
+    await fs.readFile(path.join(source, 'packages.lock.json'), 'utf8'),
+  );
+  await fs.copyFile(
+    path.join(source, 'nuget.config'),
+    path.join(root, 'NuGet.Config'),
+  );
+  await prepareDependencyFeed(root, environment, lockedDependencies(lock));
   if (archivedDirectory) {
     await verifyBaselineArchive(archivedDirectory);
     await fs.cp(archivedDirectory, path.join(root, 'bin'), { recursive: true });

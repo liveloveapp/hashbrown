@@ -12,7 +12,7 @@ const complete: TripBriefRun = {
   cancelled: false,
   messages: [
     { id: 'trip-1', role: 'user', content: 'Three days in Lisbon.' },
-    { role: 'assistant', content: { destination: ' Lisbon ', days: 3 } },
+    { role: 'assistant', result: { destination: ' Lisbon ', days: 3 } },
   ],
   isSending: false,
   isReceiving: false,

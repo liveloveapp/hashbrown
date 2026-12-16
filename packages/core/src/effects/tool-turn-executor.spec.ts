@@ -395,3 +395,76 @@ test('owns a late handler rejection after cancellation without settling twice', 
 
   process.removeListener('unhandledRejection', onUnhandledRejection);
 });
+
+test('stopping during async validation prevents late handler execution', async () => {
+  const deferred = createDeferred<void>();
+  const validate = jest.fn(() => deferred.promise);
+  const handler = jest.fn(async () => 'must not run');
+  const controller = new AbortController();
+  const schema = s.custom({
+    schema: s.object('arguments', { query: s.string('Query') }),
+    validate,
+  });
+  const result = executeToolTurn([
+    createExecution({
+      tool: createTool(handler, schema),
+      signal: controller.signal,
+    }),
+  ]);
+
+  await flushTaskBoundary();
+  controller.abort();
+  deferred.resolve();
+  await flushTaskBoundary();
+
+  expect(validate).toHaveBeenCalledTimes(1);
+  expect(handler).not.toHaveBeenCalled();
+  await expect(result).resolves.toMatchObject([
+    { status: 'rejected', reason: { name: 'AbortError' } },
+  ]);
+});
+
+test('tool transforms receive finalized children without changing the streamed argument view', async () => {
+  const start = '2026-12-17T09:00:00-08:00';
+  const schema = s.custom({
+    schema: s.object('Meeting', { start: s.dateTime('Time') }),
+    transform: ({ start }) => start.getUTCFullYear(),
+  });
+  const handler = jest.fn(async () => 'available');
+  const toolCall = createToolCall({
+    arguments: JSON.stringify({ start }),
+    argumentsResolved: { start },
+  });
+  const execution = createExecution({
+    tool: createTool(handler, schema),
+    toolCall,
+  });
+
+  const result = await executeToolTurn([execution]);
+
+  expect(result).toEqual([{ status: 'fulfilled', value: 'available' }]);
+  expect(handler).toHaveBeenCalledWith(2026, execution.signal);
+  expect(toolCall.argumentsResolved).toEqual({ start });
+  expect(toolCall.arguments).toBe(JSON.stringify({ start }));
+});
+
+test('a wrapped primitive is unwrapped once and a numeric-looking string remains a string', async () => {
+  const handler = jest.fn(async () => 'ok');
+  const schema = s.custom({
+    schema: s.string('Code'),
+    transform: (code) => code.trim(),
+  });
+  const tool = createTool(handler, schema);
+
+  const results = await executeToolTurn(
+    ['{"__wrappedPrimitive":" 42 "}', '"42"'].map((args) =>
+      createExecution({ tool, toolCall: createToolCall({ arguments: args }) }),
+    ),
+  );
+
+  expect(results.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled']);
+  expect(handler.mock.calls).toMatchObject([
+    ['42', expect.anything()],
+    ['42', expect.anything()],
+  ]);
+});

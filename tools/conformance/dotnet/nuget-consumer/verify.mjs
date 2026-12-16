@@ -9,7 +9,7 @@ import { inflateRawSync } from 'node:zlib';
 export const IDENTITY = Object.freeze({
   id: 'Hashbrown.AspNetCore',
   version: '0.1.0-preview.2',
-  sdk: '10.0.402',
+  sdk: '10.0.405',
 });
 
 const historicalIdentity = Object.freeze({
@@ -42,8 +42,8 @@ const SDK_VERSION = /^(\d+)\.(\d+)\.(\d)(\d\d)$/;
 
 /**
  * Accepts the pinned SDK or a later patch in its feature band, the same
- * versions `rollForward: latestPatch` resolves: 10.0.402 admits 10.0.4xx
- * from 402 up, never another band, minor, major or a prerelease.
+ * versions `rollForward: latestPatch` resolves: 10.0.405 admits 10.0.4xx
+ * from 405 up, never another band, minor, major or a prerelease.
  */
 export function acceptsSdk(version, minimum) {
   const actual = SDK_VERSION.exec(version);

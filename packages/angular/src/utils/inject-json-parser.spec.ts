@@ -37,7 +37,7 @@ test('injectJsonParser re-resolves when schema changes without resetting parser 
   const schemaB = s.streaming.object('root', {
     b: s.streaming.string('b'),
   });
-  const schemaSignal = signal(schemaA);
+  const schemaSignal = signal<typeof schemaA | typeof schemaB>(schemaA);
   const parser = injectJsonParser(json, schemaSignal);
 
   const firstState = parser.parserState();
@@ -83,4 +83,19 @@ test('injectJsonParser suppresses a completed root when trailing input is invali
 
   expect(parser.value()).toBeUndefined();
   expect(parser.error()).toBeDefined();
+});
+
+test('standalone parsing keeps the timestamp and skips custom finalization', () => {
+  const timestamp = '2026-12-17T09:00:00-08:00';
+  const transform = vi.fn((text: string) => new Date(text));
+  const schema = s.object('Meeting', {
+    start: s.custom({ schema: s.string('Time'), transform }),
+  });
+  const json = JSON.stringify({ start: timestamp });
+
+  const parser = injectJsonParser(signal(json), schema);
+  const start: string | undefined = parser.value()?.start;
+
+  expect(start).toBe(timestamp);
+  expect(transform).not.toHaveBeenCalled();
 });

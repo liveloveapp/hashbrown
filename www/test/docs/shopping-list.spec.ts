@@ -11,7 +11,7 @@ const completed: ShoppingListRun = {
   cancelled: false,
   messages: [
     { id: 'request-2', role: 'user', content: 'Apples' },
-    { id: 'answer-2', role: 'assistant', content: valid },
+    { id: 'answer-2', role: 'assistant', result: valid },
   ],
   isSending: false,
   isReceiving: false,
@@ -74,7 +74,7 @@ test('permits only the completed current request and revalidates its contents', 
       {
         id: 'answer-2',
         role: 'assistant',
-        content: { items: [{ name: 'apple', quantity: 0 }] },
+        result: { items: [{ name: 'apple', quantity: 0 }] },
       },
     ],
   };
@@ -123,7 +123,7 @@ test('rejects cancellation, errors, truncation, and stale or absent replacement 
       ...completed,
       messages: [
         ...completed.messages.slice(0, 1),
-        { id: 'answer-2', role: 'assistant', content: { items: [] } },
+        { id: 'answer-2', role: 'assistant', result: { items: [] } },
       ],
     },
   ];

@@ -88,7 +88,7 @@ test('useStructuredCompletion retains the configured system message in runtime r
 test('the completion exposes the assistant message its output comes from', async () => {
   // Arrange
   const send = vi.fn(async (request: TransportRequest) => ({
-    events: (async function* () {
+    events: (async function* (): AsyncGenerator<AGUIEvent> {
       const identity = {
         threadId: request.input.threadId,
         runId: request.input.runId,
@@ -127,12 +127,12 @@ test('the completion exposes the assistant message its output comes from', async
     },
   );
   await waitFor(() =>
-    expect(result.current.result.output).toEqual({ value: 'done' }),
+    expect(result.current.result.result).toEqual({ value: 'done' }),
   );
 
   // Assert
   expect(result.current.message?.id).toBe('answer');
-  expect(result.current.message?.content).toBe(result.current.result.output);
+  expect(result.current.message?.result).toBe(result.current.result.result);
 });
 
 function ProviderWrapper({ children }: { children: ReactNode }) {
@@ -140,7 +140,7 @@ function ProviderWrapper({ children }: { children: ReactNode }) {
 }
 
 function successfulEvents(request: TransportRequest) {
-  return (async function* () {
+  return (async function* (): AsyncGenerator<AGUIEvent> {
     yield {
       type: EventType.RUN_STARTED,
       threadId: request.input.threadId,
@@ -249,7 +249,7 @@ function nativeCompletionTools(
   ];
 }
 
-test('structured completion ignores native empty and schema-valid tool announcements when restoring the first actual answer inertly', async () => {
+test('structured completion ignores native empty and schema-valid tool announcements when restoring the latest actual answer inertly', async () => {
   const handler = vi.fn(async () => 'must not replay');
   const send = vi.fn(async (request: TransportRequest) => ({
     events: successfulEvents(request),
@@ -298,11 +298,9 @@ test('structured completion ignores native empty and schema-valid tool announcem
       );
       await act(async () => undefined);
 
-      expect(result.current.result.output).toEqual({ value: 'first answer' });
-      expect(result.current.message?.id).toBe('native-answer');
-      expect(result.current.message?.content).toBe(
-        result.current.result.output,
-      );
+      expect(result.current.result.result).toEqual({ value: 'later answer' });
+      expect(result.current.message?.id).toBe('later-answer');
+      expect(result.current.message?.result).toBe(result.current.result.result);
       expect(result.current.result.error).toBeUndefined();
       expect(result.current.result.pendingConversationRecovery).toBeUndefined();
       expect(send).not.toHaveBeenCalled();
@@ -404,7 +402,7 @@ test('structured completion keeps native tool history exact through explicit mix
     await waitFor(() => expect(requests).toHaveLength(1));
     await waitFor(() => expect(result.current.result.isResuming).toBe(false));
 
-    expect(result.current.result.output).toEqual({ value: 'cold answer' });
+    expect(result.current.result.result).toEqual({ value: 'cold answer' });
     expect(result.current.message?.id).toBe('cold-answer');
     expect(
       requests[0].input.messages.slice(0, retained.messages.length),
@@ -503,14 +501,14 @@ test('real UI completion renders the trusted native answer with its canonical id
   }
 });
 
-test('structured completion preserves nested falsy answers and first eligible non-tool selection', async () => {
+test('structured completion preserves nested falsy answers on the latest eligible non-tool message', async () => {
   const handler = vi.fn(async () => 'must not replay');
   const send = vi.fn(async (request: TransportRequest) => ({
     events: successfulEvents(request),
   }));
   const tools = nativeCompletionTools(handler);
   const base = nativeCompletionSnapshot(
-    '{"flag":false,"count":0,"text":""}',
+    '{"flag":true,"count":3,"text":"earlier"}',
     false,
     '{"flag":true,"count":2,"text":"tool explanation"}',
   );
@@ -521,7 +519,7 @@ test('structured completion preserves nested falsy answers and first eligible no
       {
         id: 'later-answer',
         role: 'assistant',
-        content: '{"flag":true,"count":3,"text":"later"}',
+        content: '{"flag":false,"count":0,"text":""}',
       },
     ],
   };
@@ -552,12 +550,12 @@ test('structured completion preserves nested falsy answers and first eligible no
     );
     await act(async () => undefined);
 
-    expect(result.current.result.output).toEqual({
+    expect(result.current.result.result).toEqual({
       flag: false,
       count: 0,
       text: '',
     });
-    expect(result.current.message?.id).toBe('native-answer');
+    expect(result.current.message?.id).toBe('later-answer');
     expect(send).not.toHaveBeenCalled();
     expect(handler).not.toHaveBeenCalled();
   } finally {
@@ -595,7 +593,7 @@ test('structured completion keeps a legitimate non-tool empty-string answer and 
     );
     await act(async () => undefined);
 
-    expect(result.current.result.output).toBe('');
+    expect(result.current.result.result).toBe('');
     expect(result.current.message?.id).toBe('native-answer');
     expect(send).not.toHaveBeenCalled();
     expect(handler).not.toHaveBeenCalled();
@@ -656,7 +654,7 @@ function splitNativeCompletionSnapshot(
   };
 }
 
-test('structured completion skips empty server-only split announcements while preserving valid associated first answers on Completed restore', async () => {
+test('structured completion skips empty server-only split announcements while selecting the latest answer on Completed restore', async () => {
   const handler = vi.fn(async () => 'must not replay');
   const send = vi.fn(async (request: TransportRequest) => ({
     events: successfulEvents(request),
@@ -728,13 +726,10 @@ test('structured completion skips empty server-only split announcements while pr
           },
         ],
       });
-      expect(result.current.completion.result.output).toEqual({
-        value:
-          serverContent === '' ? 'first split answer' : 'server explanation',
+      expect(result.current.completion.result.result).toEqual({
+        value: 'later answer',
       });
-      expect(result.current.completion.message?.id).toBe(
-        serverContent === '' ? 'split-answer' : 'native-protected-parent',
-      );
+      expect(result.current.completion.message?.id).toBe('later-split-answer');
       expect(result.current.completion.result.error).toBeUndefined();
       expect(handler).not.toHaveBeenCalled();
       expect(send).not.toHaveBeenCalled();
@@ -819,7 +814,7 @@ test('structured completion preserves separate native parents through explicit b
       }),
     );
     await act(async () => undefined);
-    const beforeClaimOutput = result.current.result.output;
+    const beforeClaimOutput = result.current.result.result;
     const pending = result.current.result.pendingConversationRecovery;
     expect(pending).toBeDefined();
     expect(pending?.interrupts).toEqual(retained.interrupts);
@@ -853,11 +848,11 @@ test('structured completion preserves separate native parents through explicit b
     expect(requests[0].input.resume).toEqual(entries);
     expect(result.current.result.pendingConversationRecovery).toBeUndefined();
     expect(result.current.result.error).toBeUndefined();
-    expect(result.current.result.output).toEqual({
+    expect(result.current.result.result).toEqual({
       value: 'split cold answer',
     });
     expect(result.current.message?.id).toBe('split-cold-answer');
-    expect(beforeClaimOutput).toBeNull();
+    expect(beforeClaimOutput).toBeUndefined();
     expect(handler).not.toHaveBeenCalled();
     expect(JSON.stringify(retained)).toBe(original);
   } finally {
@@ -1101,13 +1096,16 @@ test('structured completion preserves nonempty provider and unclassified server-
           expect(result.current.result.isLoading).toBe(false),
         );
 
-        expect(result.current.result.output).toEqual({
-          value: 'provider-backed answer',
+        expect(result.current.result.result).toEqual({
+          value:
+            mixed && !emptyAnnouncement
+              ? 'later answer'
+              : 'provider-backed answer',
         });
         expect(result.current.message?.id).toBe(
-          emptyAnnouncement ? 'non-tool-answer' : 'provider-answer',
+          mixed ? 'non-tool-answer' : 'provider-answer',
         );
-        if (!emptyAnnouncement) {
+        if (!mixed) {
           const search = result.current.message?.serverToolCalls?.find(
             (call) => call.toolCallId === 'search-step',
           );
@@ -1130,12 +1128,6 @@ test('structured completion preserves nonempty provider and unclassified server-
             });
           if (metadataMode === 'unclassified')
             expect(search?.metadata).not.toHaveProperty('b4.step');
-          if (mixed)
-            expect(
-              result.current.message?.serverToolCalls?.find(
-                (call) => call.toolCallId === 'native-server-call',
-              ),
-            ).not.toHaveProperty('kind');
         }
         expect(result.current.result.error).toBeUndefined();
         expect(control.requests).toHaveLength(1);
@@ -1218,4 +1210,46 @@ test('real UI completion preserves nonempty answers sharing an id with provider 
         unmount();
       }
     }
+});
+
+test('choosing the later parent keeps the provider preview and both earlier server calls in chat', async () => {
+  const schema = s.object('answer', { value: s.string('value') });
+  const control = providerStepCompletionTransport(
+    '{"value":"provider-backed answer"}',
+    {
+      mixed: true,
+      annotated: true,
+      laterAnswer: '{"value":"later answer"}',
+    },
+  );
+  const { result } = renderHook(
+    () =>
+      useStructuredChat({
+        system: 'trusted',
+        schema,
+        transport: control.transport,
+        debounceTime: 0,
+      }),
+    { wrapper: ProviderWrapper },
+  );
+
+  act(() => result.current.sendMessage({ role: 'user', content: 'query' }));
+  await waitFor(() =>
+    expect(result.current.result?.value).toBe('later answer'),
+  );
+
+  const parent = result.current.messages.find(
+    (m) => m.role === 'assistant' && m.id === 'provider-answer',
+  );
+  if (parent?.role !== 'assistant') throw new Error('Missing provider answer');
+  expect(parent.preview).toEqual({ value: 'provider-backed answer' });
+  expect(parent.result).toBeUndefined();
+  expect(
+    parent.serverToolCalls?.find((call) => call.toolCallId === 'search-step'),
+  ).toMatchObject({ kind: 'provider', builtin: 'web_search' });
+  const native = parent.serverToolCalls?.find(
+    (call) => call.toolCallId === 'native-server-call',
+  );
+  expect(native).toBeDefined();
+  expect(native).not.toHaveProperty('kind');
 });

@@ -3044,3 +3044,28 @@ test.each(['before-start', 'after-start'] as const)(
     remountedCleanup();
   },
 );
+
+test('pending recovery preserves validation identity without running or replacing custom checks', () => {
+  const validate = jest.fn();
+  const shape = s.object('args', { value: s.number('value') });
+  const schema = s.custom({ schema: shape, validate });
+  const subject = fixture(true, schema);
+  subject.runtime.restoreConversation(subject.snapshot, {
+    expectedRevision: subject.runtime.recovery().revision,
+  });
+
+  subject.runtime.updateOptions({ tools: [subject.tool] });
+
+  expect(() =>
+    subject.runtime.updateOptions({
+      tools: [
+        {
+          ...subject.tool,
+          schema: s.custom({ schema: shape, validate: jest.fn() }),
+        },
+      ],
+    }),
+  ).toThrow(/recovery/i);
+  expect(validate).not.toHaveBeenCalled();
+  expect(subject.handler).not.toHaveBeenCalled();
+});

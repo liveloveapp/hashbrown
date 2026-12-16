@@ -25,6 +25,26 @@ Install the Hashbrown adapter, official Ollama SDK, and AG-UI packages:
 npm install @hashbrownai/ollama ollama @ag-ui/core @ag-ui/encoder
 ```
 
+### Using TypeScript 6 on the server
+
+The Ollama SDK uses the Node `Buffer` type. TypeScript 6 no longer includes every installed `@types` package by default. If you see `TS2591`, install the Node declarations for the version of Node.js you run on the server. For example, for Node.js 24, run the following command.
+
+```sh
+npm install --save-dev @types/node@24
+```
+
+Add `node` to `compilerOptions.types` in your server's `tsconfig.json`. Keep any other entries you already have.
+
+```json
+{
+  "compilerOptions": {
+    "types": ["node"]
+  }
+}
+```
+
+You can keep `skipLibCheck` set to `false`. If your client and server have separate configurations, make this change in the server project only.
+
 `HashbrownOllama.stream.text()` maps an AG-UI run to Ollama and returns canonical AG-UI events. Encode the events as SSE at your HTTP boundary:
 
 ```ts

@@ -39,6 +39,10 @@ npx nx example-e2e conformance      # both, with one shared host lifecycle
 The e2e targets build both hosts first. CI runs `example-e2e` through
 `nx affected`.
 
+## Skillet unions
+
+The structured output suite streams a tag after the identifier in React and Angular. The worker route tests also exercise the OpenAI adapter with synthetic responses and tool arguments. See the [union verification notes](../../docs/skillet-union-verification.md) for the cases, prompts and separate live observations.
+
 ## Agent framework display conformance
 
 The [agent framework corpus](agent-frameworks/README.md) separates real producer

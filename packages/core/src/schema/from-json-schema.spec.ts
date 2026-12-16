@@ -202,3 +202,37 @@ test('rejects string length constraints', () => {
 test('rejects missing type', () => {
   expect(() => fromJsonSchema({})).toThrow(/type/i);
 });
+
+test('rejects unsupported keywords on nested union branches with their path', () => {
+  const schema = {
+    anyOf: [{ type: 'string' }, { type: 'integer', format: 'uuid' }],
+  };
+
+  const parse = () => fromJsonSchema(schema);
+
+  expect(parse).toThrow(/keyword "format" at anyOf\[1\]/);
+});
+
+test('rejects reserved property names before building the object shape', () => {
+  const schema = {
+    type: 'object',
+    additionalProperties: false,
+    properties: { ['__proto__']: { type: 'string' } },
+    required: ['__proto__'],
+  };
+
+  const parse = () => fromJsonSchema(schema);
+
+  expect(parse).toThrow(/__proto__/);
+});
+
+test('rejects enum members that disagree with a declared JSON type', () => {
+  const number = { type: 'number', enum: [1, true] };
+  const flag = { type: 'boolean', enum: [false, 2] };
+
+  const parseNumber = () => fromJsonSchema(number);
+  const parseFlag = () => fromJsonSchema(flag);
+
+  expect(parseNumber).toThrow(/enum/i);
+  expect(parseFlag).toThrow(/enum/i);
+});

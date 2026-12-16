@@ -9,20 +9,22 @@ meta:
 
 An order lookup needs a string from the model and a valid order number before it can query a store. Let’s use Zod to describe the input and check the number in a React tool.
 
-Install `zod` in your application with `npm install zod` if you don’t already use it. Choose a version that exposes [Standard JSON Schema](https://standardschema.dev/) input and output converters.
+Install `zod` in your application with `npm install zod` if you don’t already use it. Choose a version that implements both [Standard JSON Schema and Standard Schema](https://standardschema.dev/).
 
 <hb-diagram diagram="concept-tools-round-trip"> </hb-diagram>
 
 ## Define the tool
 
-Use `z.strictObject()` for the model’s input. A regular `z.object()` can allow extra keys in its exported input schema, which Skillet rejects. Keep the application’s order code check in a separate schema.
+Create a file named `lookup-order.ts`. We’ll reuse its `order` schema for the response.
+
+Use `z.strictObject()` for the model’s input. A regular `z.object()` can allow extra keys in its exported input schema, which Skillet rejects. Add a refinement to check the order code before the lookup.
 
 ```ts
 import { useTool } from '@hashbrownai/react';
 import { z } from 'zod';
 
 const lookup = z.strictObject({ code: z.string() });
-const order = lookup.refine(({ code }) => /^HB-[0-9]+$/.test(code));
+export const order = lookup.refine(({ code }) => /^HB-[0-9]+$/.test(code));
 
 function findOrder(code: string) {
   return { code, status: code === 'HB-42' ? 'shipped' : 'unknown' };
@@ -32,30 +34,44 @@ export function useOrderLookup() {
   return useTool({
     name: 'lookupOrder',
     description: 'Look up an order by its HB- number',
-    schema: lookup,
+    schema: order,
     deps: [],
-    handler: async (input) => {
-      const result = await order.safeParseAsync(input);
-      if (!result.success) throw new Error('Expected an order like HB-42');
-      return findOrder(result.data.code);
-    },
+    handler: async ({ code }) => findOrder(code),
   });
 }
 ```
 
-Call `useOrderLookup()` at the top level of your component and pass the returned tool to the chat’s `tools` array. Try `HB-42` and then `42`. Both are strings, so both fit the model’s schema. Only the first reaches `findOrder`. Replace the sample lookup with your own authorized data access.
+Call `useOrderLookup()` at the top level of your component and pass the returned tool to the chat’s `tools` array. Try `HB-42` and then `42`. Only `HB-42` reaches the handler. If the model supplies `42`, the tool call keeps that value in `args.code` and its result is rejected. Replace the sample lookup with your own authorized data access.
 
 ## Reuse the schema for a response
 
-Pass `lookup` as the `schema` option in [structured output](/docs/react/concept/structured-output). Hashbrown converts its output shape to Skillet. The [tool](/docs/react/concept/functions) uses the input shape. Each object property must be required.
+Pass `order` as the `schema` in [structured chat or completion](/docs/react/concept/structured-output). When Zod supplies both Standard JSON Schema and Standard Schema, Hashbrown sends its input shape to the model and calls its validator on the completed answer. A successful transform becomes the `result`. If you add a transform, the tool handler receives that same output type. Remove any duplicate parsing inside the handler.
 
-Hashbrown doesn’t call Zod’s validator during conversion. For an answer you plan to save, wait for the run to finish successfully and check the complete value. Call `const result = await order.safeParseAsync(value)` and check `result.success` before using `result.data`. Avoid relying on transforms to construct values from the model’s JSON.
+What if I want to see the order code as the model writes it? I'll describe the [streaming field](/docs/react/concept/streaming) with Skillet and keep my Zod validator.
 
-For a preview that grows one character at a time, mark the field with [`s.streaming.string()`](/docs/react/concept/streaming) in a Skillet schema. Keep the Zod check for the completed value. See [Skillet schemas](/docs/react/concept/schema) for the supported JSON Schema subset.
+```ts
+import { s } from '@hashbrownai/core';
+import { order } from './lookup-order';
+
+export const orderResponse = s.custom({
+  schema: s.streaming.object('Order lookup', {
+    code: s.streaming.string('Order code, for example HB-42'),
+  }),
+  validator: order,
+});
+```
+
+Use `schema: orderResponse` in the same call. You can also pass the Skillet `schema` and `validator: order` directly as sibling options. Choose one approach. A draft can show `HB-`. If the model finishes with `42`, inspect `validation.issues` when the status is `invalid`. Only a matching code like `HB-42` produces a result. This also works when the library can't export one of your rules to JSON Schema.
+
+## Check a saved answer
+
+A directly supplied Zod schema waits for you to call [`chat.validateMessage(id)`](/docs/react/concept/structured-output#reopen-a-conversation) when you reopen a chat. That's true even if your transform only trims a string.
+
+I'd keep the Zod transform synchronous. In our tests, Zod 4.6.7 tried an async transform twice during a single Standard Schema validation. For a request to your server, use an async `validate` callback on [`s.custom()`](/docs/react/concept/schema#customize-a-field) with a Skillet shape. Keep writes in the tool handler.
 
 ## Explore it in the workbench
 
-The [order lookup](/docs/react/start/workbench) receives two scripted inputs. Both order IDs match the Draft 7 pattern. Only `ORD-1041` passes the original Zod account check and reaches the lookup.
+Try the [order lookup](/docs/react/start/workbench) below. Both `ORD-1041` and `ORD-1099` match the pattern in the Draft 7 schema. Only `ORD-1041` passes the Zod account check and reaches the lookup. The workbench shows each check separately. Pass `order` directly to your tool and Hashbrown runs both checks before calling your handler.
 
 <hb-workbench lesson="schema-interop">
 </hb-workbench>

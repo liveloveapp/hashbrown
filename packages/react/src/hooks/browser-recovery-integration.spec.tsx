@@ -275,13 +275,13 @@ test('all seven React results expose the exact public browser recovery contract'
     RecoveryProjection<UseChatResult<Chat.AnyTool>>
   >().toEqualTypeOf<RecoveryContract>();
   expectTypeOf<
-    RecoveryProjection<UseStructuredChatResult<unknown, Chat.AnyTool>>
+    RecoveryProjection<UseStructuredChatResult<typeof schema, Chat.AnyTool>>
   >().toEqualTypeOf<RecoveryContract>();
   expectTypeOf<
     RecoveryProjection<UseCompletionResult>
   >().toEqualTypeOf<RecoveryContract>();
   expectTypeOf<
-    RecoveryProjection<UseStructuredCompletionResult<unknown>>
+    RecoveryProjection<UseStructuredCompletionResult<typeof schema>>
   >().toEqualTypeOf<RecoveryContract>();
   expectTypeOf<
     RecoveryProjection<
@@ -543,3 +543,56 @@ test.each(completionFamilies)(
     }
   },
 );
+
+test('revalidating an earlier answer leaves recovered browser calls inert', async () => {
+  const control = controlledTransport(false);
+  const handler = vi.fn(async () => 'must not replay');
+  const validate = vi.fn();
+  const checked = s.custom({ schema, validate });
+  const tools = [
+    {
+      name: 'save',
+      description: 'save',
+      schema: s.object('args', { value: s.number('value') }),
+      handler,
+    },
+  ];
+  const retained = snapshot(false);
+  const history = {
+    ...retained,
+    messages: [
+      retained.messages[0],
+      { role: 'user' as const, id: 'earlier', content: 'Ask' },
+      { role: 'assistant' as const, id: 'answer', content: '{"answer":"ok"}' },
+      ...retained.messages.slice(1),
+    ],
+  };
+  const { result } = renderHook(
+    () =>
+      useStructuredChat({
+        schema: checked,
+        system: 'trusted',
+        tools,
+        transport: control.transport,
+      }),
+    { wrapper },
+  );
+
+  act(() =>
+    result.current.restoreConversation(history, {
+      expectedRevision: result.current.recovery.revision,
+    }),
+  );
+  const pending = requirePending(result.current.pendingConversationRecovery);
+  await expect(
+    result.current.validateMessage('original-assistant'),
+  ).rejects.toThrow(/completed/);
+  await act(async () => {
+    await result.current.validateMessage('answer');
+  });
+
+  expect(validate).toHaveBeenCalledTimes(1);
+  expect(result.current.pendingConversationRecovery).toBe(pending);
+  expect(handler).not.toHaveBeenCalled();
+  expect(control.requests).toHaveLength(0);
+});

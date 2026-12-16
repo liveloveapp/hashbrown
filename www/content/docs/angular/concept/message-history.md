@@ -78,6 +78,8 @@ This tool-free example assumes no pending interrupts. Do not replace history dur
 
 For asynchronous storage, validate the entire saved envelope and confirm the selected conversation still owns the load before installing it. A narrow text archive omits activities, tool effects, shared state, provider metadata, and pending approvals. Use canonical server recovery for those workflows rather than treating text as a checkpoint.
 
+Working with [structured answers](/docs/angular/concept/structured-output#reopen-a-conversation)? Keep the original `json` for each completed answer. A draft preview may be incomplete, and a transformed result can lose details like the original time zone offset.
+
 ## Explore it in the workbench
 
 The application keeps a copy of the completed exchange that names the [two-step plan](/docs/angular/start/workbench) **Lighthouse**. Clearing the SDK transcript leaves that copy intact. Restoring it assigns fresh message IDs without calling the model.

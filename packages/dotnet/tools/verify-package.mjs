@@ -7,15 +7,15 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(import.meta.dirname, '..');
 const artifacts = resolve(root, '../../dist/packages/dotnet');
 const dependencies = {
-  'Microsoft.Agents.AI.Hosting.AGUI.AspNetCore': '1.26.0-preview.261023.1',
-  'Microsoft.Agents.AI': '1.26.0',
+  'Microsoft.Agents.AI.Hosting.AGUI.AspNetCore': '1.27.0-preview.261030.1',
+  'Microsoft.Agents.AI': '1.27.0',
   'AGUI.Abstractions': '1.0.1',
   'AGUI.Server': '1.0.1',
-  'Microsoft.Extensions.AI.OpenAI': '10.10.1',
+  'Microsoft.Extensions.AI.OpenAI': '10.11.1',
   OpenAI: '2.14.0',
-  'Azure.Core': '1.63.0',
+  'Azure.Core': '1.65.1',
   'Azure.AI.OpenAI': '2.1.0',
-  Npgsql: '10.0.3',
+  Npgsql: '10.0.4',
 };
 
 /** Reject any unreviewed public contract change. */

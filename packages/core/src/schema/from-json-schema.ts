@@ -5,9 +5,11 @@ import {
   enumeration,
   type HashbrownType,
   integer,
+  isForbiddenObjectKey,
   LiteralType,
   nullish,
   number,
+  numberConstraintKeys,
   object,
   string,
   type StringFormat,
@@ -46,35 +48,20 @@ const ALLOWED_STRING_FORMATS = new Set<StringFormat>([
   'uuid',
 ]);
 
-const BASE_ALLOWED_KEYS = new Set<string>(['$schema', '$id', 'description']);
-const FORBIDDEN_KEYS = new Set<string>([
-  'oneOf',
-  'allOf',
-  'not',
-  'if',
-  'then',
-  'else',
-  'discriminator',
-  'patternProperties',
-  'propertyNames',
-  'unevaluatedProperties',
-  'unevaluatedItems',
-  'prefixItems',
-  'contains',
-  'contentEncoding',
-  'contentMediaType',
-  'contentSchema',
-  'minLength',
-  'maxLength',
-  'title',
-  'default',
-  'examples',
-  'deprecated',
-  '$comment',
-  'readOnly',
-  'writeOnly',
-  'nullable',
-]);
+const annotations = ['$schema', '$id', 'description'];
+const numericKeywords = ['type', ...numberConstraintKeys];
+const keywords: Record<string, readonly string[]> = {
+  anyOf: ['anyOf'],
+  const: ['const', 'type'],
+  enum: ['enum', 'type'],
+  string: ['type', 'pattern', 'format'],
+  integer: numericKeywords,
+  number: numericKeywords,
+  boolean: ['type'],
+  null: ['type'],
+  object: ['type', 'properties', 'required', 'additionalProperties'],
+  array: ['type', 'items', 'minItems', 'maxItems'],
+};
 
 /**
  * Converts the supported subset of JSON Schema Draft 7 to a Skillet schema.
@@ -104,180 +91,95 @@ function parseSchema(
   path: string[],
 ): HashbrownType {
   assertIsObjectSchema(schema, path);
-  assertNoForbiddenKeywords(schema, path);
-
-  if ('anyOf' in schema) {
-    return parseAnyOf(schema as JsonSchema, path);
-  }
-
-  if ('const' in schema) {
-    return parseConst(schema as JsonSchema, path);
-  }
-
-  if ('enum' in schema) {
-    return parseEnum(schema as JsonSchema, path);
-  }
-
-  const typeValue = (schema as JsonSchema).type;
-  if (typeof typeValue !== 'string') {
-    throw new Error(`Unsupported JSON Schema type at ${formatPath(path)}.`);
-  }
-
-  switch (typeValue) {
-    case 'string':
-      return parseString(schema as JsonSchema, path);
-    case 'number':
-      return parseNumber(schema as JsonSchema, path, 'number');
-    case 'integer':
-      return parseNumber(schema as JsonSchema, path, 'integer');
-    case 'boolean':
-      return parseBoolean(schema as JsonSchema, path);
-    case 'null':
-      return parseNull(schema as JsonSchema, path);
-    case 'object':
-      return parseObject(schema as JsonSchema, path);
-    case 'array':
-      return parseArray(schema as JsonSchema, path);
-    default:
-      throw new Error(
-        `Unsupported JSON Schema type "${typeValue}" at ${formatPath(path)}.`,
-      );
-  }
-}
-
-function parseAnyOf(schema: JsonSchema, path: string[]): HashbrownType {
-  assertAllowedKeys(
-    schema as Record<string, unknown>,
-    new Set([...BASE_ALLOWED_KEYS, 'anyOf']),
-    path,
+  // Use the same allowlist for every occurrence, including nested branches.
+  const keyword = ['anyOf', 'const', 'enum'].find((key) =>
+    Object.hasOwn(schema, key),
   );
-
-  const options = schema.anyOf;
-  if (!Array.isArray(options) || options.length === 0) {
-    throw new Error(
-      `"anyOf" must be a non-empty array at ${formatPath(path)}.`,
-    );
+  const kind = keyword ?? schema['type'];
+  if (!keyword && (kind === 'anyOf' || kind === 'const' || kind === 'enum'))
+    fail(path, 'Unsupported JSON Schema type');
+  const allowed =
+    typeof kind === 'string' && Object.hasOwn(keywords, kind)
+      ? keywords[kind]
+      : ['type'];
+  for (const key of Object.keys(schema)) {
+    if (!annotations.includes(key) && !allowed.includes(key)) {
+      fail(path, `Unsupported JSON Schema keyword "${key}"`);
+    }
   }
 
-  const schemas = options.map((entry, index) => {
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-      throw new Error(
-        `"anyOf" entries must be objects at ${formatPath([...path, `anyOf[${index}]`])}.`,
+  switch (kind) {
+    case 'anyOf': {
+      const options = schema['anyOf'];
+      if (!Array.isArray(options) || !options.length)
+        fail(path, '"anyOf" must be a non-empty array');
+      return anyOf(
+        options.map((entry, i) => parseSchema(entry, [...path, `anyOf[${i}]`])),
       );
     }
-    return parseSchema(entry as Record<string, unknown>, [
-      ...path,
-      `anyOf[${index}]`,
-    ]);
-  });
-
-  return anyOf(schemas);
+    case 'const':
+      return createLiteral(
+        checkLiteral(schema['const'], schema['type'], 'const', path),
+      );
+    case 'enum': {
+      const entries = schema['enum'];
+      if (!Array.isArray(entries) || !entries.length)
+        fail(path, '"enum" must be a non-empty array');
+      const values = entries.map((entry) =>
+        checkLiteral(entry, schema['type'], 'enum', path),
+      );
+      return values.every((value) => typeof value === 'string')
+        ? enumeration(getDescription(schema, 'Enum'), values)
+        : anyOf(values.map(createLiteral));
+    }
+    case 'string':
+      return parseString(schema, path);
+    case 'number':
+    case 'integer':
+      return parseNumber(schema, path, kind);
+    case 'boolean':
+      return boolean(getDescription(schema, 'Boolean'));
+    case 'null':
+      return nullish();
+    case 'object':
+      return parseObject(schema, path);
+    case 'array':
+      return parseArray(schema, path);
+    default:
+      fail(
+        path,
+        typeof kind === 'string'
+          ? `Unsupported JSON Schema type "${kind}"`
+          : 'Unsupported JSON Schema type',
+      );
+  }
 }
 
-function parseConst(schema: JsonSchema, path: string[]): HashbrownType {
-  assertAllowedKeys(
-    schema as Record<string, unknown>,
-    new Set([...BASE_ALLOWED_KEYS, 'const', 'type']),
-    path,
-  );
-
-  const value = schema.const;
+/** Apply the declared JSON type to each literal before constructing a union. */
+function checkLiteral(
+  value: unknown,
+  type: unknown,
+  keyword: 'enum' | 'const',
+  path: string[],
+) {
   if (
     typeof value !== 'string' &&
-    typeof value !== 'number' &&
-    typeof value !== 'boolean'
-  ) {
-    throw new Error(
-      `"const" must be a string, number, or boolean at ${formatPath(path)}.`,
-    );
-  }
-
-  const typeValue = schema.type;
-  if (typeof typeValue === 'string') {
-    const matchesNumber =
-      typeof value === 'number' &&
-      (typeValue === 'number' || typeValue === 'integer');
-    if (!matchesNumber && typeValue !== typeof value) {
-      throw new Error(`"const" type mismatch at ${formatPath(path)}.`);
-    }
-    if (
-      typeValue === 'integer' &&
-      typeof value === 'number' &&
-      !Number.isInteger(value)
-    ) {
-      throw new Error(`"const" must be an integer at ${formatPath(path)}.`);
-    }
-  }
-
-  return createLiteral(value);
-}
-
-function parseEnum(schema: JsonSchema, path: string[]): HashbrownType {
-  assertAllowedKeys(
-    schema as Record<string, unknown>,
-    new Set([...BASE_ALLOWED_KEYS, 'enum', 'type']),
-    path,
-  );
-
-  const entries = schema.enum;
-  if (!Array.isArray(entries) || entries.length === 0) {
-    throw new Error(`"enum" must be a non-empty array at ${formatPath(path)}.`);
-  }
-
-  const allString = entries.every((entry) => typeof entry === 'string');
-  if (allString) {
-    if (schema.type && schema.type !== 'string') {
-      throw new Error(`"enum" type must be "string" at ${formatPath(path)}.`);
-    }
-    return enumeration(getDescription(schema, 'Enum'), entries as string[]);
-  }
-
-  const allLiteral = entries.every(
-    (entry) =>
-      typeof entry === 'string' ||
-      typeof entry === 'number' ||
-      typeof entry === 'boolean',
-  );
-
-  if (!allLiteral) {
-    throw new Error(
-      `"enum" values must be string, number, or boolean at ${formatPath(path)}.`,
-    );
-  }
-
+    typeof value !== 'boolean' &&
+    typeof value !== 'number'
+  )
+    fail(path, `"${keyword}" requires a string, number or boolean`);
   if (
-    schema.type &&
-    schema.type !== 'number' &&
-    schema.type !== 'integer' &&
-    schema.type !== 'boolean'
-  ) {
-    throw new Error(`"enum" type is not supported at ${formatPath(path)}.`);
-  }
-
-  if (schema.type === 'integer') {
-    const allIntegers = entries.every(
-      (entry) => typeof entry === 'number' && Number.isInteger(entry),
-    );
-    if (!allIntegers) {
-      throw new Error(`"enum" values must be integers at ${formatPath(path)}.`);
-    }
-  }
-
-  return anyOf(
-    entries.map((entry) => createLiteral(entry as string | number | boolean)),
-  );
+    type !== undefined &&
+    (type === 'integer' ? !Number.isInteger(value) : type !== typeof value)
+  )
+    fail(path, `"${keyword}" type mismatch`);
+  return value;
 }
 
 function parseString(schema: JsonSchema, path: string[]): HashbrownType {
-  assertAllowedKeys(
-    schema as Record<string, unknown>,
-    new Set([...BASE_ALLOWED_KEYS, 'type', 'pattern', 'format']),
-    path,
-  );
-
   const pattern = schema.pattern;
   if (pattern !== undefined && typeof pattern !== 'string') {
-    throw new Error(`"pattern" must be a string at ${formatPath(path)}.`);
+    fail(path, `"pattern" must be a string`);
   }
 
   const format = schema.format;
@@ -286,9 +188,7 @@ function parseString(schema: JsonSchema, path: string[]): HashbrownType {
       typeof format !== 'string' ||
       !ALLOWED_STRING_FORMATS.has(format as StringFormat)
     ) {
-      throw new Error(
-        `Unsupported string format "${String(format)}" at ${formatPath(path)}.`,
-      );
+      fail(path, `Unsupported string format "${String(format)}"`);
     }
   }
 
@@ -303,35 +203,12 @@ function parseNumber(
   path: string[],
   kind: 'number' | 'integer',
 ): HashbrownType {
-  assertAllowedKeys(
-    schema as Record<string, unknown>,
-    new Set([
-      ...BASE_ALLOWED_KEYS,
-      'type',
-      'multipleOf',
-      'maximum',
-      'exclusiveMaximum',
-      'minimum',
-      'exclusiveMinimum',
-    ]),
-    path,
-  );
-
-  const constraints = {
-    multipleOf: parseNumberConstraint(schema.multipleOf, 'multipleOf', path),
-    maximum: parseNumberConstraint(schema.maximum, 'maximum', path),
-    exclusiveMaximum: parseNumberConstraint(
-      schema.exclusiveMaximum,
-      'exclusiveMaximum',
-      path,
-    ),
-    minimum: parseNumberConstraint(schema.minimum, 'minimum', path),
-    exclusiveMinimum: parseNumberConstraint(
-      schema.exclusiveMinimum,
-      'exclusiveMinimum',
-      path,
-    ),
-  };
+  const constraints: Partial<
+    Record<(typeof numberConstraintKeys)[number], number>
+  > = {};
+  for (const key of numberConstraintKeys) {
+    constraints[key] = parseNumberConstraint(schema[key], key, path);
+  }
 
   if (kind === 'integer') {
     return integer(getDescription(schema, 'Integer'), constraints);
@@ -340,41 +217,9 @@ function parseNumber(
   return number(getDescription(schema, 'Number'), constraints);
 }
 
-function parseBoolean(schema: JsonSchema, path: string[]): HashbrownType {
-  assertAllowedKeys(
-    schema as Record<string, unknown>,
-    new Set([...BASE_ALLOWED_KEYS, 'type']),
-    path,
-  );
-  return boolean(getDescription(schema, 'Boolean'));
-}
-
-function parseNull(schema: JsonSchema, path: string[]): HashbrownType {
-  assertAllowedKeys(
-    schema as Record<string, unknown>,
-    new Set([...BASE_ALLOWED_KEYS, 'type']),
-    path,
-  );
-  return nullish();
-}
-
 function parseObject(schema: JsonSchema, path: string[]): HashbrownType {
-  assertAllowedKeys(
-    schema as Record<string, unknown>,
-    new Set([
-      ...BASE_ALLOWED_KEYS,
-      'type',
-      'properties',
-      'required',
-      'additionalProperties',
-    ]),
-    path,
-  );
-
   if (schema.additionalProperties !== false) {
-    throw new Error(
-      `"additionalProperties" must be false at ${formatPath(path)}.`,
-    );
+    fail(path, `"additionalProperties" must be false`);
   }
 
   if (
@@ -382,45 +227,27 @@ function parseObject(schema: JsonSchema, path: string[]): HashbrownType {
     typeof schema.properties !== 'object' ||
     Array.isArray(schema.properties)
   ) {
-    throw new Error(`"properties" must be an object at ${formatPath(path)}.`);
+    fail(path, `"properties" must be an object`);
   }
 
   if (!Array.isArray(schema.required)) {
-    throw new Error(`"required" must be an array at ${formatPath(path)}.`);
+    fail(path, `"required" must be an array`);
   }
 
   const keys = Object.keys(schema.properties);
   const requiredSet = new Set(schema.required);
 
   if (schema.required.length !== keys.length) {
-    throw new Error(
-      `All object properties must be required at ${formatPath(path)}.`,
-    );
-  }
-
-  for (const key of keys) {
-    if (!requiredSet.has(key)) {
-      throw new Error(
-        `Missing required property "${key}" at ${formatPath(path)}.`,
-      );
-    }
-  }
-
-  for (const required of schema.required) {
-    if (!Object.prototype.hasOwnProperty.call(schema.properties, required)) {
-      throw new Error(
-        `Required property "${required}" is not defined at ${formatPath(path)}.`,
-      );
-    }
+    fail(path, `All object properties must be required`);
   }
 
   const shape: Record<string, HashbrownType> = {};
-  for (const [key, value] of Object.entries(schema.properties)) {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      throw new Error(
-        `Property "${key}" schema must be an object at ${formatPath(path)}.`,
-      );
+  for (const key of keys) {
+    if (isForbiddenObjectKey(key)) fail(path, `Reserved property "${key}"`);
+    if (!requiredSet.has(key)) {
+      fail(path, `Missing required property "${key}"`);
     }
+    const value = schema.properties[key];
     shape[key] = parseSchema(value as Record<string, unknown>, [...path, key]);
   }
 
@@ -428,23 +255,11 @@ function parseObject(schema: JsonSchema, path: string[]): HashbrownType {
 }
 
 function parseArray(schema: JsonSchema, path: string[]): HashbrownType {
-  assertAllowedKeys(
-    schema as Record<string, unknown>,
-    new Set([...BASE_ALLOWED_KEYS, 'type', 'items', 'minItems', 'maxItems']),
-    path,
-  );
-
   const items = schema.items;
-  if (!items || typeof items !== 'object' || Array.isArray(items)) {
-    throw new Error(`"items" must be a schema object at ${formatPath(path)}.`);
-  }
-
   const minItems = parseArrayCountConstraint(schema.minItems, 'minItems', path);
   const maxItems = parseArrayCountConstraint(schema.maxItems, 'maxItems', path);
   if (minItems !== undefined && maxItems !== undefined && minItems > maxItems) {
-    throw new Error(
-      `"minItems" cannot exceed "maxItems" at ${formatPath(path)}.`,
-    );
+    fail(path, `"minItems" cannot exceed "maxItems"`);
   }
 
   const element = parseSchema(items as Record<string, unknown>, [
@@ -452,8 +267,8 @@ function parseArray(schema: JsonSchema, path: string[]): HashbrownType {
     'items',
   ]);
   return array(getDescription(schema, 'Array'), element, {
-    minItems: minItems ?? undefined,
-    maxItems: maxItems ?? undefined,
+    minItems,
+    maxItems,
   });
 }
 
@@ -467,7 +282,7 @@ function parseNumberConstraint(
   }
 
   if (typeof value !== 'number' || Number.isNaN(value)) {
-    throw new Error(`"${name}" must be a number at ${formatPath(path)}.`);
+    fail(path, `"${name}" must be a number`);
   }
 
   return value;
@@ -482,16 +297,12 @@ function parseArrayCountConstraint(
     return undefined;
   }
 
-  if (
-    typeof value !== 'number' ||
-    Number.isNaN(value) ||
-    !Number.isInteger(value)
-  ) {
-    throw new Error(`"${name}" must be an integer at ${formatPath(path)}.`);
+  if (typeof value !== 'number' || !Number.isInteger(value)) {
+    fail(path, `"${name}" must be an integer`);
   }
 
   if (value < 0) {
-    throw new Error(`"${name}" must be non-negative at ${formatPath(path)}.`);
+    fail(path, `"${name}" must be non-negative`);
   }
 
   return value;
@@ -499,34 +310,7 @@ function parseArrayCountConstraint(
 
 function assertIsObjectSchema(schema: Record<string, unknown>, path: string[]) {
   if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
-    throw new Error(`Expected a JSON Schema object at ${formatPath(path)}.`);
-  }
-}
-
-function assertNoForbiddenKeywords(
-  schema: Record<string, unknown>,
-  path: string[],
-) {
-  for (const key of Object.keys(schema)) {
-    if (FORBIDDEN_KEYS.has(key)) {
-      throw new Error(
-        `Unsupported JSON Schema keyword "${key}" at ${formatPath(path)}.`,
-      );
-    }
-  }
-}
-
-function assertAllowedKeys(
-  schema: Record<string, unknown>,
-  allowed: Set<string>,
-  path: string[],
-) {
-  for (const key of Object.keys(schema)) {
-    if (!allowed.has(key)) {
-      throw new Error(
-        `Unsupported JSON Schema keyword "${key}" at ${formatPath(path)}.`,
-      );
-    }
+    fail(path, `Expected a JSON Schema object`);
   }
 }
 
@@ -541,8 +325,11 @@ function getDescription(schema: JsonSchema, fallback: string): string {
   return fallback;
 }
 
-function formatPath(path: string[]): string {
-  return path.length === 0 ? 'schema root' : path.join('.');
+/** Include the precise location of an unsupported keyword or invalid shape. */
+function fail(path: string[], message: string): never {
+  throw new Error(
+    `${message} at ${path.length ? path.join('.') : 'schema root'}.`,
+  );
 }
 
 function createLiteral(value: string | number | boolean): HashbrownType {

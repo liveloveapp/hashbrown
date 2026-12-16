@@ -178,11 +178,12 @@ export async function runReleaseRecoveryQualification(
             remainingMs: allocation.remainingMs(),
             signal: allocation.signal,
           });
+          const { url } = worker;
           const native = await allocation.dispatch(
             { signal: allocation.signal, maxOutputTokens: 384 },
             async (signal) => {
               const response = await fetch(
-                `${worker!.url}/__test/live-recovery-preflight`,
+                `${url}/__test/live-recovery-preflight`,
                 { method: 'POST', signal },
               );
               assert.equal(response.status, 200);

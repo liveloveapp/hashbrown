@@ -90,7 +90,7 @@ test('Angular native resource prepares explicitly, retains history and guards in
   const proposal = { title: 'Native Angular', steps: ['Outline', 'Record'] };
   chat.value.set([
     user,
-    { id: 'answer', role: 'assistant', content: proposal },
+    { id: 'answer', role: 'assistant', preview: proposal, result: proposal },
   ]);
   session.store.record('source', { source: 'local-model' });
   session.store.record('event', {

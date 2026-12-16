@@ -62,10 +62,10 @@ function PredictionsRun({
       if (
         completion.lastRunFinishReason === 'stop' &&
         !completion.pendingInterrupts &&
-        isWorkbenchPredictions(completion.output) &&
-        completion.output.contextId === request.contextId &&
+        isWorkbenchPredictions(completion.result) &&
+        completion.result.contextId === request.contextId &&
         store.recordRecipe(
-          { kind: 'predictions', ...completion.output },
+          { kind: 'predictions', ...completion.result },
           request.contextId,
         )
       )
@@ -73,7 +73,7 @@ function PredictionsRun({
       else store.settle('error', completion.lastRunFinishReason);
     }
   }, [
-    completion.output,
+    completion.result,
     completion.isLoading,
     completion.error,
     completion.lastRunFinishReason,

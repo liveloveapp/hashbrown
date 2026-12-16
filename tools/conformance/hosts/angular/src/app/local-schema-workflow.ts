@@ -136,7 +136,7 @@ export class LocalSchemaWorkflow {
   }
   protected answer(): string {
     const message = this.chat.lastAssistantMessage();
-    return message?.content ? JSON.stringify(message.content) : '';
+    return message?.preview ? JSON.stringify(message.preview) : '';
   }
   protected history(): string {
     return JSON.stringify(this.chat.hasValue() ? this.chat.value() : []);

@@ -142,8 +142,8 @@ const { status, url } = response;`,
         response: example(structured, 'schema:'),
         parse: example(
           `if (message.role === 'assistant') {
-  const title = message.content?.title ?? '';
-  const steps = message.content?.steps ?? [];
+  const title = message.preview?.title ?? '';
+  const steps = message.preview?.steps ?? [];
 }`,
           'title',
           'steps',
@@ -151,8 +151,8 @@ const { status, url } = response;`,
         render: template(
           react,
           `<PlanCard
-  title={message.content?.title ?? ''}
-  steps={message.content?.steps ?? []}
+  title={message.preview?.title ?? ''}
+  steps={message.preview?.steps ?? []}
 />`,
           `<app-plan-card
   [title]="plan.title ?? ''"

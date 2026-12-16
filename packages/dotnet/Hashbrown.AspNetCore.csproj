@@ -30,14 +30,14 @@
     <None Include="../../LICENSE" Pack="true" PackagePath="/" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="[1.26.0-preview.261023.1]" />
-    <PackageReference Include="Microsoft.Agents.AI" Version="[1.26.0]" />
+    <PackageReference Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="[1.27.0-preview.261030.1]" />
+    <PackageReference Include="Microsoft.Agents.AI" Version="[1.27.0]" />
     <PackageReference Include="AGUI.Abstractions" Version="[1.0.1]" />
     <PackageReference Include="AGUI.Server" Version="[1.0.1]" />
-    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="[10.10.1]" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="[10.11.1]" />
     <PackageReference Include="OpenAI" Version="[2.14.0]" />
-    <PackageReference Include="Azure.Core" Version="[1.63.0]" />
+    <PackageReference Include="Azure.Core" Version="[1.65.1]" />
     <PackageReference Include="Azure.AI.OpenAI" Version="[2.1.0]" />
-    <PackageReference Include="Npgsql" Version="[10.0.3]" />
+    <PackageReference Include="Npgsql" Version="[10.0.4]" />
   </ItemGroup>
 </Project>

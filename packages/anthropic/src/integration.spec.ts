@@ -8,6 +8,7 @@ import {
   runProviderAGUIWithAimock,
   startRecordedAimock,
 } from '@hashbrownai/testing/aimock';
+import { s } from '@hashbrownai/core';
 import type Anthropic from '@anthropic-ai/sdk';
 import { type ActivityCallback, HashbrownAnthropic } from './index';
 import type { AnthropicHashbrownRunAgentInput } from './stream/types';
@@ -15,6 +16,7 @@ import type { AnthropicHashbrownRunAgentInput } from './stream/types';
 // The cheapest current Claude with thinking. It thinks adaptively (no
 // `budget_tokens`), so recorded cases turn thinking off unless they test it.
 const ANTHROPIC_MODEL = 'claude-haiku-5-5';
+const OPUS_MODEL = 'claude-opus-5-5';
 const ANTHROPIC_UPSTREAM = 'https://api.anthropic.com';
 
 // Recorded cases replay `tools/testing/aimock/fixtures/recorded/<slug>/anthropic.json`
@@ -80,7 +82,7 @@ async function runFixture(
 }
 
 interface RecordedRunOptions {
-  /** Request summarized adaptive thinking instead of turning thinking off. */
+  /** Request summarized adaptive thinking for reasoning tests. */
   readonly thinking?: boolean;
   readonly transformRequestOptions?: (
     options: Anthropic.Messages.MessageCreateParamsStreaming,
@@ -100,13 +102,16 @@ type RecordedRun = (
  */
 async function withRecording<T>(
   body: (run: RecordedRun) => Promise<T>,
-  replay: { readonly chunkSize?: number } = {},
+  {
+    chunkSize,
+    model = ANTHROPIC_MODEL,
+  }: { readonly chunkSize?: number; readonly model?: string } = {},
 ): Promise<T> {
   const recorded = await startRecordedAimock({
     testName: expect.getState().currentTestName ?? '',
     provider: 'anthropic',
     upstream: ANTHROPIC_UPSTREAM,
-    chunkSize: replay.chunkSize,
+    chunkSize,
   });
   const realFetch = globalThis.fetch;
   const fetchSpy = jest
@@ -129,11 +134,16 @@ async function withRecording<T>(
       HashbrownAnthropic.stream.text({
         apiKey: recorded.apiKey(process.env['ANTHROPIC_API_KEY']),
         baseURL: recorded.aimock.anthropicBaseUrl,
-        model: ANTHROPIC_MODEL,
+        model,
         input,
         transformRequestOptions: (request) => {
           const transformed =
             options.transformRequestOptions?.(request) ?? request;
+
+          // Opus 5.5 rejects disabled thinking. Keep its model default.
+          if (request.model === OPUS_MODEL && !options.thinking) {
+            return { ...transformed, max_tokens: 512 };
+          }
 
           return options.thinking
             ? {
@@ -279,13 +289,14 @@ function expectRunFinished(
 
 /**
  * Asserts a run that finished after calling `toolName` at least once, each
- * call with a complete lifecycle and JSON object arguments.
+ * call with a complete lifecycle. Returns the IDs and decoded wire arguments.
  */
 function expectToolRound(
   events: AGUIEvent[],
   input: AnthropicHashbrownRunAgentInput,
   toolName: string,
-): void {
+  expectedArgs: object = { query: expect.any(String) },
+) {
   const starts = events.flatMap((event) =>
     event.type === EventType.TOOL_CALL_START ? [event] : [],
   );
@@ -293,7 +304,7 @@ function expectToolRound(
   expect(eventTypes(events)).not.toContain(EventType.RUN_ERROR);
   expectRunFinished(events.at(-1), input, 'tool_calls');
   expect(starts.length).toBeGreaterThanOrEqual(1);
-  for (const start of starts) {
+  return starts.map((start) => {
     const args = events
       .flatMap((event) =>
         event.type === EventType.TOOL_CALL_ARGS &&
@@ -312,9 +323,11 @@ function expectToolRound(
       toolCallName: toolName,
       parentMessageId: `${input.runId}:assistant`,
     });
-    expect(JSON.parse(args)).toEqual({ query: expect.any(String) });
+    const parsedArgs: unknown = JSON.parse(args);
+    expect(parsedArgs).toEqual(expectedArgs);
     expect(endIndex).toBeGreaterThan(events.indexOf(start));
-  }
+    return { id: start.toolCallId, input: parsedArgs };
+  });
 }
 
 /**
@@ -440,6 +453,134 @@ function historyFromEvents(
 function lookupResult(): string {
   return JSON.stringify({ fact: 'The code word is green.' });
 }
+
+/** U01's shared-prefix tags keep the ID as a string on the wire. */
+function lookupChoice() {
+  return s.anyOf(
+    (['book', 'booking'] as const).map((kind) =>
+      s.object(kind, {
+        kind: s.literal(kind),
+        id: s.custom({
+          schema: s.string('Identifier'),
+          validate(value, ctx) {
+            if (value !== '42') ctx.addIssue({ message: 'Wrong identifier' });
+          },
+          transform: (value) => Number(value),
+        }),
+      }),
+    ),
+  );
+}
+
+test(
+  'Anthropic Opus 5.5 streams a root union as native structured output',
+  async () => {
+    const schema = lookupChoice();
+    const responseSchema = s.toJsonSchema(schema);
+    const input = baseInput(
+      'Return exactly this JSON. {"kind":"booking","id":"42"}',
+    );
+    input.forwardedProps = { hashbrown: { responseSchema } };
+    let captured: Anthropic.Messages.MessageCreateParamsStreaming | undefined;
+
+    const events = await withRecording(
+      (run) =>
+        run(input, {
+          transformRequestOptions: (request) => {
+            captured = request;
+            return request;
+          },
+        }),
+      { model: OPUS_MODEL },
+    );
+    const result = await s.parseAsync(
+      schema,
+      JSON.parse(streamedContent(events)),
+    );
+
+    expectCanonicalTextRun(events, input);
+    expect(captured?.output_config?.format).toEqual({
+      type: 'json_schema',
+      schema: responseSchema,
+    });
+    expect(captured?.tools).toBeUndefined();
+    expect(result).toEqual({
+      success: true,
+      value: { kind: 'booking', id: 42 },
+    });
+  },
+  RECORDED_TIMEOUT_MS,
+);
+
+test(
+  'Anthropic Opus 5.5 continues after a wrapped union tool call',
+  async () => {
+    const schema = s.object('Lookup', { request: lookupChoice() });
+    const parameters = s.toJsonSchema(schema);
+    const args = { request: { kind: 'book', id: '42' } };
+    const first = baseInput(
+      `Call lookup exactly once with these arguments. ${JSON.stringify(args)} Then answer with the returned color only.`,
+    );
+    first.tools = [
+      { name: 'lookup', description: 'Look up a record', parameters },
+    ];
+    let continuation:
+      Anthropic.Messages.MessageCreateParamsStreaming | undefined;
+
+    const { call, second, secondEvents } = await withRecording(
+      async (run) => {
+        const firstEvents = await run(first);
+        const calls = expectToolRound(firstEvents, first, 'lookup', args);
+        expect(calls).toHaveLength(1);
+        const second = {
+          ...first,
+          runId: 'run-anthropic-2',
+          messages: historyFromEvents(
+            first.messages,
+            first.runId,
+            firstEvents,
+            lookupResult(),
+          ),
+        };
+        const secondEvents = await run(second, {
+          transformRequestOptions: (request) => {
+            continuation = request;
+            return request;
+          },
+        });
+        return { call: calls[0], second, secondEvents };
+      },
+      { model: OPUS_MODEL },
+    );
+    const result = await s.parseAsync(schema, call.input);
+
+    expect(result).toEqual({
+      success: true,
+      value: { request: { kind: 'book', id: 42 } },
+    });
+    expect(continuation?.tools).toMatchObject([
+      { name: 'lookup', input_schema: parameters },
+    ]);
+    expect(continuation?.messages[1]?.content).toContainEqual(
+      expect.objectContaining({
+        type: 'tool_use',
+        id: call.id,
+        name: 'lookup',
+        input: args,
+      }),
+    );
+    expect(continuation?.messages[2]?.content).toContainEqual(
+      expect.objectContaining({
+        type: 'tool_result',
+        tool_use_id: call.id,
+        content: lookupResult(),
+      }),
+    );
+    expectCanonicalTextRun(secondEvents, second);
+    expect(streamedContent(secondEvents)).toMatch(/\bgreen\b/i);
+  },
+  RECORDED_TIMEOUT_MS,
+);
 
 test(
   'Anthropic consumes AG-UI input and emits a canonical text run',

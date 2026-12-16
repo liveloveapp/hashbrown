@@ -52,7 +52,7 @@ async function fixture(t) {
     identity: {
       id: 'Hashbrown.AspNetCore',
       version: '0.1.0-preview.2',
-      sdk: '10.0.402',
+      sdk: '10.0.405',
     },
     archive: 'candidate-feed/' + archive,
     sha256: hash('package'),

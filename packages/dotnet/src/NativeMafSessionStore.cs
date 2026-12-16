@@ -1,4 +1,4 @@
-#pragma warning disable MAAI001 // Pinned MAF 1.26.0 public session serialization/store boundary is experimental.
+#pragma warning disable MAAI001 // Pinned MAF public session serialization/store boundary is experimental.
 using System.Text.Json;
 using Microsoft.Agents.AI;
 

@@ -12,6 +12,18 @@ vi.mock('@hashbrownai/core', async (importOriginal) => {
   return {
     ...actual,
     createChatRuntime: createChatRuntimeMock,
+    ɵstructuredChat: (
+      runtime: Pick<ReturnType<typeof actual.createChatRuntime>, 'messages'>,
+    ) => {
+      const snapshot = { messages: runtime.messages(), validating: false };
+      return {
+        signal: Object.assign(() => snapshot, {
+          subscribe: () => () => undefined,
+        }),
+        start: () => () => undefined,
+        configure: vi.fn(),
+      };
+    },
     ɵassertRuntimeMessageSchedulingAllowed: vi.fn(),
   };
 });
@@ -268,61 +280,6 @@ test('structuredChatResource exposes a terminal error when retries are disabled'
   expect(() => resource.value()).toThrow(failure);
 });
 
-test('structuredChatResource reload removes the last assistant response without mutating history', () => {
-  createChatRuntimeMock.mockReset();
-  const messages = [
-    { role: 'user' as const, content: 'Summarize this' },
-    {
-      role: 'assistant' as const,
-      content: { risk: 'low' },
-      toolCalls: [],
-    },
-  ];
-  const originalMessages = structuredClone(messages);
-  const runtime = createRuntimeStub({ messages });
-  createChatRuntimeMock.mockReturnValue(runtime);
-  TestBed.configureTestingModule({
-    providers: [provideHashbrown({ baseUrl: '/chat' })],
-  });
-  const resource = TestBed.runInInjectionContext(() =>
-    structuredChatResource({
-      system: 'System A',
-      schema: s.object('risk summary', {
-        risk: s.string('Risk level'),
-      }),
-    }),
-  );
-
-  const reloaded = resource.reload();
-
-  expect(reloaded).toBe(true);
-  expect(runtime.setMessages).toHaveBeenCalledTimes(1);
-  expect(runtime.setMessages).toHaveBeenCalledWith([messages[0]]);
-  expect(messages).toEqual(originalMessages);
-});
-
-test('structuredChatResource reload returns false when messages are empty', () => {
-  createChatRuntimeMock.mockReset();
-  const runtime = createRuntimeStub({ messages: [] });
-  createChatRuntimeMock.mockReturnValue(runtime);
-  TestBed.configureTestingModule({
-    providers: [provideHashbrown({ baseUrl: '/chat' })],
-  });
-  const resource = TestBed.runInInjectionContext(() =>
-    structuredChatResource({
-      system: 'System A',
-      schema: s.object('risk summary', {
-        risk: s.string('Risk level'),
-      }),
-    }),
-  );
-
-  const reloaded = resource.reload();
-
-  expect(reloaded).toBe(false);
-  expect(runtime.setMessages).not.toHaveBeenCalled();
-});
-
 test('structuredChatResource forwards initial state and exposes runtime state', () => {
   createChatRuntimeMock.mockReset();
   const stateSignal = createSignal<{ portfolioId: string } | undefined>({
@@ -402,13 +359,13 @@ function createRuntimeStub({
     threadLoadError: createSignal(undefined),
     threadSaveError: createSignal(undefined),
     start: vi.fn(() => vi.fn()),
-    updateOptions: vi.fn(),
+    updateOptions: vi.fn<(options: Record<string, unknown>) => void>(),
     sendMessage: vi.fn(),
     resendMessages: vi.fn(),
     stop: vi.fn(),
     setMessages: vi.fn((nextMessages) => messagesSignal.set(nextMessages)),
     setState: vi.fn(),
-  } as never;
+  };
 }
 
 function getLastUpdateOptions(runtime: {
@@ -439,41 +396,3 @@ function createSignal<T>(initialValue: T) {
 
   return signal;
 }
-
-test('structuredChatResource reload ignores trailing activities', () => {
-  createChatRuntimeMock.mockReset();
-  const messages = [
-    { id: 'user-1', role: 'user' as const, content: 'Summarize this' },
-    {
-      id: 'assistant-1',
-      role: 'assistant' as const,
-      content: { risk: 'low' },
-      toolCalls: [],
-    },
-    {
-      id: 'activity-1',
-      role: 'activity' as const,
-      activityType: 'progress',
-      content: { step: 'done' },
-      links: { assistantMessageId: 'assistant-1' },
-    },
-  ];
-  const runtime = createRuntimeStub({ messages });
-  createChatRuntimeMock.mockReturnValue(runtime);
-  TestBed.configureTestingModule({
-    providers: [provideHashbrown({ baseUrl: '/chat' })],
-  });
-  const resource = TestBed.runInInjectionContext(() =>
-    structuredChatResource({
-      system: 'System A',
-      schema: s.object('risk summary', {
-        risk: s.string('Risk level'),
-      }),
-    }),
-  );
-
-  const reloaded = resource.reload();
-
-  expect(reloaded).toBe(true);
-  expect(runtime.setMessages).toHaveBeenCalledWith([messages[0]]);
-});

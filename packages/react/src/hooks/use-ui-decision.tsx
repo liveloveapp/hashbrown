@@ -220,14 +220,6 @@ export interface UseUiDecisionChatResult {
 const NO_CANDIDATES: ReadonlyArray<UiDecisionCandidate> = [];
 
 /**
- * Decided over when there are no candidates. The decision stays idle, so it
- * never sends a request.
- */
-const PLACEHOLDER_SCHEMA: DecidableSchema = s.object('Selection', {
-  unused: s.boolean('Unused'),
-});
-
-/**
  * Chooses UI for an input with a decision.
  *
  * In candidates mode the model picks among app-rendered elements and the
@@ -328,19 +320,21 @@ function useCandidates(
     options: candidates.map(({ id, description }) => ({ id, description })),
   });
   // Candidates are app-authored, so an invalid candidate list throws.
-  const schema = useMemo(() => {
+  const schema = useMemo<DecidableSchema>(() => {
     const parsed = JSON.parse(optionsKey) as {
       select: Decision.Select;
       options: Array<{ id: string; description: string }>;
     };
+    // Only build the idle schema inside the hook. A module-level schema
+    // makes consumers of unrelated renderers load Skillet at startup.
     return parsed.options.length === 0
-      ? null
+      ? s.object('Selection', { unused: s.boolean('Unused') })
       : createSelectionSchema(parsed.options, parsed.select);
   }, [optionsKey]);
-  const hasOptions = schema !== null;
+  const hasOptions = candidates.length > 0;
 
   const decision = useDecision({
-    schema: schema ?? PLACEHOLDER_SCHEMA,
+    schema,
     input: hasOptions ? options?.input : null,
     transport: options?.transport,
     system: options?.system,

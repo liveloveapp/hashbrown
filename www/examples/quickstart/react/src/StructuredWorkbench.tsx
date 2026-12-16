@@ -129,14 +129,16 @@ export function StructuredWorkbenchConversation({
       return;
     }
     if (!message || origins[message.id]?.turn !== snapshot.turn) return;
-    const serialized = JSON.stringify(message.content);
+    const serialized = JSON.stringify(message.preview);
     if (serialized && serialized !== recorded.current) {
       recorded.current = serialized;
-      store.parsed(message.content);
+      store.parsed(message.preview);
     }
     if (!chat.isLoading && chat.lastRunFinishReason)
       store.settle(
-        chat.lastRunFinishReason === 'stop' && !chat.pendingInterrupts
+        message.result !== undefined &&
+          chat.lastRunFinishReason === 'stop' &&
+          !chat.pendingInterrupts
           ? 'complete'
           : 'error',
         chat.lastRunFinishReason,
@@ -167,15 +169,15 @@ export function StructuredWorkbenchConversation({
                   {String(message.content)}
                 </p>
               ) : message.role === 'assistant' &&
-                workbenchStructuredProps(message.content) ? (
+                workbenchStructuredProps(message.preview) ? (
                 <Origin.Provider
                   key={message.id}
                   value={origins[message.id] ?? { turn: -1, revision: -1 }}
                 >
                   <SummaryCard
                     format="structured"
-                    title={message.content?.title ?? ''}
-                    steps={message.content?.steps ?? []}
+                    title={message.preview?.title ?? ''}
+                    steps={message.preview?.steps ?? []}
                   />
                 </Origin.Provider>
               ) : message.role === 'error' ? (

@@ -104,7 +104,11 @@ export async function verifyPrepared(pointer) {
   );
   assert.deepEqual(
     manifest,
-    createArchiveManifest(baseline, metadata.archives),
+    createArchiveManifest(
+      baseline,
+      metadata.archives,
+      npm.archives['@hashbrownai/core'].version,
+    ),
     'Starter manifest graph changed.',
   );
   const lock = JSON.parse(

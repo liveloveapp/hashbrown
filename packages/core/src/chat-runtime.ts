@@ -84,6 +84,7 @@ import {
   ɵselectVisibleAgentState,
 } from './reducers';
 import { s } from './schema';
+import { registerStructuredStore } from './structured-runtime';
 import { createStore, select, StateSignal } from './utils/micro-ngrx';
 import { createHttpTransport, TransportOrFactory } from './transport';
 import {
@@ -618,7 +619,8 @@ export function createChatRuntime(init: {
       captured.tools.some(
         (tool, index) =>
           tool.handler !== tools[index].handler ||
-          tool.schema !== tools[index].schema,
+          tool.schema !== tools[index].schema ||
+          tool.sourceSchema !== tools[index].sourceSchema,
       )
     )
       throw new Error(
@@ -1210,6 +1212,7 @@ export function createChatRuntime(init: {
       { subscribe: threadSignal.subscribe },
     ),
   };
+  registerStructuredStore(runtime.resume, state);
   runtimeMessagePreflights.set(runtime.resume, assertMessageSchedulingAllowed);
   registerRuntimeBinder(runtime.resume, (observer) => {
     observer.sessionStarted(() =>

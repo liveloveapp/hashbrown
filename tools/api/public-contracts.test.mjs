@@ -29,6 +29,20 @@ for (const framework of ['react', 'angular']) {
   });
 }
 
+test('core records private diagnostics separately and reports unexpected ones', () => {
+  const report = readFileSync('packages/core/core.api.md', 'utf8');
+
+  assert.doesNotMatch(
+    report,
+    /ae-(internal-missing-underscore|forgotten-export)/,
+  );
+  const diagnostics = JSON.parse(
+    readFileSync('dist/reports/core-api-internals.json', 'utf8'),
+  );
+  assert.ok(diagnostics.some((line) => line.includes('ɵstructuredChat')));
+  assert.ok(diagnostics.some((line) => line.includes('HashbrownTypeCtor')));
+});
+
 test('core public signatures use the public Chat namespace', () => {
   const report = readFileSync('packages/core/core.api.md', 'utf8');
 

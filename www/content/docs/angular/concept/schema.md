@@ -92,22 +92,73 @@ The [checked Angular client](https://github.com/liveloveapp/hashbrown/blob/main/
 | Named fields           | `s.object('A plan', { name: s.string('Name') })` |
 | Repeated values        | `s.array('Tags', s.string('One tag'))`           |
 
-An object describes the fields in its shape. If the interface supports different response kinds, give each kind an explicit literal tag:
+### Choose a branch with a union
+
+What should the model do if I ask it to schedule a meeting and forget to tell it when? I'd like it to ask me a question. Once it has a start time, I'd like a `Date` I can use in my calendar.
 
 ```ts
-const responseSchema = s.anyOf([
-  s.object('A draft', {
-    type: s.literal('Draft'),
-    name: s.string('The proposed name'),
-  }),
-  s.object('A clarification request', {
-    type: s.literal('Clarification'),
-    question: s.string('What we need to ask the user'),
-  }),
-]);
+import { s } from '@hashbrownai/core';
+
+const responseSchema = s.object('Scheduling response', {
+  reply: s.anyOf([
+    s.object('Schedule a meeting', {
+      kind: s.literal('meeting'),
+      start: s.dateTime('Start time with a time zone'),
+    }),
+    s.object('Ask for the missing information', {
+      kind: s.literal('question'),
+      text: s.streaming.string('What do you need to know?'),
+    }),
+  ]),
+});
+
+const parsed = await s.parseAsync(responseSchema, {
+  reply: { kind: 'meeting', start: '2026-12-17T09:00:00-08:00' },
+});
+
+if (parsed.success && parsed.value.reply.kind === 'meeting') {
+  const start = parsed.value.reply.start;
+  console.log(start.toISOString()); // 2026-12-17T17:00:00.000Z
+}
 ```
 
-Your interface can branch on `type`. This is useful when the model should ask for missing information instead of inventing a required value. Use `s.nullish()` as a branch when your contract explicitly permits a nullish value.
+How does `s.anyOf()` know to check the date? Both objects require `kind`, and each declares a different string literal. Skillet detects that property automatically. You can name it `type`, `action` or whatever fits your application. If more than one field qualifies, Skillet uses the first one in the first object's key order.
+
+The model can write the fields in either order. Until the closing quote arrives, `"book` could still become `"booking"`. Treat a preview as provisional. Once the tag closes, Skillet checks the selected branch, including its other required fields. A missing or unknown tag fails the shape check. A meeting with a bad date can't become a question.
+
+For [structured responses](/docs/angular/concept/structured-output), `json.reply.start` keeps the original string. The completed `result` gives you a `Date` on the meeting branch. A [client tool](/docs/angular/concept/functions) gets that same checked value in its handler.
+
+**Keep an object at the root.** Put the alternatives under a required property like `reply`. OpenAI and Azure OpenAI rejected a top-level `anyOf` in our structured response and tool checks. The Anthropic adapter also requires an object for tool parameters. Skillet keeps the provider's JSON Schema unchanged.
+
+#### What if the shapes overlap?
+
+Suppose an order number and a customer number are both strings. One starts with `ORD-` and the other starts with `CUS-`. Let's use the same JSON shape for both.
+
+```ts
+import { s } from '@hashbrownai/core';
+
+function identifier(prefix: string) {
+  return s.custom({
+    schema: s.streaming.string('Identifier'),
+    validate(value, ctx) {
+      if (!value.startsWith(prefix)) {
+        ctx.addIssue({ message: `Expected a ${prefix} identifier.` });
+      }
+    },
+    transform: (value) => value.slice(prefix.length),
+  });
+}
+
+const id = s.anyOf([identifier('ORD-'), identifier('CUS-')]);
+const parsed = await s.parseAsync(id, 'CUS-42');
+// { success: true, value: '42' }
+```
+
+Skillet checks the JSON shapes first, then tries matching branches in declaration order. An ordinary issue lets the next branch try the original value. The first successful branch supplies the result and its preview. A thrown error or cancellation stops the attempt. Keep side effects in the handler because more than one validator can run.
+
+Duplicate tags, a catch-all object or a nonliteral alternative also use this ordered path. If every matching check fails, you keep the JSON and the last usable preview. Look at `issues` for each field's `path` and the zero-based `branches` indexes, outermost first. If you supply a library union directly, the library chooses its own validation branch.
+
+Use `s.nullish()` as a branch when a required field can hold null.
 
 ### Add constraints deliberately
 
@@ -123,11 +174,34 @@ Keep application checks close to the action they protect. The workbench separate
 
 ### Use another schema library
 
-Hashbrown reads the input or output shape from a library that implements [Standard JSON Schema](https://standardschema.dev/). Tools and component props use the input shape. Structured responses use the output shape. Hashbrown converts that shape to JSON Schema Draft 7, then to Skillet. See [Using Zod](/docs/angular/recipes/using-zod) and [Using ArkType](/docs/angular/recipes/using-arktype) for working tools.
+How do you describe a date to the model when your application expects a `Date`? A library can implement two parts of [Standard Schema](https://standardschema.dev/). Standard JSON Schema describes the JSON the model needs to write. Standard Schema validates that JSON and can return a different type.
 
-**Conversion does not run the library’s validator.** A custom check can disappear during conversion. A transform can also prevent conversion entirely. Validate the completed value with your original library before acting on it. A schema with only `~standard.validate` cannot describe the shape to the model.
+For structured chat, structured completion, [client tools](/docs/angular/concept/functions) and `s.parseAsync()`, a schema with both capabilities uses its **input** shape and runs its validator automatically. A converter alone supplies the output shape for responses and the input shape for tools. A validator alone needs a Skillet shape. Tool handlers receive the final value, while `toolCall.args` keeps the JSON. Component props remain JSON-compatible.
 
-Use `s.InferSchemaInput<T>` and `s.InferSchemaOutput<T>` for reusable types. For explicit conversion, call `s.fromStandardJsonSchema(schema, { mode: 'input' })` or select `'output'` for a response. To show a growing string or array, describe that field with [Skillet streaming markers](/docs/angular/concept/streaming).
+Use `s.InferSchemaInput<T>` for the JSON, `s.InferPreview<T>` for the draft and `s.InferSchemaOutput<T>` for the result. To extract a shape explicitly, use `s.fromStandardJsonSchema(schema, { mode: 'input' })`. Conversion alone doesn't preserve the validator.
+
+### Customize a field
+
+I'd like to show a title while the model writes it and trim the title before I save it.
+
+```ts
+import { s } from '@hashbrownai/core';
+
+const title = s.custom({
+  schema: s.streaming.string('Title'),
+  validate(value, ctx) {
+    if (!value.trim()) ctx.addIssue({ message: 'Enter a title.' });
+  },
+  transform: (value) => value.trim(),
+  restore: 'automatic',
+});
+```
+
+Use `preview` for synchronous formatting as the value streams. Run asynchronous checks in `validate`. You can use `validator` in place of `validate` and `transform` to reuse a library schema. See [Using Zod](/docs/angular/recipes/using-zod) and [Using ArkType](/docs/angular/recipes/using-arktype).
+
+I can trim the title every time I [reopen a conversation](/docs/angular/concept/structured-output#reopen-a-conversation). That's why I opted in to `restore: 'automatic'`. For a calendar lookup I'd use the default, `'manual'`. Keep preview functions pure. They can run in either mode.
+
+Hashbrown checks the entire answer before running a transform. One manual check anywhere in an object or array puts the whole answer on hold. In `s.anyOf()`, a known discriminator selects the branch to check. When several branches fit, every candidate has to allow automatic restoration. A parent can't override a manual child.
 
 ### Import JSON Schema
 
@@ -147,6 +221,8 @@ lookup.validate({ code: 'HB-42' });
 ```
 
 Every object must declare `properties`, list all keys in `required`, and set `additionalProperties: false`. Use `anyOf` with a `{ type: 'null' }` branch when a required key can hold null.
+
+In 0.10.0, Skillet checks each branch as it imports the schema. If you declare a `type` alongside `enum` or `const`, each value must match that type. For example, `{ type: 'integer', enum: [1, '2'] }` fails because `'2'` is a string. Skillet also rejects the reserved property names `__proto__`, `constructor` and `prototype`.
 
 The converter supports a subset of Draft 7 including primitive values, arrays with one item schema, objects, enums, literals, and `anyOf`. Unsupported keywords such as `oneOf`, `$ref`, and `minLength` throw during conversion. Invalid values throw when you call `validate()`. The inferred result is `unknown` because the definition is read at runtime. Use a typed Skillet or Standard JSON Schema definition when you need inferred fields.
 

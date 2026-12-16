@@ -38,13 +38,11 @@ test('injectProseParser refreshes derived maps when prefix growth adds nodes', (
 
   const secondParagraph = parser.rootNode()?.children[1];
 
-  expect(secondParagraph?.type).toBe('paragraph');
-  expect(secondParagraph).toBeDefined();
-  expect(nodeIdsBefore.has(secondParagraph?.id ?? -1)).toBe(false);
-  expect(parser.nodeById().get(secondParagraph?.id ?? -1)).toBe(
-    secondParagraph,
-  );
-  expect(parser.openNode()?.id).toBe(secondParagraph?.children[0]?.id);
+  if (secondParagraph?.type !== 'paragraph')
+    throw new Error('Expected a paragraph');
+  expect(nodeIdsBefore.has(secondParagraph.id)).toBe(false);
+  expect(parser.nodeById().get(secondParagraph.id)).toBe(secondParagraph);
+  expect(parser.openNode()?.id).toBe(secondParagraph.children[0]?.id);
 });
 
 test('injectProseParser preserves resolved node identity across prefix updates', () => {

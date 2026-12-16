@@ -1,6 +1,10 @@
 import { renderHook } from '@testing-library/react';
 import { createElement } from 'react';
-import { s, ɵcreateUiKit } from '@hashbrownai/core';
+import {
+  type ComponentFallbackProps,
+  s,
+  ɵcreateUiKit,
+} from '@hashbrownai/core';
 import { vi } from 'vitest';
 import { exposeComponent } from '../expose-component.fn';
 import { useStructuredChat } from './use-structured-chat';
@@ -10,7 +14,7 @@ vi.mock('./use-structured-chat', () => ({
   useStructuredChat: vi.fn(),
 }));
 
-const useStructuredChatMock = vi.mocked(useStructuredChat);
+const useStructuredChatMock = vi.mocked(useStructuredChat, { partial: true });
 
 test('useUiChat renders components from UiKit and exposed component inputs', () => {
   // Arrange
@@ -18,8 +22,8 @@ test('useUiChat renders components from UiKit and exposed component inputs', () 
     createElement('button', null, label);
   const ExtraButton = ({ label }: { label: string }) =>
     createElement('button', null, label);
-  const FallbackButton = ({ label }: { label?: string }) =>
-    createElement('span', null, label ?? 'loading');
+  const FallbackButton = ({ partialProps }: ComponentFallbackProps) =>
+    createElement('span', null, String(partialProps?.['label'] ?? 'loading'));
 
   const uiKit = ɵcreateUiKit({
     components: [
@@ -36,8 +40,12 @@ test('useUiChat renders components from UiKit and exposed component inputs', () 
   useStructuredChatMock.mockReturnValue({
     messages: [
       {
+        id: 'assistant-1',
         role: 'assistant',
-        content: {
+        json: undefined,
+        result: undefined,
+        validation: { status: 'idle' },
+        preview: {
           ui: [
             {
               UiKitButton: {
@@ -61,7 +69,7 @@ test('useUiChat renders components from UiKit and exposed component inputs', () 
         toolCalls: [],
       },
     ],
-  } as ReturnType<typeof useStructuredChat>);
+  });
 
   // Act
   const { result } = renderHook(() =>
@@ -81,7 +89,8 @@ test('useUiChat renders components from UiKit and exposed component inputs', () 
     }),
   );
 
-  const ui = result.current.messages[0]?.ui ?? [];
+  const message = result.current.messages[0];
+  const ui = message?.role === 'assistant' ? (message.ui ?? []) : [];
 
   // Assert
   expect(ui).toHaveLength(2);
@@ -106,7 +115,7 @@ test('useUiChat forwards the system prompt string unchanged', () => {
   });
   useStructuredChatMock.mockReturnValue({
     messages: [],
-  } as ReturnType<typeof useStructuredChat>);
+  });
 
   // Act
   renderHook(() =>
@@ -130,7 +139,7 @@ test('useUiChat forwards and returns shared agent state unchanged', () => {
     messages: [],
     state,
     setState,
-  } as ReturnType<typeof useStructuredChat>);
+  });
 
   // Act
   const { result } = renderHook(() =>
@@ -164,12 +173,15 @@ test('useUiChat passes activity messages through', () => {
       {
         id: 'assistant-1',
         role: 'assistant',
-        content: { ui: [] },
+        json: undefined,
+        result: undefined,
+        validation: { status: 'idle' },
+        preview: { ui: [] },
         toolCalls: [],
       },
       activity,
     ],
-  } as unknown as ReturnType<typeof useStructuredChat>);
+  });
 
   // Act
   const { result } = renderHook(() =>

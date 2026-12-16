@@ -44,9 +44,9 @@ const readingSchema = s.object('A reading list', {
     }
     @for (message of chat.value(); track $index) {
       @if (message.role === 'assistant') {
-        <p>{{ message.content?.introduction }}</p>
+        <p>{{ message.preview?.introduction }}</p>
         <ul>
-          @for (title of message.content?.titles ?? []; track $index) {
+          @for (title of message.preview?.titles ?? []; track $index) {
             <li>{{ title }}</li>
           }
         </ul>

@@ -65,21 +65,25 @@ export interface ImperativeJsonParserRef<Output> {
 /**
  * Create a streaming JSON parser backed by Angular signals.
  *
+ * Values follow the synchronous JSON parser. Use structured chat or completion
+ * for custom previews and validated results.
+ *
  * @public
  * @typeParam Schema - The Hashbrown schema used to resolve streaming values.
- * @param schema - Optional Skillet schema to resolve values from the parser state.
+ * @param schema - The Skillet schema used to resolve parser values.
  */
 export function injectImperativeJsonParser<Schema extends s.HashbrownType>(
   schema: Schema,
-): ImperativeJsonParserRef<s.Infer<Schema>>;
+): ImperativeJsonParserRef<Schema['~schema']['result']>;
 
 /**
  * Create a streaming JSON parser backed by Angular signals without schema-based value resolution.
  * When no schema is provided, `value` reflects the root parser state’s resolvedValue.
  *
  * @public
- * @param schema - Optional Skillet schema to resolve values from the parser state.
  */
+export function injectImperativeJsonParser(): ImperativeJsonParserRef<unknown>;
+
 export function injectImperativeJsonParser<Output = unknown>(
   schema?: s.HashbrownType<Output>,
 ): ImperativeJsonParserRef<Output> {

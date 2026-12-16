@@ -110,12 +110,14 @@ function lessonPoints(
     ),
   });
   const error = () => sdk('Handle a failed run', "settle('error')");
-  const parsed = () =>
+  const parsed = (field: 'content' | 'preview' = 'content') =>
     sdk(
-      'Read partial content',
-      'const serialized = JSON.stringify(message.content)',
-      'store.parsed(message.content)',
-      'store.parsed(message.content)',
+      field === 'preview'
+        ? 'Read the streaming preview'
+        : 'Read partial content',
+      `const serialized = JSON.stringify(message.${field})`,
+      `store.parsed(message.${field})`,
+      `store.parsed(message.${field})`,
     );
   const card = () =>
     sdk(
@@ -504,17 +506,17 @@ function lessonPoints(
         ),
         response: sdk(
           'Read incoming data',
-          'const serialized = JSON.stringify(message.content)',
-          'store.parsed(message.content)',
-          'JSON.stringify(message.content)',
+          'const serialized = JSON.stringify(message.preview)',
+          'store.parsed(message.preview)',
+          'JSON.stringify(message.preview)',
         ),
-        parse: parsed(),
+        parse: parsed('preview'),
         render: sdk(
           'Render typed data',
           react ? '<SummaryCard' : '<app-structured-workbench-summary',
           '/>',
-          react ? 'title={message.content' : '[title]="plan.title',
-          react ? 'steps={message.content' : '[steps]="plan.steps',
+          react ? 'title={message.preview' : '[title]="plan.title',
+          react ? 'steps={message.preview' : '[steps]="plan.steps',
         ),
         accept: runtime(
           'Commit a reviewed plan',
@@ -968,17 +970,17 @@ function lessonPoints(
         parse: local(
           'Read local plan data',
           'const origin = message?.id',
-          'store.parsed(message.content)',
-          'store.parsed(message.content)',
+          'store.parsed(message.preview)',
+          'store.parsed(message.preview)',
         ),
         render: sdk(
           'Preview the local plan',
           react
-            ? 'workbenchStructuredProps(message.content) ?'
+            ? 'workbenchStructuredProps(message.preview) ?'
             : '<app-local-models-workbench-plan',
           '/>',
-          react ? 'title: message.content' : '[title]="plan.title',
-          react ? 'steps: message.content' : '[steps]="plan.steps',
+          react ? 'title: message.preview' : '[title]="plan.title',
+          react ? 'steps: message.preview' : '[steps]="plan.steps',
         ),
         accept: sdk('Accept the local plan', 'store.accept(proposal)'),
         error: local(

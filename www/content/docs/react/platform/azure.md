@@ -116,6 +116,8 @@ This Azure route was verified against a mock server. Check it against your own r
 
 ### Structured Output
 
+Keep an object at the root of your response and tool parameters. In our Responses API checks a root-level `anyOf` failed schema validation. Put [the union](/docs/react/concept/schema#choose-a-branch-with-a-union) under a required property such as `reply`.
+
 Set `input.forwardedProps.hashbrown.responseSchema` to use Azure OpenAI native JSON schema output:
 
 ```ts

@@ -4,6 +4,7 @@ import type OpenAI from 'openai';
 import { HashbrownOpenAI } from './index';
 import type { OpenAIReasoningOption } from './stream/reasoning';
 import type { OpenAIHashbrownRunAgentInput } from './stream/types';
+import { replayOptions } from './testing/replay';
 import { historyFromEvents } from './testing/history-from-events';
 
 // Live OpenAI checks for the replay rules aimock cannot reproduce (reasoning
@@ -54,6 +55,7 @@ async function runLive(
   model: string,
   input: OpenAIHashbrownRunAgentInput,
   reasoning?: OpenAIReasoningOption,
+  turn?: 'lookup' | 'answer',
   onRequest?: (options: OpenAI.Responses.ResponseCreateParamsStreaming) => void,
 ): Promise<AGUIEvent[]> {
   return Array.fromAsync(
@@ -62,11 +64,11 @@ async function runLive(
       model,
       input,
       reasoning:
-        reasoning ??
-        (model === 'gpt-6-luna' ? { effort: 'medium' } : undefined),
+        reasoning ?? (model === 'gpt-6-luna' ? { effort: 'high' } : undefined),
       transformRequestOptions: (options) => {
-        onRequest?.(options);
-        return { ...options, max_output_tokens: 6_000 };
+        const request = turn ? replayOptions(options, turn) : options;
+        onRequest?.(request);
+        return { ...request, max_output_tokens: 6_000 };
       },
     }),
     (event) => EventSchemas.parse(event),
@@ -93,10 +95,10 @@ async function toolRoundTrip(
 ) {
   const first = liveInput(
     runId,
-    'First solve which two keys have alphabet positions summing to 38 and 28 respectively among alpha, beta and gamma. Check your arithmetic before calling any tools. Look up the two matching keys using the lookup tool, both at once, then answer in one short sentence.',
+    'Assign A=1 through Z=26. For each of alpha, beta, gamma, delta and omega, sum the letters, then multiply by the word length. Check which two products are 190 and 112. Call lookup once per matching word in parallel, using the lowercase word as query. After receiving both results, report the two facts in one sentence.',
   );
   first.tools = [LOOKUP_TOOL];
-  const firstEvents = await runLive('gpt-6-luna', first, reasoning);
+  const firstEvents = await runLive('gpt-6-luna', first, reasoning, 'lookup');
   const second: OpenAIHashbrownRunAgentInput = {
     ...first,
     runId: `${runId}-2`,
@@ -109,6 +111,7 @@ async function toolRoundTrip(
     'gpt-6-luna',
     second,
     reasoning,
+    'answer',
     (options) => {
       secondRequest = options;
     },
@@ -142,7 +145,12 @@ liveTest(
     expect(types(firstEvents)).toContain(EventType.RUN_FINISHED);
     expect(types(firstEvents)).toContain(EventType.REASONING_MESSAGE_START);
     expect(types(firstEvents)).toContain(EventType.REASONING_ENCRYPTED_VALUE);
-    expect(toolCallCount).toBeGreaterThanOrEqual(1);
+    expect(toolCallCount).toBe(2);
+    expect(functionCalls.map((call) => call.call_id)).toEqual(
+      second.messages
+        .filter((message) => message.role === 'tool')
+        .map((message) => message.toolCallId),
+    );
     expect(
       second.messages.filter((message) => message.role === 'tool'),
     ).toHaveLength(toolCallCount);
@@ -230,7 +238,7 @@ liveTest(
   async () => {
     const first = liveInput(
       'run-openai-live-text',
-      'Pick a random fruit and name it in one word.',
+      'Assign A=1 through Z=26. Which of apple, pear, lemon and plum has a letter sum of 50? Check all four sums and reply with just the fruit.',
     );
     const firstEvents = await runLive('gpt-6-luna', first);
     const second: OpenAIHashbrownRunAgentInput = {
@@ -256,6 +264,7 @@ liveTest(
     const secondEvents = await runLive(
       'gpt-6-luna',
       second,
+      undefined,
       undefined,
       (options) => {
         secondRequest = options;
@@ -296,6 +305,7 @@ liveTest(
     const events = await runLive(
       'gpt-4.1-mini',
       input,
+      undefined,
       undefined,
       (options) => {
         request = options;

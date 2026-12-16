@@ -64,6 +64,37 @@ export class ReadingAssistant {
 
 The model chooses whether to call a tool; the system instruction makes the lookup part of this feature’s expected behavior. For tools that accept arguments, add a `schema`. Forward the handler’s `AbortSignal` to cancellable I/O. Enforce access to remote data on the server even when the browser tool initiates the lookup.
 
+## Validate tool arguments
+
+What time does a 30-minute appointment end? The model can give us a start time as a string. I'd like to work with a `Date` in my handler.
+
+```ts
+import { s } from '@hashbrownai/core';
+import { createTool } from '@hashbrownai/angular';
+
+export const endTime = createTool({
+  name: 'endTime',
+  description: 'Calculate the end of a 30-minute appointment.',
+  schema: s.object('Appointment', {
+    start: s.dateTime('Start time with a time zone'),
+  }),
+  handler: async ({ start }) => {
+    const end = new Date(start.getTime() + 30 * 60 * 1000);
+    return { end: end.toISOString() };
+  },
+});
+```
+
+Suppose the model sends `{"start":"2026-12-17T09:00:00-08:00"}`. Hashbrown checks the completed arguments and passes a `Date` to the handler. The handler returns `{"end":"2026-12-17T17:30:00.000Z"}`. Look at `toolCall.args.start` in the conversation and you'll still see the original string, including the offset.
+
+While the call is pending, `args` can be `null` or incomplete. Wait for the call to finish before reading all the fields. Restoring a conversation doesn't run the validator or the handler again.
+
+What if the model leaves off the time zone? Hashbrown skips the handler and rejects the call. When `toolCall.status === 'done'` and `toolCall.result.status === 'rejected'`, check whether `toolCall.result.reason instanceof Chat.ToolValidationError`. Import `Chat` from `@hashbrownai/core`. Its `issues` include field paths such as `['start']`. The model sees the original arguments and the message `Invalid tool arguments.` The issue details stay local. Treat rejected arguments as untrusted.
+
+If you already have a Standard Schema validator, pass it as `validator` alongside a Skillet `schema`. It receives the finalized fields, including any nested transforms. Choose one validator for the root. Keep validators free of side effects. Hashbrown checks cancellation again before invoking the handler.
+
+A successful check tells us the arguments have the right shape. Your server still needs to authorize the operation and validate any tools it executes.
+
 ## Explore it in the workbench
 
 For a [two-step plan](/docs/angular/start/workbench), the model needs to know what the user has already accepted. The browser exposes `readContext` as a read-only tool. The server controls the tool declaration, response schema, and credentials.
@@ -116,12 +147,13 @@ This tool needs no arguments. Add `schema` when the model must supply values, an
 
 #### `CreateToolOptions`
 
-| Option        | Type            | Required | Description                                     |
-| ------------- | --------------- | -------- | ----------------------------------------------- |
-| `name`        | `string`        | Yes      | The name of the function that the LLM will call |
-| `description` | `string`        | Yes      | Description of what the function does           |
-| `schema`      | `s.SchemaInput` | No       | Schema defining the function arguments          |
-| `handler`     | `Function`      | Yes      | The function to execute when called             |
+| Option        | Type                 | Required | Description                                     |
+| ------------- | -------------------- | -------- | ----------------------------------------------- |
+| `name`        | `string`             | Yes      | The name of the function that the LLM will call |
+| `description` | `string`             | Yes      | Description of what the function does           |
+| `schema`      | `s.SchemaInput`      | No       | Schema defining the function arguments          |
+| `validator`   | `s.StandardSchemaV1` | No       | Check and transform a completed Skillet value   |
+| `handler`     | `Function`           | Yes      | The function to execute when called             |
 
 ---
 
@@ -129,10 +161,12 @@ This tool needs no arguments. Add `schema` when the model must supply values, an
 
 #### Schema Inputs
 
+If the model can request more than one operation, use an object with a required `request` property containing [`s.anyOf()`](/docs/angular/concept/schema#choose-a-branch-with-a-union). Skillet validates the selected operation before calling your handler once. A union at the root of the tool parameters fails on some providers.
+
 Hashbrown checks completed arguments against a Skillet schema before calling your tool handler. Choose how to describe those arguments.
 
 - **Skillet** gives you typed arguments and explicit streaming markers.
-- **Standard JSON Schema** supplies the input shape. Use a strict object with all fields required. Hashbrown runs the converted Skillet checks. Run custom library checks in the handler before reading or writing data. See [Using Zod](/docs/angular/recipes/using-zod) and [Using ArkType](/docs/angular/recipes/using-arktype).
+- **Standard JSON Schema** supplies the input shape. Use a strict object with all fields required. Hashbrown runs the converted Skillet checks. If the library also implements Standard Schema, Hashbrown automatically runs its validator and passes its output to the handler. A converter alone gives the handler the checked input shape. See [Using Zod](/docs/angular/recipes/using-zod) and [Using ArkType](/docs/angular/recipes/using-arktype).
 - **Raw JSON Schema** describes the tool to the model. The local tool executor skips Skillet validation for raw objects. Wrap a supported definition in [`s.fromJsonSchema()`](/docs/angular/concept/schema) to enable that check, or validate the arguments yourself.
 
 ---
@@ -157,13 +191,12 @@ Hashbrown checks completed arguments against a Skillet schema before calling you
 
 ##### Handler Signatures
 
-**With `input` Arguments:**
+`Chat.Tool<Name, Args, Result, HandlerArgs>` separates recorded JSON (`Args`) from validated input (`HandlerArgs`). The fourth type defaults to `Args` for existing tools. Let `createTool()` infer both types. For a standalone schema, use `s.InferToolInput<typeof schema>` to get the handler argument type.
 
 <hb-code-example header="handler">
 
 ```ts
-handler: (input: s.InferSchemaInput<Schema>, abortSignal: AbortSignal) =>
-  Promise<Result>;
+handler: (input: HandlerArgs, abortSignal: AbortSignal) => Promise<Result>;
 ```
 
 </hb-code-example>

@@ -60,12 +60,12 @@ export function TripDraft() {
       {result.error ? (
         <p role="alert">Generation failed. Try again.</p>
       ) : (
-        <pre>{JSON.stringify(result.output, null, 2)}</pre>
+        <pre>{JSON.stringify(result.preview, null, 2)}</pre>
       )}
       <button
         disabled={!canReview}
         onClick={() => {
-          const draft = reviewTrip(result.output);
+          const draft = reviewTrip(result.result);
           if (canReview && draft && input)
             setReviewed({ ...draft, sourceId: input.id });
         }}

@@ -11,13 +11,35 @@ export type Middleware = (
 ) => RequestInit | Promise<RequestInit>;
 
 /**
+ * A local failure while validating decoded tool arguments. Only the fixed
+ * error message is sent to the model. Issues are available in memory.
  * @public
  */
-export type Tool<Name, Args, Result> = {
+export class ToolValidationError extends Error {
+  readonly #issues: readonly s.ValidationIssue[];
+  /** Create a rejection that keeps validation issues out of provider history. */
+  constructor(issues: readonly s.ValidationIssue[]) {
+    super('Invalid tool arguments.');
+    this.#issues = issues;
+  }
+  /** Field paths and messages reported before the handler could run. */
+  get issues(): readonly s.ValidationIssue[] {
+    return this.#issues;
+  }
+}
+
+/**
+ * A client tool. Args describes the JSON on the recorded call. HandlerArgs
+ * describes the validated value passed to the handler.
+ * @public
+ */
+export type Tool<Name, Args, Result, HandlerArgs = Args> = {
+  /** Type-only marker for the original argument shape. */
+  readonly '~args'?: Args;
   name: Name;
   description: string;
   schema: s.SchemaInput;
-  handler: (input: Args, abortSignal: AbortSignal) => Promise<Result>;
+  handler: (input: HandlerArgs, abortSignal: AbortSignal) => Promise<Result>;
 };
 
 /**
@@ -42,11 +64,20 @@ export type UserMessage = {
   content: JsonValue;
 };
 
+/** The JSON fields available before a tool call has settled.
+ * @public
+ */
+export type PendingToolArgs<T> = unknown extends T
+  ? T
+  : T extends object
+    ? { [K in keyof T]?: PendingToolArgs<T[K]> }
+    : T;
+
 /**
  * @public
  */
 export type ToolCall<ToolUnion extends AnyTool> = Prettify<
-  ToolUnion extends Tool<infer Name, infer Args, infer Result>
+  ToolUnion extends Tool<infer Name, infer Json, infer Result, infer Input>
     ? | {
           /**
            * The subagent invocation that produced this message or requested this call.
@@ -61,7 +92,8 @@ export type ToolCall<ToolUnion extends AnyTool> = Prettify<
           role: 'tool';
           status: 'done';
           name: Name;
-          args: Args;
+          /** Original JSON, before local validation or transformation. */
+          args: '~args' extends keyof ToolUnion ? Json : Input;
           result: PromiseSettledResult<Result>;
           toolCallId: string;
 
@@ -88,7 +120,10 @@ export type ToolCall<ToolUnion extends AnyTool> = Prettify<
           role: 'tool';
           status: 'pending';
           name: Name;
-          args: Args;
+          /** Streaming JSON can be absent or incomplete until the call settles. */
+          args: PendingToolArgs<
+            '~args' extends keyof ToolUnion ? Json : Input
+          > | null;
           toolCallId: string;
           progress?: number;
 
@@ -254,6 +289,59 @@ export type ServerToolCall = {
   /** The id of the tool call that spawned this one, when nested. */
   parentToolCallId?: string;
 };
+
+/**
+ * Validation state for a single structured answer.
+ * @public
+ */
+export type Validation<Result> =
+  | { readonly status: 'idle' }
+  | { readonly status: 'validating' }
+  | { readonly status: 'valid'; readonly value: Result }
+  | {
+      readonly status: 'invalid';
+      readonly issues: readonly s.ValidationIssue[];
+    };
+
+/**
+ * The JSON sent by the model, its display value and the accepted application value.
+ * @public
+ */
+export type StructuredAnswer<Json, Preview, Result> = {
+  readonly json: Json | undefined;
+  readonly preview: Preview | undefined;
+} & (
+  | {
+      readonly result: Result;
+      readonly validation: Extract<Validation<Result>, { status: 'valid' }>;
+    }
+  | {
+      readonly result: undefined;
+      readonly validation: Exclude<Validation<Result>, { status: 'valid' }>;
+    }
+);
+
+/**
+ * A structured assistant retains the original id, tools and annotations.
+ * @public
+ */
+export type StructuredAssistantMessage<
+  Json,
+  Preview,
+  Result,
+  Tools extends AnyTool,
+> = Omit<AssistantMessage<never, Tools>, 'content'> &
+  StructuredAnswer<Json, Preview, Result>;
+
+/**
+ * A message in a structured chat. Narrow by role to read the assistant's answer.
+ * @public
+ */
+export type StructuredMessage<Json, Preview, Result, Tools extends AnyTool> =
+  | UserMessage
+  | StructuredAssistantMessage<Json, Preview, Result, Tools>
+  | ActivityMessage
+  | ErrorMessage;
 
 /**
  * @public
@@ -443,6 +531,20 @@ export type MessageInput<Output, Tools extends AnyTool> =
   | AssistantMessageInput<Output, Tools>
   | ErrorMessage
   | ActivityMessageInput;
+
+/**
+ * Structured history accepts the original JSON in assistant content. Map an
+ * assistant view back to JSON before submitting it to another conversation.
+ * @public
+ */
+export type StructuredMessageInput<Json, Tools extends AnyTool> =
+  | Exclude<MessageInput<Json, Tools>, { role: 'assistant' }>
+  | (AssistantMessageInput<Json, Tools> & {
+      readonly json?: never;
+      readonly preview?: never;
+      readonly result?: never;
+      readonly validation?: never;
+    });
 
 /**
  * A `Chat.MessageInput` for any output and tool set.

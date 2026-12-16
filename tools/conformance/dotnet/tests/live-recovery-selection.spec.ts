@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { selectReleaseRecoveryPackages } from '../harness/live-recovery-package';
+import {
+  recoveryNpmVersion,
+  selectReleaseRecoveryPackages,
+} from '../harness/live-recovery-package';
 
 const hash = (bytes: string) =>
   createHash('sha256').update(bytes).digest('hex');
@@ -115,4 +118,38 @@ test('rejects historical, ranged and mixed origins even with locally resealed po
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('candidate recovery accepts a coordinated bump without moving the public baseline', () => {
+  const manifests = ['0.10.0', '0.10.0', '0.10.0'];
+
+  const candidate = recoveryNpmVersion('candidate', manifests);
+  const published = recoveryNpmVersion('public', manifests);
+
+  expect(candidate).toBe('0.10.0');
+  expect(published).toBe('0.9.0');
+});
+
+test('candidate recovery rejects missing, mixed and ranged source versions', () => {
+  const invalid = [
+    [],
+    ['0.10.0', '0.9.0', '0.10.0'],
+    ['^0.10.0', '^0.10.0', '^0.10.0'],
+  ];
+
+  for (const versions of invalid) {
+    expect(() => recoveryNpmVersion('candidate', versions)).toThrow();
+  }
+});
+
+test('recovery selects one exact RC across the candidate SDKs', () => {
+  const rc = '0.10.0-rc.0';
+
+  const selected = recoveryNpmVersion('candidate', [rc, rc, rc]);
+
+  expect(selected).toBe(rc);
+  expect(() => recoveryNpmVersion('candidate', [rc, rc, '0.10.0'])).toThrow();
+  expect(() =>
+    recoveryNpmVersion('candidate', Array(3).fill('0.10.0-rc.01')),
+  ).toThrow();
 });

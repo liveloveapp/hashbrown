@@ -144,6 +144,10 @@ await build({
           includeDependenciesRecursively: false,
           groups: [
             {
+              name: 'react-runtime',
+              test: /node_modules\/(?:react|react-dom|scheduler)\//,
+            },
+            {
               name: 'workbench',
               test: /dist\/docs-quickstart\/compiled\/runtime\//,
             },

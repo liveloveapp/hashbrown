@@ -197,7 +197,8 @@ export function observeWorkbenchLocalRun(
     readonly messages: readonly {
       readonly id?: string;
       readonly role: string;
-      readonly content?: unknown;
+      readonly preview?: unknown;
+      readonly result?: unknown;
     }[];
     readonly origins: Readonly<Partial<Record<string, ProposalOrigin>>>;
     readonly busy: boolean;
@@ -234,7 +235,7 @@ export function observeWorkbenchLocalRun(
     origin.revision !== snapshot.application.revision
   )
     return;
-  store.parsed(message.content);
+  store.parsed(message.preview);
   if (run.busy) return;
   const finished = snapshot.events.some(
     (event) =>
@@ -247,7 +248,8 @@ export function observeWorkbenchLocalRun(
   );
   if (!finished) return;
   store.settle(
-    !run.interrupted &&
+    message.result !== undefined &&
+      !run.interrupted &&
       (run.finishReason === undefined || run.finishReason === 'stop') &&
       finished
       ? 'complete'

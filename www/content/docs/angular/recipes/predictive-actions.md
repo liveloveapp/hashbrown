@@ -53,7 +53,7 @@ export class ArticleSuggestions {
     system: 'Suggest one next action. Do not execute it.',
   });
   preview() {
-    return JSON.stringify(this.result.value(), null, 2);
+    return JSON.stringify(this.result.preview(), null, 2);
   }
   generate() {
     this.input.set({

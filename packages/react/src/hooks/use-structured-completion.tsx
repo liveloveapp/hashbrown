@@ -28,6 +28,8 @@ export interface UseStructuredCompletionOptions<
   Input,
   Schema extends s.SchemaOutput,
   State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
+  ValidatorInput = unknown,
 > {
   /**
    * The input string to predict from.
@@ -43,6 +45,8 @@ export interface UseStructuredCompletionOptions<
    * The schema to use for the chat.
    */
   schema: Schema;
+  /** Validate the completed Skillet value. */
+  validator?: s.ValidatorFor<Schema, Result, ValidatorInput>;
 
   /**
    * The initial shared agent state.
@@ -92,10 +96,23 @@ export interface UseStructuredCompletionOptions<
  * The result object-type returned by the `useStructuredCompletion` hook that provides the structured output and state for the completion.
  *
  * @public
- * @typeParam Output - The type of the output from the chat.
+ * @typeParam Schema - The schema for the JSON document, preview and completed result.
  * @typeParam State - The shared agent state owned by the runtime.
  */
-export interface UseStructuredCompletionResult<Output, State = unknown> {
+export interface UseStructuredCompletionResult<
+  Schema extends s.SchemaOutput,
+  State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
+> {
+  /** Complete model JSON before transformations. */
+  readonly json: s.InferSchemaInput<Schema> | undefined;
+  /** Latest display value, including partial results. */
+  readonly preview: s.InferPreview<Schema> | undefined;
+  /** Value accepted by the schema. */
+  readonly result: Result | undefined;
+  /** Validation state for the current answer. */
+  readonly validation: Chat.Validation<Result>;
+
   /** The current interrupt batch, retained until resume is acknowledged. */
   readonly pendingInterrupts: PendingInterruptBatch | undefined;
   /** Whether the whole resumed interaction is executing. */
@@ -142,14 +159,9 @@ export interface UseStructuredCompletionResult<Output, State = unknown> {
   setState(state: State): void;
 
   /**
-   * The output of the chat.
-   */
-  output: Output | null;
-
-  /**
    * Reload the chat, useful for retrying when an error occurs.
    */
-  reload: () => void;
+  reload: () => boolean;
 
   /**
    * The error encountered during chat operations, if any.
@@ -240,7 +252,7 @@ export interface UseStructuredCompletionResult<Output, State = unknown> {
  * @example
  * In this example, the LLM will predict a color palette based on a given theme or mood.
  * ```tsx
- * const { output } = useStructuredCompletion({
+ * const { preview, result } = useStructuredCompletion({
  *   system: `Predict a color palette based on the given mood or theme. For example,
  *   if the theme is "Calm Ocean", suggest appropriate colors.`,
  *   input: theme,
@@ -257,8 +269,16 @@ export function useStructuredCompletion<
   Input,
   Schema extends s.SchemaOutput,
   State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
+  ValidatorInput = unknown,
 >(
-  options: UseStructuredCompletionOptions<Input, Schema, State>,
-): UseStructuredCompletionResult<s.InferSchemaOutput<Schema>, State> {
+  options: UseStructuredCompletionOptions<
+    Input,
+    Schema,
+    State,
+    Result,
+    ValidatorInput
+  >,
+): UseStructuredCompletionResult<Schema, State, Result> {
   return useStructuredCompletionWithMessage(options).result;
 }

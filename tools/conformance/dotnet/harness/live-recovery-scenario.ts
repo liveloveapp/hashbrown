@@ -226,7 +226,8 @@ function assertNative(
   assert.equal(evidence.pid, worker.pid);
   assert.equal(evidence.phase, worker.phase);
   assert.equal(evidence.calls.length, expected);
-  const selected = LIVE_PROJECTS.find((entry) => entry.name === project)!;
+  const selected = LIVE_PROJECTS.find((entry) => entry.name === project);
+  assert.ok(selected);
   for (const call of evidence.calls) {
     assert.equal(call.completed, true);
     assert.equal(call.disposed, true);
@@ -282,6 +283,7 @@ function workerEvidence(
   };
 }
 function readResponsesInput(call: NativeCall): {
+  input: readonly Record<string, unknown>[];
   calls: RecoveryCall[];
   results: RecoveryResult[];
 } {
@@ -297,6 +299,7 @@ function readResponsesInput(call: NativeCall): {
     ),
   );
   return {
+    input: items,
     calls: items
       .filter((item) => item['type'] === 'function_call')
       .map((item) => ({
@@ -429,9 +432,8 @@ export async function runLiveRecoveryCase(options: {
   await packages.assertAnchored();
   budget.assertActive();
   const signal = budget.signal;
-  const selected = LIVE_PROJECTS.find(
-    (entry) => entry.name === record.project,
-  )!;
+  const selected = LIVE_PROJECTS.find((entry) => entry.name === record.project);
+  assert.ok(selected);
   const origin = options.origins[selected.framework];
   const origins = Object.values(options.origins);
   const threadId = `release-recovery-${randomUUID()}`;
@@ -603,17 +605,19 @@ export async function runLiveRecoveryCase(options: {
       record.project,
       !!options.deterministicControl,
     );
+    const pendingSession = pendingPhysical.session;
+    assert.ok(pendingSession);
     const prefix = canonical(pendingPhysical).messages;
     const originalCalls = originalNative.calls[0].outputs.flatMap(
       (output) => output.calls,
     );
     const originalEffects = await effects(original);
-    const pendingPayload = JSON.parse(pendingPhysical.session!.payload);
+    const pendingPayload = JSON.parse(pendingSession.payload);
     assertDeferredRecoveryPending({
       emitted: originalCalls,
       publicCalls: canonicalCalls(prefix),
       publicResults: canonicalResults(prefix),
-      generation: pendingPhysical.session!.generation,
+      generation: pendingSession.generation,
       payload: pendingPayload,
       invocations: pendingPhysical.invocations,
       effects: originalEffects,
@@ -641,6 +645,7 @@ export async function runLiveRecoveryCase(options: {
     ]);
     const entry = observer.entries(scope)[0];
     assert.ok(entry);
+    assert.equal(entry.canonicalCallId, browserCall.id);
     assert.deepEqual(entry.result, weather);
     assert.equal(computations, 1);
     const originalRequests = runRequests(proxy, threadId);
@@ -705,15 +710,16 @@ export async function runLiveRecoveryCase(options: {
     const rawPending = latestRead(proxy, threadId);
     assert.equal(rawPending.schemaVersion, 2);
     assert.equal(rawPending.disposition, 'Pending');
-    assert.equal(rawPending.serverRevision, pendingPhysical.session!.revision);
+    assert.equal(rawPending.serverRevision, pendingSession.revision);
     assert.deepEqual(rawPending.snapshot?.messages, prefix);
     assert.deepEqual(rawPending.snapshot?.pendingBrowserRecovery, {
       protocolVersion: 1,
-      serverRevision: pendingPhysical.session!.revision,
+      serverRevision: pendingSession.revision,
       callIds: [browserCall.id],
     });
+    assert.ok(pendingUi.pending);
     assert.deepEqual(
-      pendingUi.pending!.toolCalls.map((call) => call.id),
+      pendingUi.pending.toolCalls.map((call) => call.id),
       [browserCall.id],
     );
     assert.deepEqual(await evidence(replacement), beforeReadNative);
@@ -749,7 +755,7 @@ export async function runLiveRecoveryCase(options: {
           () => physical(replacement),
           (value) =>
             value.session?.state === 'Ready' &&
-            value.session.revision > pendingPhysical.session!.revision &&
+            value.session.revision > pendingSession.revision &&
             JSON.parse(value.session.payload).turnCompleted === true &&
             canonicalResults(canonical(value).messages).length === 2,
         );
@@ -785,7 +791,7 @@ export async function runLiveRecoveryCase(options: {
               content: entry.serializedResult,
             },
           ],
-          pendingPhysical.session!.revision,
+          pendingSession.revision,
           requests[1].input,
           canonical(committedPhysical).messages,
         );
@@ -844,7 +850,7 @@ export async function runLiveRecoveryCase(options: {
       () => physical(replacement),
       (value) =>
         value.session?.state === 'Ready' &&
-        value.session.revision > pendingPhysical.session!.revision,
+        value.session.revision > pendingSession.revision,
     );
     if (committedPhysical) assert.deepEqual(saved, committedPhysical);
     const savedMessages = canonical(saved).messages;
@@ -879,7 +885,9 @@ export async function runLiveRecoveryCase(options: {
       originalCalls,
       canonicalResults(savedMessages),
     );
-    assert.equal(JSON.parse(saved.session!.payload).turnCompleted, true);
+    assert.ok(saved.session);
+    const savedPayload = JSON.parse(saved.session.payload);
+    assert.equal(savedPayload.turnCompleted, true);
     assertCandidateContinuation(
       prefix,
       [
@@ -889,7 +897,7 @@ export async function runLiveRecoveryCase(options: {
           content: entry.serializedResult,
         },
       ],
-      pendingPhysical.session!.revision,
+      pendingSession.revision,
       captured[1].input,
       savedMessages,
     );
@@ -905,27 +913,28 @@ export async function runLiveRecoveryCase(options: {
     assertCandidatePersistedRecoveryAbsent({
       publicRequest: {
         saved: canonical(saved),
-        actualProviderRequest: { input: continued.calls[0].wire!.input },
+        actualProviderRequest: { input: continuedInput.input },
       },
       configuration: (await status(fresh.page)).configuration,
-      nativeJson: JSON.parse(saved.session!.payload).nativeJson,
+      nativeJson: savedPayload.nativeJson,
     });
     const observeCompleted = async (
       canonicalHistorySha256: string,
     ): Promise<CompletedRecoveryObservation> => {
       const native = await evidence(replacement);
       const physicalState = await physical(replacement);
+      assert.ok(physicalState.session);
       const ui = await status(fresh.page);
       return {
         disposition: 'Completed',
         schemaVersion: 2,
-        serverRevision: physicalState.session!.revision,
+        serverRevision: physicalState.session.revision,
         canonicalHistorySha256,
         physicalHistorySha256: recoveryDigest(
           canonical(physicalState).messages,
         ),
         nativeHistorySha256: recoveryDigest(
-          JSON.parse(JSON.parse(physicalState.session!.payload).nativeJson),
+          JSON.parse(JSON.parse(physicalState.session.payload).nativeJson),
         ),
         attempts: native.calls.length,
         wireCalls: native.calls.filter((call) => call.wire).length,
@@ -949,10 +958,7 @@ export async function runLiveRecoveryCase(options: {
       proxy.armReadEffect(threadId, async () => {
         const current = canonical(await physical(replacement));
         const nativeInput = {
-          ...JSON.parse(
-            JSON.parse((await physical(replacement)).session!.payload)
-              .publicRequest,
-          ),
+          ...current,
           runId: randomUUID(),
           messages: [
             ...current.messages,
@@ -1020,7 +1026,8 @@ export async function runLiveRecoveryCase(options: {
       assert.equal(envelope.schemaVersion, 2);
       assert.equal(envelope.disposition, 'Completed');
       try {
-        assert.deepEqual(envelope.snapshot?.messages, savedMessages);
+        assert.ok(envelope.snapshot);
+        assert.deepEqual(envelope.snapshot.messages, savedMessages);
       } catch {
         throw new Error('RECOVERY_COMPLETED_HISTORY_INVALID');
       }
@@ -1030,7 +1037,7 @@ export async function runLiveRecoveryCase(options: {
         originalCalls,
       );
       const after = await observeCompleted(
-        recoveryDigest(envelope.snapshot!.messages),
+        recoveryDigest(envelope.snapshot.messages),
       );
       assertCompletedRecoveryInert(beforeAdoption, after);
       assert.deepEqual(await physical(replacement), saved);
@@ -1125,7 +1132,7 @@ export async function runLiveRecoveryCase(options: {
     );
     assert.equal(
       finalInvocation.dispatch_generation,
-      pendingPhysical.session!.generation + 1,
+      pendingSession.generation + 1,
     );
     assert.equal(
       recoveryJson(JSON.parse(finalInvocation.descriptor)),
@@ -1188,8 +1195,8 @@ export async function runLiveRecoveryCase(options: {
         disposition: rawPending.disposition,
         schemaVersion: rawPending.schemaVersion,
         serverRevision: rawPending.serverRevision,
-        physicalRevision: pendingPhysical.session!.revision,
-        generation: pendingPhysical.session!.generation,
+        physicalRevision: pendingSession.revision,
+        generation: pendingSession.generation,
         calls: originalCalls,
       },
       browser: {
@@ -1203,14 +1210,14 @@ export async function runLiveRecoveryCase(options: {
               value.kind === 'downstream-closed' &&
               value.receiptId === entry.receiptId,
           ),
-        canonicalCallId: entry.canonicalCallId!,
+        canonicalCallId: entry.canonicalCallId,
         result: entry.result,
       },
       server: {
         originalEffects: originalEffects.count,
         capturedGeneration: pendingPhysical.invocations[0].captured_generation,
         finalCapturedGeneration: finalInvocation.captured_generation,
-        dispatchGeneration: finalInvocation.dispatch_generation!,
+        dispatchGeneration: finalInvocation.dispatch_generation,
         finalEffects: finalEffects.count,
         originalDispatches: pendingPhysical.invocations.filter(
           (call) => call.name === 'lookupAirport' && call.state === 'Completed',
@@ -1224,7 +1231,7 @@ export async function runLiveRecoveryCase(options: {
         count: captured.filter(
           (item) => item.input.forwardedProps?.hashbrown?.recovery,
         ).length,
-        revision: pendingPhysical.session!.revision,
+        revision: pendingSession.revision,
         callIds: [browserCall.id],
         result: entry.result,
       },

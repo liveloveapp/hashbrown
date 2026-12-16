@@ -8,6 +8,23 @@ export function candidateAcceptanceObject(
 ): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+
+/** Matches a finished public structured chat message without treating a preview as a validated result. */
+export function isCandidateStructuredAnswer(
+  message: Record<string, unknown>,
+  answer: string,
+): boolean {
+  return (
+    message.role === 'assistant' &&
+    candidateAcceptanceObject(message.result) &&
+    message.result.answer === answer &&
+    candidateAcceptanceObject(message.validation) &&
+    message.validation.status === 'valid' &&
+    candidateAcceptanceObject(message.validation.value) &&
+    message.validation.value.answer === answer
+  );
+}
+
 type HistoryAtom =
   | Readonly<{ kind: 'text'; role: string; text: string }>
   | Readonly<{ kind: 'call' | 'result'; id: string }>;
@@ -426,8 +443,10 @@ export interface CandidateFaultObservation {
     routeEpoch?: number;
     /** Producer-owned local disposal cause; acceptance independently validates its proof. */
     faultCause?: string;
-    /** Producer-observed delivery boundary; only before-write is supported. */
+    /** Producer-observed delivery boundary. */
     faultStage?: string;
+    /** Body receipt for the pending non-backpressured write. */
+    pendingWriteSeq?: number;
     /** Actual persisted downstream-close sequence referenced by the fault. */
     downstreamCloseSeq?: number;
     seq?: number;
@@ -984,13 +1003,17 @@ function assertCandidateMalformedOutcome(
   } else {
     const fault = only('fault');
     terminal = only('downstream-closed');
-    const typed = ['faultCause', 'faultStage', 'downstreamCloseSeq'].some(
-      (key) => Object.hasOwn(fault, key),
-    );
+    const typed = [
+      'faultCause',
+      'faultStage',
+      'downstreamCloseSeq',
+      'pendingWriteSeq',
+    ].some((key) => Object.hasOwn(fault, key));
     if (typed) {
+      const duringWrite = fault.faultStage === 'write';
       assert.equal(
         fault.reason,
-        'Downstream closed',
+        duringWrite ? 'Downstream closed during write' : 'Downstream closed',
         'Unexpected malformed proxy fault',
       );
       assert.equal(
@@ -998,11 +1021,14 @@ function assertCandidateMalformedOutcome(
         'downstream-closed',
         'Owned disposal cause required',
       );
-      assert.equal(
-        fault.faultStage,
-        'before-write',
-        'Owned prewrite disposal stage required',
-      );
+      if (!duringWrite) {
+        assert.equal(
+          fault.faultStage,
+          'before-write',
+          'Owned prewrite disposal stage required',
+        );
+        assert.ok(!Object.hasOwn(fault, 'pendingWriteSeq'));
+      }
       assert.ok(
         Number.isSafeInteger(fault.downstreamCloseSeq) &&
           Number(fault.downstreamCloseSeq) > 0,
@@ -1014,6 +1040,31 @@ function assertCandidateMalformedOutcome(
         'Owned disposal must reference the unique actual downstream close',
       );
       const original = only('request');
+      if (duringWrite) {
+        // A pending write cannot be followed by another delivery, drain or
+        // upstream read. Match the last same-request receipt before closure.
+        const pending = records[records.indexOf(terminal) - 1];
+        assert.ok(
+          pending &&
+            pending.kind === 'delivered-body' &&
+            pending.bytes.length > 0,
+        );
+        assert.equal(fault.pendingWriteSeq, sequence(pending));
+        assert.ok(sequence(mutation) < sequence(pending));
+        for (const key of [
+          'requestId',
+          'scenarioId',
+          'threadId',
+          'workerId',
+          'routeEpoch',
+        ] as const) {
+          assert.equal(
+            pending[key],
+            original[key],
+            'Pending write request scope differs',
+          );
+        }
+      }
       for (const key of [
         'requestId',
         'scenarioId',
@@ -2660,6 +2711,13 @@ export function assertCandidateOrdinaryThreadQualification(
     assert.ok(
       arr(publicState.messages).some((item) => {
         const message = obj(item);
+        if (facade === 'structured-chat') {
+          if (!isCandidateStructuredAnswer(message, 'Ordinary complete'))
+            return false;
+          assert.deepEqual(message.result, expectedPublicAnswer);
+          assert.deepEqual(obj(message.validation).value, expectedPublicAnswer);
+          return true;
+        }
         return (
           message.role === 'assistant' &&
           JSON.stringify(message.content) ===

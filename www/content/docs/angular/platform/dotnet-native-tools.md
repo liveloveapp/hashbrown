@@ -27,7 +27,7 @@ See the starter's [composition and compatibility tables](/docs/angular/platform/
 
 ## Install the pinned preview from NuGet.org
 
-Use .NET SDK `10.0.402` and a `Microsoft.NET.Sdk.Web` application targeting `net10.0`, with nullable and implicit usings enabled. Add this single exact package reference; its nuspec supplies the tested dependencies. Commit the generated lockfile and restore with `--locked-mode`:
+Use .NET SDK `10.0.405` and a `Microsoft.NET.Sdk.Web` application targeting `net10.0`, with nullable and implicit usings enabled. Add this single exact package reference; its nuspec supplies the tested dependencies. Commit the generated lockfile and restore with `--locked-mode`:
 
 Install [`Hashbrown.AspNetCore` `0.1.0-preview.1`](https://www.nuget.org/packages/Hashbrown.AspNetCore/0.1.0-preview.1) from NuGet.org with an exact version pin, then create the lockfile. Commit the generated lockfile and use locked restore for subsequent builds:
 

@@ -50,6 +50,14 @@ const createChatStub = (
     state: signal<unknown>(undefined),
     setState: vi.fn(),
     value: valueSignal,
+    result: computed(
+      () => valueSignal().findLast((m) => m.role === 'assistant')?.result,
+    ),
+    validation: computed(() => ({
+      status: valueSignal().length ? 'valid' : 'idle',
+    })),
+    preview: signal(undefined),
+    json: signal(undefined),
     status,
     error,
     isLoading: signal(false),
@@ -170,7 +178,7 @@ test('structuredCompletionResource snapshot uses the exposed completion value', 
   const error = signal<Error | undefined>(undefined);
   structuredChatResourceMock.mockReturnValue(
     createChatStub(
-      signal<any[]>([{ role: 'assistant', content: completion }]),
+      signal<any[]>([{ role: 'assistant', toolCalls: [], result: completion }]),
       status,
       error,
     ),
@@ -201,7 +209,7 @@ test('the completion exposes the assistant message its value comes from', () => 
   const assistant = {
     id: 'assistant-7',
     role: 'assistant',
-    content: { summary: 'Completed response' },
+    result: { summary: 'Completed response' },
     toolCalls: [],
   };
   structuredChatResourceMock.mockReturnValue(
@@ -226,7 +234,7 @@ test('the completion exposes the assistant message its value comes from', () => 
 
   // Assert
   expect(message()).toBe(assistant);
-  expect(ref.value()).toBe(assistant.content);
+  expect(ref.value()).toBe(assistant.result);
 });
 
 test.each([
@@ -239,7 +247,7 @@ test.each([
   const error = signal<Error | undefined>(undefined);
   structuredChatResourceMock.mockReturnValue(
     createChatStub(
-      signal<any[]>([{ role: 'assistant', content: output }]),
+      signal<any[]>([{ role: 'assistant', toolCalls: [], result: output }]),
       status,
       error,
     ),
@@ -268,7 +276,11 @@ test('structuredCompletionResource propagates terminal errors through value', ()
   const status = signal<ResourceStatus>('resolved');
   const error = signal<Error | undefined>(undefined);
   const messages = signal<any[]>([
-    { role: 'assistant', content: { summary: 'Completed response' } },
+    {
+      role: 'assistant',
+      toolCalls: [],
+      result: { summary: 'Completed response' },
+    },
   ]);
   const value = computed(() => {
     if (status() === 'error') {
@@ -302,7 +314,7 @@ test('structuredCompletionResource keeps its value when an activity trails the a
   const assistant = {
     id: 'assistant-1',
     role: 'assistant',
-    content: { summary: 'Completed response' },
+    result: { summary: 'Completed response' },
     toolCalls: [],
   };
   structuredChatResourceMock.mockReturnValue(
@@ -332,5 +344,5 @@ test('structuredCompletionResource keeps its value when an activity trails the a
   );
 
   expect(message()).toBe(assistant);
-  expect(ref.value()).toBe(assistant.content);
+  expect(ref.value()).toBe(assistant.result);
 });

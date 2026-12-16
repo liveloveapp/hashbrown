@@ -544,3 +544,17 @@ assert.throws(() => verifyNegativeFiles(actual, sdk), /package bytes/);
 
   expect(result.trim()).toBe('passed');
 });
+
+test('candidate archives accept exact release candidates and reject ranges and malformed suffixes', () => {
+  const body = `
+const records = (version) => Object.fromEntries(names.map(name => [name, { ...archives[name], version }]));
+candidate.validateManifest(manifest, records('0.10.0-rc.0'), baseline);
+for (const version of ['^0.10.0-rc.0', '0.10.0-rc.00', '0.10.0-rc', '0.10.0-rc.1+build']) {
+  assert.throws(() => candidate.validateManifest(manifest, records(version), baseline), /identity/);
+}
+`;
+
+  const result = probe(body);
+
+  expect(result.trim()).toBe('passed');
+});

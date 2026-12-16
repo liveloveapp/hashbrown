@@ -53,9 +53,9 @@ export function ReadingRequest() {
       {chat.messages.map((message, index) =>
         message.role === 'assistant' ? (
           <article key={index}>
-            <p>{message.content?.introduction}</p>
+            <p>{message.preview?.introduction}</p>
             <ul>
-              {(message.content?.titles ?? []).map((title, i) => (
+              {(message.preview?.titles ?? []).map((title, i) => (
                 <li key={i}>{title}</li>
               ))}
             </ul>

@@ -90,14 +90,15 @@ export class StructuredWorkbenchSession {
       const message = this.chat.lastAssistantMessage();
       if (!message || this.origins()[message.id]?.turn !== snapshot.turn)
         return;
-      const serialized = JSON.stringify(message.content);
+      const serialized = JSON.stringify(message.preview);
       if (serialized && serialized !== this.recorded) {
         this.recorded = serialized;
-        this.store.parsed(message.content);
+        this.store.parsed(message.preview);
       }
       if (!this.chat.isLoading() && this.chat.lastRunFinishReason())
         this.store.settle(
-          this.chat.lastRunFinishReason() === 'stop' &&
+          message.result !== undefined &&
+            this.chat.lastRunFinishReason() === 'stop' &&
             !this.chat.pendingInterrupts()
             ? 'complete'
             : 'error',
@@ -212,7 +213,7 @@ export class StructuredPlanCard {
         @if (message.role === 'user') {
           <p class="wb-user">{{ message.content }}</p>
         } @else if (message.role === 'assistant') {
-          @if (planProps(message.content); as plan) {
+          @if (planProps(message.preview); as plan) {
             <app-structured-workbench-summary
               [title]="plan.title ?? ''"
               [steps]="plan.steps ?? []"

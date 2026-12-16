@@ -12,6 +12,18 @@ vi.mock('@hashbrownai/core', async (importOriginal) => {
   return {
     ...actual,
     createChatRuntime: createChatRuntimeMock,
+    ɵstructuredChat: (
+      runtime: Pick<ReturnType<typeof actual.createChatRuntime>, 'messages'>,
+    ) => {
+      const snapshot = { messages: runtime.messages(), validating: false };
+      return {
+        signal: Object.assign(() => snapshot, {
+          subscribe: () => () => undefined,
+        }),
+        start: () => () => undefined,
+        configure: vi.fn(),
+      };
+    },
     ɵassertRuntimeMessageSchedulingAllowed: vi.fn(),
   };
 });
@@ -152,10 +164,11 @@ test('useStructuredChat applies a changed schema and ignores an equal one', () =
   createChatRuntimeMock.mockReturnValue(runtime);
   const first = () => s.object('Answer', { risk: s.string('Risk level') });
   const second = s.object('Answer', { score: s.number('Risk score') });
+  const initialProps: { schema: s.SchemaOutput } = { schema: first() };
   const { rerender } = renderHook(
     ({ schema }: { schema: s.SchemaOutput }) =>
       useStructuredChat({ system: 'You are a portfolio analyst.', schema }),
-    { initialProps: { schema: first() }, wrapper: ProviderWrapper },
+    { initialProps, wrapper: ProviderWrapper },
   );
   const initial = createChatRuntimeMock.mock.calls[0]?.[0].responseSchema;
   runtime.updateOptions.mockClear();
@@ -248,7 +261,7 @@ function createRuntimeStub({
     stop: vi.fn(),
     setState: vi.fn(),
     setMessages: vi.fn(),
-  } as never;
+  };
 }
 
 function createMutableSignal<T>(initialValue: T) {

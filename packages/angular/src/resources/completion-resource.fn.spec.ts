@@ -502,13 +502,13 @@ function createRuntimeStub({
     threadLoadError: createSignal(undefined),
     threadSaveError: createSignal(undefined),
     start: vi.fn(() => vi.fn()),
-    updateOptions: vi.fn(),
+    updateOptions: vi.fn<(options: Record<string, unknown>) => void>(),
     sendMessage: vi.fn(),
     resendMessages: vi.fn(),
     stop: vi.fn(),
     setMessages: vi.fn((nextMessages) => messagesSignal.set(nextMessages)),
     setState: vi.fn(),
-  } as never;
+  };
 }
 
 function getLastUpdateOptions(runtime: {

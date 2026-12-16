@@ -75,9 +75,11 @@ export function injectMapFilter(
   const sync = createFilterSync(store, () => resource.stop());
   inject(DestroyRef).onDestroy(() => sync.dispose());
 
-  // An Angular resource's value() throws while it is in error.
   const output = computed<unknown>(() =>
-    resource.status() === 'error' ? null : resource.value(),
+    resource.status() === 'error'
+      ? null
+      : ((resource.isLoading() ? resource.preview() : resource.result()) ??
+        null),
   );
   const failure = signal<Error | null>(null);
   // The completion error already handled, so a lingering one is not re-read.

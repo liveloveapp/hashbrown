@@ -100,7 +100,7 @@ test('React explicitly prepares, streams a native typed plan and accepts only th
   };
   chat.messages = [
     user,
-    { id: 'answer', role: 'assistant', content: proposal },
+    { id: 'answer', role: 'assistant', preview: proposal, result: proposal },
   ];
   const store = sdk.store;
   if (!store) throw new Error('Missing store');

@@ -9,20 +9,21 @@ meta:
 
 An order lookup needs a string from the model and a valid order number before it can query a store. Let’s use ArkType to describe the input and check the number in a React tool.
 
-Install `arktype` in your application with `npm install arktype` if you don’t already use it. Choose a version that exposes [Standard JSON Schema](https://standardschema.dev/) input and output converters.
+Install `arktype` in your application with `npm install arktype` if you don’t already use it. Choose a version that implements both [Standard JSON Schema and Standard Schema](https://standardschema.dev/).
 
 <hb-diagram diagram="concept-tools-round-trip"> </hb-diagram>
 
 ## Define the tool
 
-Use `'+': 'reject'` to close the object to extra keys. Without this rule, the exported schema can allow undeclared properties, which Skillet rejects. Use a second ArkType definition to check the order code before looking it up.
+Create a file named `lookup-order.ts`. We’ll reuse its `order` schema for the response.
+
+Use `'+': 'reject'` to close the object to extra keys. Without this rule, the exported schema can allow undeclared properties, which Skillet rejects. Use a regular expression to check the order code before the lookup.
 
 ```ts
 import { useTool } from '@hashbrownai/react';
 import { type } from 'arktype';
 
-const lookup = type({ '+': 'reject', code: 'string' });
-const order = type({ '+': 'reject', code: /^HB-[0-9]+$/ });
+export const order = type({ '+': 'reject', code: /^HB-[0-9]+$/ });
 
 function findOrder(code: string) {
   return { code, status: code === 'HB-42' ? 'shipped' : 'unknown' };
@@ -32,32 +33,38 @@ export function useOrderLookup() {
   return useTool({
     name: 'lookupOrder',
     description: 'Look up an order by its HB- number',
-    schema: lookup,
+    schema: order,
     deps: [],
-    handler: async (input) => {
-      const result = order(input);
-      if (result instanceof type.errors) {
-        throw new Error('Expected an order like HB-42');
-      }
-      return findOrder(result.code);
-    },
+    handler: async ({ code }) => findOrder(code),
   });
 }
 ```
 
-Call `useOrderLookup()` at the top level of your component and pass the returned tool to the chat’s `tools` array. Try `HB-42` and then `42`. Both are strings, so both fit the model’s schema. Only the first reaches `findOrder`. Replace the sample lookup with your own authorized data access.
+Call `useOrderLookup()` at the top level of your component and pass the returned tool to the chat’s `tools` array. Try `HB-42` and then `42`. Only `HB-42` reaches the handler. If the model supplies `42`, the tool call keeps that value in `args.code` and its result is rejected. Replace the sample lookup with your own authorized data access.
 
 ## Reuse the schema for a response
 
-Pass `lookup` as the `schema` option in [structured output](/docs/react/concept/structured-output). Hashbrown converts its output shape to Skillet. The [tool](/docs/react/concept/functions) uses the input shape. Each object property must be required.
+Pass `order` as the `schema` in [structured chat or completion](/docs/react/concept/structured-output). When ArkType supplies both Standard JSON Schema and Standard Schema, Hashbrown sends its input shape to the model and calls its validator on the completed answer. A successful transform becomes the `result`. If you add a transform, the tool handler receives that same output type. Remove any duplicate parsing inside the handler.
 
-Hashbrown doesn’t call ArkType’s validator during conversion. For an answer you plan to save, wait for the run to finish successfully and check the complete value. Call `order(value)` and handle `type.errors` before reading the returned object. Avoid relying on transforms to construct values from the model’s JSON.
+What if I want to see the order code as the model writes it? I'll describe the [streaming field](/docs/react/concept/streaming) with Skillet and keep my ArkType validator.
 
-For a preview that grows one character at a time, mark the field with [`s.streaming.string()`](/docs/react/concept/streaming) in a Skillet schema. Keep the ArkType check for the completed value. See [Skillet schemas](/docs/react/concept/schema) for the supported JSON Schema subset.
+```ts
+import { s } from '@hashbrownai/core';
+import { order } from './lookup-order';
+
+export const orderResponse = s.custom({
+  schema: s.streaming.object('Order lookup', {
+    code: s.streaming.string('Order code, for example HB-42'),
+  }),
+  validator: order,
+});
+```
+
+Use `schema: orderResponse` in the same call. You can also pass the Skillet `schema` and `validator: order` directly as sibling options. Choose one approach. A draft can show `HB-`. If the model finishes with `42`, inspect `validation.issues` when the status is `invalid`. Only a matching code like `HB-42` produces a result. This also works when the library can't export one of your rules to JSON Schema.
 
 ## Explore it in the workbench
 
-The [order lookup](/docs/react/start/workbench) receives two scripted inputs. The same boundary applies across schema libraries. This example uses Zod to reject a well-formed order ID from another account. In the ArkType handler above, `order(input)` performs the corresponding check before the lookup.
+Try the [order lookup](/docs/react/start/workbench) below. Both `ORD-1041` and `ORD-1099` match the pattern in the Draft 7 schema. Only `ORD-1041` passes the Zod account check and reaches the lookup. The workbench uses Zod for this check. With the ArkType schema above, Hashbrown calls ArkType before it runs your handler.
 
 <hb-workbench lesson="schema-interop">
 </hb-workbench>

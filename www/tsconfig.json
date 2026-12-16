@@ -21,6 +21,9 @@
       "@/*": ["src/*"],
       "@hashbrownai/openai": ["../dist/packages/openai"],
       "@hashbrownai/core": ["../packages/core/src/index.ts"],
+      "@hashbrownai-internal/core-diagnostics": [
+        "../tools/api/core-diagnostics.mts"
+      ],
       "@hashbrownai-internal/growth": ["../tools/growth/src/index.ts"],
       "@hashbrownai/react": ["../packages/react/src/index.ts"],
       "@hashbrownai/angular": ["../packages/angular/src/index.ts"],

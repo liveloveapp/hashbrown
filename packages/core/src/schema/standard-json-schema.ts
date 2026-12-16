@@ -1,7 +1,21 @@
 /* eslint-disable @typescript-eslint/no-empty-interface */
 /* eslint-disable @typescript-eslint/no-empty-object-type */
 /* eslint-disable @typescript-eslint/no-namespace */
-import { type HashbrownType, type Infer, isHashbrownType } from './base';
+import {
+  type AnyOfType,
+  type ArrayType,
+  type HashbrownType,
+  type Infer,
+  internal,
+  isAnyOfType,
+  isArrayType,
+  isHashbrownType,
+  isNodeType,
+  isObjectType,
+  type NodeType,
+  type ObjectType,
+} from './base';
+import type { StandardSchemaV1 } from './custom';
 import { fromJsonSchema } from './from-json-schema';
 
 const standardSchemaCache = new WeakMap<
@@ -147,11 +161,34 @@ export type SchemaOutput = HashbrownType | StandardJSONSchemaV1;
  *
  * @public
  */
-export type InferSchemaInput<Schema> = Schema extends HashbrownType
-  ? Infer<Schema>
-  : Schema extends StandardJSONSchemaV1
-    ? StandardJSONSchemaV1.InferInput<Schema>
-    : unknown;
+export type InferSchemaInput<Schema> =
+  Schema extends NodeType<infer Inner>
+    ? InferSchemaInput<Inner>
+    : Schema extends ObjectType<infer Shape>
+      ? string extends keyof Shape
+        ? object
+        : [keyof Shape] extends [never]
+          ? object
+          : { -readonly [K in keyof Shape]: InferSchemaInput<Shape[K]> }
+      : Schema extends ArrayType<infer Item>
+        ? InferSchemaInput<Item>[]
+        : Schema extends AnyOfType<infer Options>
+          ? InferSchemaInput<Options[number]>
+          : Schema extends HashbrownType
+            ? Schema['~schema']['result']
+            : Schema extends StandardJSONSchemaV1
+              ? StandardJSONSchemaV1.InferInput<Schema>
+              : unknown;
+
+/**
+ * Arguments delivered to a client tool handler. A converter alone describes
+ * only the input shape. Skillet and Standard Schema finalize their values.
+ * @public
+ */
+export type InferToolInput<Schema> = Schema extends
+  HashbrownType | StandardSchemaV1
+  ? InferSchemaOutput<Schema>
+  : InferSchemaInput<Schema>;
 
 /**
  * Infers the output type for a schema-like value.
@@ -213,15 +250,9 @@ export function fromStandardJsonSchema(
   schema: StandardJSONSchemaV1,
   options: { mode: 'input' | 'output' },
 ): HashbrownType {
-  if (schema && (typeof schema === 'object' || typeof schema === 'function')) {
-    const cached = standardSchemaCache.get(schema as object);
-    if (options.mode === 'input' && cached?.input) {
-      return cached.input;
-    }
-    if (options.mode === 'output' && cached?.output) {
-      return cached.output;
-    }
-  }
+  const { mode } = options;
+  const cache = standardSchemaCache.get(schema);
+  if (cache?.[mode]) return cache[mode];
 
   const props = readStandardJsonSchemaProps(schema);
   if (!props) {
@@ -229,10 +260,7 @@ export function fromStandardJsonSchema(
   }
 
   const converter = props.jsonSchema;
-  const jsonSchema =
-    options.mode === 'input'
-      ? converter.input({ target: 'draft-07' })
-      : converter.output({ target: 'draft-07' });
+  const jsonSchema = converter[mode]({ target: 'draft-07' });
 
   if (
     !jsonSchema ||
@@ -243,16 +271,37 @@ export function fromStandardJsonSchema(
   }
 
   const parsed = fromJsonSchema(jsonSchema);
-  if (schema && (typeof schema === 'object' || typeof schema === 'function')) {
-    const entry = standardSchemaCache.get(schema as object) ?? {};
-    if (options.mode === 'input') {
-      entry.input = parsed;
-    } else {
-      entry.output = parsed;
-    }
-    standardSchemaCache.set(schema as object, entry);
-  }
+  const entry = cache ?? {};
+  entry[mode] = parsed;
+  standardSchemaCache.set(schema, entry);
   return parsed;
+}
+
+// Shape-only consumers, including component props, only check JSON. Fail
+// explicitly until a consumer participates in async finalization.
+const checkedShapes = new WeakSet<HashbrownType>();
+function assertShapeOnly(schema: HashbrownType, seen?: Set<HashbrownType>) {
+  if (checkedShapes.has(schema) || seen?.has(schema)) return;
+  if ('~custom' in schema) {
+    throw new TypeError(
+      'Custom schemas require s.parseAsync(). This consumer only checks the JSON shape.',
+    );
+  }
+  const visited = seen ?? new Set<HashbrownType>();
+  visited.add(schema);
+  if (isObjectType(schema)) {
+    for (const child of Object.values(schema[internal].definition.shape)) {
+      if (isHashbrownType(child)) assertShapeOnly(child, visited);
+    }
+  } else if (isAnyOfType(schema)) {
+    for (const child of schema[internal].definition.options)
+      assertShapeOnly(child, visited);
+  } else if (isArrayType(schema)) {
+    assertShapeOnly(schema[internal].definition.element, visited);
+  } else if (isNodeType(schema)) {
+    assertShapeOnly(schema[internal].definition.inner, visited);
+  }
+  if (!seen) checkedShapes.add(schema);
 }
 
 /**
@@ -269,6 +318,7 @@ export function normalizeSchemaInput(
   schema: SchemaInput,
 ): HashbrownType | object {
   if (isHashbrownType(schema)) {
+    assertShapeOnly(schema);
     return schema;
   }
 
@@ -296,6 +346,7 @@ export function normalizeSchemaInput(
  */
 export function normalizeSchemaOutput(schema: SchemaOutput): HashbrownType {
   if (isHashbrownType(schema)) {
+    assertShapeOnly(schema);
     return schema;
   }
 
@@ -315,14 +366,7 @@ export function normalizeSchemaOutput(schema: SchemaOutput): HashbrownType {
 function readStandardJsonSchemaProps(
   schema: unknown,
 ): StandardJSONSchemaV1.Props | undefined {
-  if (!schema || (typeof schema !== 'object' && typeof schema !== 'function')) {
-    return undefined;
-  }
-
-  if (!('~standard' in schema)) {
-    return undefined;
-  }
-
+  if (!hasStandardMetadata(schema)) return undefined;
   const standard = (schema as StandardJSONSchemaV1)['~standard'] as
     StandardJSONSchemaV1.Props | undefined;
 
@@ -337,16 +381,11 @@ function readStandardJsonSchemaProps(
     throw new Error('Standard schema "~standard.jsonSchema" is required.');
   }
 
-  if (typeof jsonSchema.input !== 'function') {
-    throw new Error(
-      'Standard schema "~standard.jsonSchema.input" must be a function.',
-    );
-  }
-
-  if (typeof jsonSchema.output !== 'function') {
-    throw new Error(
-      'Standard schema "~standard.jsonSchema.output" must be a function.',
-    );
+  for (const mode of ['input', 'output'] as const) {
+    if (typeof jsonSchema[mode] !== 'function')
+      throw new Error(
+        `Standard schema "~standard.jsonSchema.${mode}" must be a function.`,
+      );
   }
 
   return standard;
@@ -361,14 +400,7 @@ function hasStandardMetadata(schema: unknown): boolean {
 }
 
 function getStandardVendor(schema: unknown): string | undefined {
-  if (!schema || (typeof schema !== 'object' && typeof schema !== 'function')) {
-    return undefined;
-  }
-
-  if (!('~standard' in schema)) {
-    return undefined;
-  }
-
+  if (!hasStandardMetadata(schema)) return undefined;
   const standard = (schema as StandardJSONSchemaV1)['~standard'] as
     StandardJSONSchemaV1.Props | undefined;
 

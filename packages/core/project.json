@@ -97,7 +97,7 @@
         }
       ],
       "options": {
-        "command": "node tools/api/extract.mjs core",
+        "command": "node --import tsx tools/api/extract.mjs core",
         "parallel": true
       }
     }

@@ -1,4 +1,10 @@
 export {
+  ɵstructuredShape,
+  ɵstructuredChat,
+  ɵstructuredSchema,
+  ɵstructuredInputs,
+} from './structured-runtime';
+export {
   ɵPROVIDER_HISTORY_EVENT_NAME,
   ɵPROVIDER_HISTORY_METADATA_KEY,
   ɵreadProviderHistory,

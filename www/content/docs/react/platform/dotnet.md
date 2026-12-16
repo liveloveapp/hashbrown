@@ -31,7 +31,7 @@ See the starter's [composition and compatibility tables](/docs/react/platform/do
 
 ## Server dependencies
 
-Use SDK `10.0.402`. Add this single exact reference to a `Microsoft.NET.Sdk.Web` project targeting `net10.0`, then restore and commit its NuGet lockfile:
+Use SDK `10.0.405`. Add this single exact reference to a `Microsoft.NET.Sdk.Web` project targeting `net10.0`, then restore and commit its NuGet lockfile:
 
 Install [`Hashbrown.AspNetCore` `0.1.0-preview.1`](https://www.nuget.org/packages/Hashbrown.AspNetCore/0.1.0-preview.1) from NuGet.org with an exact version pin, then create the lockfile. Commit the generated lockfile and use locked restore for subsequent builds:
 

@@ -24,7 +24,11 @@ export function createStarterManifest(baseline) {
   };
 }
 /** Selects copied archive paths only in the external candidate consumer manifest. */
-export function createArchiveManifest(baseline, archives) {
+export function createArchiveManifest(baseline, archives, candidateVersion) {
+  assert.match(
+    candidateVersion,
+    /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-rc\.(?:0|[1-9]\d*))?$/,
+  );
   const manifest = createStarterManifest(baseline);
   return {
     ...manifest,
@@ -41,7 +45,7 @@ export function createArchiveManifest(baseline, archives) {
         const archive = archives[name];
         assert.ok(
           archive &&
-            archive.version === '0.9.0' &&
+            archive.version === candidateVersion &&
             path.isAbsolute(archive.archive) &&
             path.resolve(archive.archive) === archive.archive,
           'Exact copied candidate archive path required.',

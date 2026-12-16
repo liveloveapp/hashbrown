@@ -1,3 +1,21 @@
+## 0.10.0-rc.0 (2026-12-16)
+
+This release candidate is available on npm under `next`. Install the same version of core, your framework package and your server adapter. For example, a React application using OpenAI can run `npm install @hashbrownai/core@0.10.0-rc.0 @hashbrownai/react@0.10.0-rc.0 @hashbrownai/openai@0.10.0-rc.0`.
+
+### Breaking changes
+
+- Structured chat assistants and structured completions now expose `json`, `preview`, `result` and `validation`. Render `preview` while streaming, save `json` for replay and use `result` after validation succeeds. Replace structured assistant `content` and structured completion `output` reads. Plain chat and UI completion keep their existing fields.
+- Client tools validate completed arguments before the handler runs. Handlers receive transformed values while history retains the original JSON arguments. Remove duplicate parsing when using a schema that provides both Standard JSON Schema and Standard Schema.
+- `s.fromJsonSchema()` rejects reserved property names, mismatched `enum` and `const` values and unsupported keywords inside union branches.
+
+### Skillet and recovery
+
+- Use `s.custom()` and `s.parseAsync()` for custom validation and transforms. `s.dateTime()` converts a timestamp with an explicit offset to a JavaScript `Date`. `s.uuid()` validates UUID strings.
+- Tagged `s.anyOf()` branches can resolve even when the discriminator arrives last. For portability across providers, put the union in a required object property. Overlapping branches are checked in declaration order.
+- Structured chat can validate a restored answer with `validateMessage(id)`. Custom checks and transforms wait for explicit validation by default. Choose automatic restoration only for work that is safe to repeat.
+
+See the [React migration guide](www/content/docs/react/migrations/v0-10.md) and [Angular migration guide](www/content/docs/angular/migrations/v0-10.md).
+
 ## 0.9.0 (2026-12-15)
 
 ### Breaking changes

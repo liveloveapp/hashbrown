@@ -27,10 +27,10 @@ const schema = s.object('Image answer', {
     </button>
     <button data-testid="stop" type="button" (click)="stop()">Stop</button>
     <div data-testid="structured-answer">
-      {{ chat.lastAssistantMessage()?.content?.answer ?? '' }}
+      {{ chat.lastAssistantMessage()?.preview?.answer ?? '' }}
     </div>
     <div data-testid="structured-count">
-      {{ chat.lastAssistantMessage()?.content?.count ?? '' }}
+      {{ chat.lastAssistantMessage()?.preview?.count ?? '' }}
     </div>
     <div data-testid="status">{{ chat.isLoading() ? 'loading' : 'idle' }}</div>
     <div data-testid="error">{{ errorText() }}</div>

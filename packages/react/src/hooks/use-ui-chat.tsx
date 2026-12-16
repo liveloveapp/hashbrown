@@ -1,8 +1,10 @@
+import { structuredUi } from './structured-ui';
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   Chat,
   type ComponentNode,
+  type s,
   type TransportOrFactory,
   type UiWrapper,
   ɵmergeOfferedComponents,
@@ -95,8 +97,14 @@ export interface UiChatResult<
   Tools extends Chat.AnyTool,
   State = unknown,
 > extends Omit<
-  UseStructuredChatResult<UiChatSchema, Tools, State>,
-  'messages' | 'lastAssistantMessage'
+  UseStructuredChatResult<s.HashbrownType<UiChatSchema>, Tools, State>,
+  | 'messages'
+  | 'lastAssistantMessage'
+  | 'result'
+  | 'preview'
+  | 'json'
+  | 'validation'
+  | 'validateMessage'
 > {
   /** The messages with rendered UI attached to assistant responses. */
   messages: UiChatMessage<Tools>[];
@@ -245,9 +253,10 @@ export const useUiChat = <Tools extends Chat.AnyTool, State = unknown>(
   });
   const requestKit = useUiKit<ExposedComponent<any>>({ components });
   const ui = useMemo(() => uiKit.schema, [uiKit.serializedSchema]);
-  const chat = useStructuredChat<typeof ui, Tools, UiChatSchema, State>({
+  const chat = useStructuredChat<s.HashbrownType<UiChatSchema>, Tools, State>({
     ...chatOptions,
     schema: ui as any,
+    ...{ [structuredUi]: true },
     ui: true,
   });
 
@@ -273,9 +282,17 @@ export const useUiChat = <Tools extends Chat.AnyTool, State = unknown>(
   const uiChatMessages = useMemo(() => {
     return chat.messages.map((message): UiChatMessage<Tools> => {
       if (message.role === 'assistant') {
+        const {
+          preview: content,
+          json,
+          result,
+          validation,
+          ...metadata
+        } = message;
         return {
-          ...message,
-          ui: message.content ? buildContent(message.content) : null,
+          ...metadata,
+          content,
+          ui: content ? buildContent(content) : null,
         } as UiAssistantMessage<Tools>;
       }
 
@@ -302,8 +319,10 @@ export const useUiChat = <Tools extends Chat.AnyTool, State = unknown>(
     }
   }, [renderedComponent, collector]);
 
+  const { json, preview, result, validation, validateMessage, ...shared } =
+    chat;
   return {
-    ...chat,
+    ...shared,
     messages: uiChatMessages,
     components,
     setComponents,

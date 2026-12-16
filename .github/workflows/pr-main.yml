@@ -79,13 +79,20 @@ jobs:
         if: steps.setup.outputs.python_recipe == 'true'
         run: npx nx install pydantic-ai-recipe-conformance
 
+      - name: Install the original preview.1 verifier SDK
+        if: steps.setup.outputs.dotnet == 'true'
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-historical-sdk'
+        with:
+          dotnet-version: '10.0.402'
       - name: Setup .NET for affected integration
         if: steps.setup.outputs.dotnet == 'true'
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
         with:
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.405'
           cache: true
           cache-dependency-path: |
             tools/conformance/dotnet/packages.lock.json
@@ -164,6 +171,8 @@ jobs:
 
       - name: Run required .NET package acceptance
         if: steps.setup.outputs.dotnet == 'true'
+        env:
+          HASHBROWN_HISTORICAL_DOTNET_ROOT: '${{ runner.temp }}/hashbrown-historical-sdk'
         run: npx nx package-pr-acceptance dotnet-conformance
 
       - name: Upload .NET package acceptance and bounded provenance
@@ -226,7 +235,7 @@ jobs:
         env:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
         with:
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.405'
           cache: true
           cache-dependency-path: |
             tools/conformance/dotnet/packages.lock.json
@@ -321,7 +330,7 @@ jobs:
         env:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
         with:
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.405'
           cache: true
           cache-dependency-path: |
             tools/conformance/dotnet/packages.lock.json

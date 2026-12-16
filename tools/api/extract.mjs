@@ -1,4 +1,10 @@
-import { mkdtempSync, mkdirSync, symlinkSync, rmSync } from 'node:fs';
+import {
+  writeFileSync,
+  mkdtempSync,
+  mkdirSync,
+  symlinkSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +44,25 @@ try {
     configObjectFullPath: configPath,
     packageJsonFullPath: join(root, 'packages', project, 'package.json'),
   });
-  const result = Extractor.invoke(prepared, { localBuild: true });
+  const internals = [];
+  const recordDiagnostic =
+    project === 'core'
+      ? (await import('./core-diagnostics.mts')).recordPrivateCoreDiagnostic
+      : undefined;
+  const result = Extractor.invoke(prepared, {
+    localBuild: true,
+    messageCallback(message) {
+      recordDiagnostic?.(message, root, internals);
+    },
+  });
+  if (project === 'core') {
+    const reports = join(root, 'dist/reports');
+    mkdirSync(reports, { recursive: true });
+    writeFileSync(
+      join(reports, 'core-api-internals.json'),
+      JSON.stringify(internals, null, 2),
+    );
+  }
   process.exitCode = result.succeeded ? 0 : 1;
 } finally {
   rmSync(temporary, { recursive: true, force: true });

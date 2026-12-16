@@ -167,6 +167,9 @@ export interface JsonParserRef<Output> {
 /**
  * Create a prop-driven streaming JSON parser backed by Angular signals.
  *
+ * Values follow the synchronous JSON parser. Use structured chat or completion
+ * for custom previews and validated results.
+ *
  * @public
  * @typeParam Schema - The Hashbrown schema used to resolve streaming values.
  * @param json - Signal containing the full JSON string that grows over time.
@@ -175,7 +178,7 @@ export interface JsonParserRef<Output> {
 export function injectJsonParser<Schema extends s.HashbrownType>(
   json: Signal<string>,
   schema: Schema | Signal<Schema>,
-): JsonParserRef<s.Infer<Schema>>;
+): JsonParserRef<Schema['~schema']['result']>;
 
 /**
  * Create a prop-driven streaming JSON parser backed by Angular signals without schema-based value resolution.

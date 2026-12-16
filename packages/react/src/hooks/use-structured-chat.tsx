@@ -1,3 +1,4 @@
+import { structuredUi } from './structured-ui';
 import {
   Chat,
   type ChatRuntime,
@@ -17,8 +18,20 @@ import {
   type TokenUsage,
   type TransportOrFactory,
   ɵassertRuntimeMessageSchedulingAllowed,
+  ɵstructuredChat,
+  ɵstructuredInputs,
+  ɵstructuredSchema,
+  ɵstructuredShape,
 } from '@hashbrownai/core';
-import { useCallback, useContext, useEffect, useMemo, useRef } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { HashbrownContext } from '../hashbrown-provider';
 import { useHashbrownSignal } from './use-hashbrown-signal';
 
@@ -28,14 +41,15 @@ import { useHashbrownSignal } from './use-hashbrown-signal';
  * @public
  * @typeParam Schema - The schema to use for the chat.
  * @typeParam Tools - The set of tool definitions available to the chat.
- * @typeParam Output - The type of the output from the chat.
+ * @typeParam Schema - The schema for the JSON document, preview and completed result.
  * @typeParam State - The shared agent state owned by the runtime.
  */
 export interface UseStructuredChatOptions<
   Schema extends s.SchemaOutput,
   Tools extends Chat.AnyTool,
-  Output extends s.InferSchemaOutput<Schema> = s.InferSchemaOutput<Schema>,
   State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
+  ValidatorInput = unknown,
 > {
   /**
    * The system message to use for the chat.
@@ -46,12 +60,14 @@ export interface UseStructuredChatOptions<
    * The schema to use for the chat.
    */
   schema: Schema;
+  /** Validate the completed Skillet value. */
+  validator?: s.ValidatorFor<Schema, Result, ValidatorInput>;
 
   /**
    * The initial messages for the chat.
    * default: 1.0
    */
-  messages?: Chat.MessageInput<Output, Tools>[];
+  messages?: Chat.StructuredMessageInput<s.InferSchemaInput<Schema>, Tools>[];
 
   /**
    * The initial shared agent state.
@@ -100,15 +116,27 @@ export interface UseStructuredChatOptions<
  * The result object-type returned by the `useStructuredChat` hook that provides functions and state for interacting with the chat.
  *
  * @public
- * @typeParam Output - The type of the output from the chat.
+ * @typeParam Schema - The schema for the JSON document, preview and completed result.
  * @typeParam Tools - The set of tool definitions available to the chat.
  * @typeParam State - The shared agent state owned by the runtime.
  */
 export interface UseStructuredChatResult<
-  Output,
+  Schema extends s.SchemaOutput,
   Tools extends Chat.AnyTool,
   State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
 > {
+  /** Complete model JSON before transformations. */
+  readonly json: s.InferSchemaInput<Schema> | undefined;
+  /** Latest display value, including partial results. */
+  readonly preview: s.InferPreview<Schema> | undefined;
+  /** Value accepted by the schema. */
+  readonly result: Result | undefined;
+  /** Validation state for the current answer. */
+  readonly validation: Chat.Validation<Result>;
+  /** Validate a completed historical answer without replaying tools. */
+  validateMessage(id: string): Promise<void>;
+
   /**
    * The currently visible shared agent state.
    */
@@ -159,19 +187,28 @@ export interface UseStructuredChatResult<
   /**
    * An array of chat messages.
    */
-  messages: Chat.Message<Output, Tools>[];
+  messages: Chat.StructuredMessage<
+    s.InferSchemaInput<Schema>,
+    s.InferPreview<Schema>,
+    Result,
+    Tools
+  >[];
 
   /**
    * Function to update the chat messages.
    * @param messages - The new array of chat messages.
    */
-  setMessages: (messages: Chat.MessageInput<Output, Tools>[]) => void;
+  setMessages: (
+    messages: Chat.StructuredMessageInput<s.InferSchemaInput<Schema>, Tools>[],
+  ) => void;
 
   /**
    * Function to send a new chat message.
    * @param message - The chat message to send.
    */
-  sendMessage: (message: Chat.MessageInput<Output, Tools>) => void;
+  sendMessage: (
+    message: Chat.StructuredMessageInput<s.InferSchemaInput<Schema>, Tools>,
+  ) => void;
 
   /**
    * Function to cause current messages to be resent.  Can be used after an error in chat.
@@ -184,9 +221,9 @@ export interface UseStructuredChatResult<
   stop: (clearStreamingMessage?: boolean) => void;
 
   /**
-   * Reload the chat, useful for retrying when an error occurs.
+   * Retry the last assistant response. Returns false if there is no response to replace.
    */
-  reload: () => void;
+  reload: () => boolean;
 
   /**
    * The error encountered during chat operations, if any.
@@ -259,7 +296,14 @@ export interface UseStructuredChatResult<
   /**
    * The last assistant message.
    */
-  lastAssistantMessage: Chat.AssistantMessage<Output, Tools> | undefined;
+  lastAssistantMessage:
+    | Chat.StructuredAssistantMessage<
+        s.InferSchemaInput<Schema>,
+        s.InferPreview<Schema>,
+        Result,
+        Tools
+      >
+    | undefined;
 }
 
 /**
@@ -292,11 +336,18 @@ export interface UseStructuredChatResult<
 export function useStructuredChat<
   Schema extends s.SchemaOutput,
   Tools extends Chat.AnyTool,
-  Output extends s.InferSchemaOutput<Schema> = s.InferSchemaOutput<Schema>,
   State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
+  ValidatorInput = unknown,
 >(
-  options: UseStructuredChatOptions<Schema, Tools, Output, State>,
-): UseStructuredChatResult<Output, Tools, State> {
+  options: UseStructuredChatOptions<
+    Schema,
+    Tools,
+    State,
+    Result,
+    ValidatorInput
+  >,
+): UseStructuredChatResult<Schema, Tools, State, Result> {
   const config = useContext(HashbrownContext);
 
   if (!config) {
@@ -314,22 +365,27 @@ export function useStructuredChat<
     options.tools ?? [],
   );
 
-  // A schema with the same JSON Schema keeps its identity, so inline schemas
-  // don't churn the runtime; a different one is applied via updateOptions.
-  const schemaKey = useMemo(
-    () =>
-      JSON.stringify(s.toJsonSchema(s.normalizeSchemaOutput(options.schema))),
-    [options.schema],
+  const effective = useMemo(
+    () => ɵstructuredSchema(options.schema, options.validator),
+    [options.schema, options.validator],
   );
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const schema = useMemo(() => options.schema, [schemaKey]);
-  const runtimeRef = useRef<ChatRuntime<Output, Tools, State> | null>(null);
-
+  const wire = useMemo(() => ɵstructuredShape(effective), [effective]);
+  const schemaKey = useMemo(() => JSON.stringify(s.toJsonSchema(wire)), [wire]);
+  const runtimeRef = useRef<ChatRuntime<
+    s.InferSchemaInput<Schema>,
+    Tools,
+    State
+  > | null>(null);
   if (!runtimeRef.current) {
-    runtimeRef.current = createChatRuntime<Schema, Tools, Output, State>({
+    runtimeRef.current = createChatRuntime<
+      s.HashbrownType,
+      Tools,
+      s.InferSchemaInput<Schema>,
+      State
+    >({
       system: options.system,
-      responseSchema: schema,
-      messages: [...(options.messages ?? [])],
+      responseSchema: wire,
+      messages: ɵstructuredInputs(options.messages ?? []),
       state: options.state,
       tools,
       debugName: options.debugName,
@@ -351,11 +407,34 @@ export function useStructuredChat<
     return instance;
   }
 
+  const runtime = runtimeRef.current;
+  const [projection] = useState(() =>
+    ɵstructuredChat<Schema, Tools, State, Result>(
+      runtime,
+      effective,
+      structuredUi in options,
+    ),
+  );
+  const applied = useRef({ wire, key: schemaKey });
   useEffect(() => {
-    return getRuntime().start();
-  }, []);
-
-  useEffect(() => config.collector.attach(getRuntime()), []);
+    projection.configure(effective);
+    if (applied.current.key !== schemaKey) {
+      applied.current = { wire, key: schemaKey };
+      runtime.updateOptions({ responseSchema: wire });
+    }
+  }, [runtime, projection, effective, schemaKey, wire]);
+  useEffect(() => {
+    const detach = projection.start();
+    const stop = runtime.start();
+    return () => {
+      detach();
+      stop();
+    };
+  }, [projection, runtime]);
+  useEffect(
+    () => config.collector.attach(runtime),
+    [config.collector, runtime],
+  );
 
   useEffect(() => {
     const threadChanged =
@@ -367,7 +446,7 @@ export function useStructuredChat<
     };
     getRuntime().updateOptions({
       system: options.system,
-      responseSchema: schema,
+      responseSchema: applied.current.wire,
       tools,
       debugName: options.debugName,
       debounce: options.debounceTime,
@@ -380,7 +459,6 @@ export function useStructuredChat<
     config.transport,
     options.system,
     options.debugName,
-    schema,
     tools,
     options.debounceTime,
     options.retries,
@@ -390,7 +468,11 @@ export function useStructuredChat<
     options.threadId,
   ]);
 
-  const internalMessages = useHashbrownSignal(runtimeRef.current.messages);
+  const view = useSyncExternalStore(
+    projection.signal.subscribe,
+    projection.signal,
+    projection.signal,
+  );
   const recovery = useHashbrownSignal(getRuntime().recovery);
   const pendingConversationRecovery = useHashbrownSignal(
     getRuntime().pendingConversationRecovery,
@@ -414,32 +496,33 @@ export function useStructuredChat<
   const generatingError = useHashbrownSignal(
     runtimeRef.current.generatingError,
   );
-  const lastAssistantMessage = useHashbrownSignal(
-    runtimeRef.current.lastAssistantMessage,
-  );
   const lastRunResult = useHashbrownSignal(runtimeRef.current.lastRunResult);
   const lastRunUsage = useHashbrownSignal(runtimeRef.current.lastRunUsage);
   const lastRunFinishReason = useHashbrownSignal(
     runtimeRef.current.lastRunFinishReason,
   );
   const sendMessage = useCallback(
-    (message: Chat.MessageInput<Output, Tools>) => {
-      getRuntime().sendMessage(message);
+    (
+      message: Chat.StructuredMessageInput<s.InferSchemaInput<Schema>, Tools>,
+    ) => {
+      getRuntime().sendMessage(ɵstructuredInputs([message])[0]);
     },
     [],
   );
 
-  const stop = useCallback((clearStreamingMessage = false) => {
-    getRuntime().stop(clearStreamingMessage);
-  }, []);
-
+  const stop = projection.stop;
   const resendMessages = useCallback(() => {
     getRuntime().resendMessages();
   }, []);
 
   const setMessages = useCallback(
-    (messages: Chat.MessageInput<Output, Tools>[]) => {
-      getRuntime().setMessages(messages);
+    (
+      messages: Chat.StructuredMessageInput<
+        s.InferSchemaInput<Schema>,
+        Tools
+      >[],
+    ) => {
+      getRuntime().setMessages(ɵstructuredInputs(messages));
     },
     [],
   );
@@ -449,23 +532,9 @@ export function useStructuredChat<
   }, []);
 
   const reload = useCallback(() => {
-    ɵassertRuntimeMessageSchedulingAllowed(getRuntime());
-    // Activities never count as the last message: they trail the turn that
-    // produced them, so reload drops them along with that turn's answer.
-    const lastIndex = internalMessages.findLastIndex(
-      (message) => message.role !== 'activity',
-    );
-    const lastMessage = internalMessages[lastIndex];
-
-    if (lastMessage?.role === 'assistant') {
-      getRuntime().setMessages(internalMessages.slice(0, lastIndex));
-
-      return true;
-    }
-
-    return false;
-  }, [internalMessages]);
-
+    ɵassertRuntimeMessageSchedulingAllowed(runtime);
+    return projection.reload();
+  }, [projection, runtime]);
   return {
     subagents,
     pendingInterrupts,
@@ -478,24 +547,29 @@ export function useStructuredChat<
     getRecoveryConfiguration: getRuntime().getRecoveryConfiguration,
     state,
     setState,
-    messages: internalMessages,
+    messages: view.messages,
+    validateMessage: projection.validateMessage,
+    json: view.current?.json,
+    preview: view.current?.preview,
+    result: view.current?.result,
+    validation: view.current?.validation ?? { status: 'idle' },
     stop,
     sendMessage,
     resendMessages,
     setMessages,
     reload,
-    error,
+    error: view.error ?? error,
     isGenerating,
     isReceiving,
     isSending,
     isRunningToolCalls,
-    isLoading,
+    isLoading: isLoading || view.validating,
     exhaustedRetries,
     sendingError,
     generatingError,
     lastRunResult,
     lastRunUsage,
     lastRunFinishReason,
-    lastAssistantMessage,
+    lastAssistantMessage: view.last,
   };
 }

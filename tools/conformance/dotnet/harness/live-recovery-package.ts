@@ -16,7 +16,7 @@ export interface ReleaseRecoveryPackageRequest {
 /** Allowlisted actual package identities and independently anchored pointers. */
 export interface ReleaseRecoveryProvenance {
   readonly kind: 'source-candidate' | 'official-registry';
-  readonly npmVersion: '0.9.0';
+  readonly npmVersion: string;
   readonly nugetVersion: '0.1.0-preview.2';
   readonly npmPointerSha256: string;
   readonly nugetPointerSha256: string;
@@ -41,6 +41,25 @@ export interface ReleaseRecoveryPackages {
       'signal' | 'remainingMs' | 'assertActive'
     >,
   ) => Promise<void>;
+}
+
+const recoverySdks = ['core', 'react', 'angular'] as const;
+
+/** Keep the retained public consumer pinned while requiring one exact source version across the candidate. */
+export function recoveryNpmVersion(
+  mode: ReleaseRecoveryPackageRequest['mode'],
+  sourceVersions: readonly string[],
+): string {
+  if (mode === 'public') return '0.9.0';
+
+  assert.equal(sourceVersions.length, recoverySdks.length);
+  const [version] = sourceVersions;
+  assert.match(
+    version,
+    /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-rc\.(?:0|[1-9]\d*))?$/,
+  );
+  for (const other of sourceVersions) assert.equal(other, version);
+  return version;
 }
 
 async function pointerHash(file: string): Promise<string> {
@@ -79,13 +98,27 @@ export async function selectReleaseRecoveryPackages(
       deadline?.signal,
     );
     const { npm, nuget } = JSON.parse(output);
-    const names = [
-      '@hashbrownai/core',
-      '@hashbrownai/react',
-      '@hashbrownai/angular',
-    ];
+    const names = recoverySdks.map((sdk) => '@hashbrownai/' + sdk);
     assert.deepEqual(Object.keys(npm.archives).sort(), [...names].sort());
-    for (const name of names) assert.equal(npm.archives[name].version, '0.9.0');
+    const sourceVersions =
+      request.mode === 'candidate'
+        ? await Promise.all(
+            recoverySdks.map(async (sdk) => {
+              const file = resolve(
+                __dirname,
+                '../../../../packages',
+                sdk,
+                'package.json',
+              );
+              const manifest = JSON.parse(await readFile(file, 'utf8'));
+              assert.equal(manifest.name, '@hashbrownai/' + sdk);
+              return manifest.version;
+            }),
+          )
+        : [];
+    const npmVersion = recoveryNpmVersion(request.mode, sourceVersions);
+    for (const name of names)
+      assert.equal(npm.archives[name].version, npmVersion);
     assert.equal(nuget.identity.id, 'Hashbrown.AspNetCore');
     assert.equal(nuget.identity.version, '0.1.0-preview.2');
     assert.ok(
@@ -104,6 +137,7 @@ export async function selectReleaseRecoveryPackages(
     const fixture = resolveDotnetHost(selection, 'fixture');
     const probe = resolveDotnetHost(selection, 'probe');
     assert.ok(fixture.loaded && probe.loaded);
+    const { location } = fixture.loaded;
     assert.equal(fixture.loaded.sha256, probe.loaded.sha256);
     assert.equal(fixture.loaded.sha256, nuget.loaded.sha256);
     assert.equal(fixture.loaded.identity, nuget.loaded.identity);
@@ -119,7 +153,7 @@ export async function selectReleaseRecoveryPackages(
     const provenance: ReleaseRecoveryProvenance = Object.freeze({
       kind:
         request.mode === 'candidate' ? 'source-candidate' : 'official-registry',
-      npmVersion: '0.9.0',
+      npmVersion,
       nugetVersion: '0.1.0-preview.2',
       npmPointerSha256,
       nugetPointerSha256,
@@ -166,14 +200,11 @@ export async function selectReleaseRecoveryPackages(
         'RECOVERY_PROVENANCE_CHANGED',
       );
       // The original fixture role was deeply qualified above. Recheck its physical loaded assembly at case boundaries.
-      assert.equal(
-        await realpath(fixture.loaded!.location),
-        fixture.loaded!.location,
-      );
-      assert.ok((await lstat(fixture.loaded!.location)).isFile());
+      assert.equal(await realpath(location), location);
+      assert.ok((await lstat(location)).isFile());
       assert.equal(
         createHash('sha256')
-          .update(await readFile(fixture.loaded!.location))
+          .update(await readFile(location))
           .digest('hex'),
         provenance.loadedSha256,
         'RECOVERY_PROVENANCE_CHANGED',

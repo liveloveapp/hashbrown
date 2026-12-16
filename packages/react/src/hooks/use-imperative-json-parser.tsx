@@ -1,3 +1,4 @@
+/* eslint-disable no-redeclare -- The core rule flags TypeScript overload signatures. */
 import {
   create,
   push,
@@ -87,21 +88,25 @@ export interface UseImperativeJsonParserResult<Output> {
 /**
  * Create a streaming JSON parser that can optionally resolve values with a Skillet schema.
  *
+ * Values follow the synchronous JSON parser. Use structured chat or completion
+ * for custom previews and validated results.
+ *
  * @public
  * @typeParam Schema - The Hashbrown schema used to resolve streaming values.
- * @param schema - Optional Skillet schema to resolve values from the parser state.
+ * @param schema - The Skillet schema used to resolve parser values.
  */
 export function useImperativeJsonParser<Schema extends s.HashbrownType>(
   schema: Schema,
-): UseImperativeJsonParserResult<s.Infer<Schema>>;
+): UseImperativeJsonParserResult<Schema['~schema']['result']>;
 
 /**
  * Create a streaming JSON parser without schema-based value resolution.
  * When no schema is provided, `value` reflects the root parser state’s resolvedValue.
  *
  * @public
- * @param schema - Optional Skillet schema to resolve values from the parser state.
  */
+export function useImperativeJsonParser(): UseImperativeJsonParserResult<unknown>;
+
 export function useImperativeJsonParser<Output = unknown>(
   schema?: s.HashbrownType<Output>,
 ): UseImperativeJsonParserResult<Output> {
@@ -186,7 +191,7 @@ export function useImperativeJsonParser<Output = unknown>(
         return nextSession;
       });
     },
-    [schema],
+    [schema, schemaKey],
   );
 
   const reset = useCallback(() => {

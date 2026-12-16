@@ -66,6 +66,8 @@ const input = {
 };
 ```
 
+For client tools, the adapter checks for an object at the root of the parameters before sending a request. Put [tagged alternatives](/docs/react/concept/schema#choose-a-branch-with-a-union) under a required property such as `request`. A top-level `anyOf` fails that check.
+
 ### Node.js Server Integration
 
 <hb-diagram diagram="direct-provider-request-boundary">

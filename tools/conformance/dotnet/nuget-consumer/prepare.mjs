@@ -170,6 +170,126 @@ export async function run(
   return result.stdout;
 }
 
+/** Selects the exact third-party versions and hashes from a verified .NET 10 lockfile. */
+export function lockedDependencies(lock) {
+  return Object.entries(lock.dependencies['net10.0']).map(
+    ([id, dependency]) => {
+      assert.notEqual(
+        id.toLowerCase(),
+        IDENTITY.id.toLowerCase(),
+        'Candidate cannot be seeded from cache',
+      );
+      assert.match(id, /^[a-zA-Z0-9._-]+$/);
+      assert.match(dependency.resolved, /^[0-9][a-zA-Z0-9.+-]*$/);
+      assert.ok(
+        typeof dependency.contentHash === 'string' &&
+          dependency.contentHash.length > 0,
+        'Locked content hash required',
+      );
+      return {
+        id,
+        version: dependency.resolved,
+        contentHash: dependency.contentHash,
+      };
+    },
+  );
+}
+
+/** Seeds an isolated feed using the selected host's own lockfile and canonical NuGet hashes. */
+export async function prepareDependencyFeed(root, environment, closure) {
+  const cache = process.env.NUGET_PACKAGES;
+  assert.ok(
+    !cache || path.isAbsolute(cache),
+    'Optional seed cache must be absolute',
+  );
+  const hashDirectory = path.join(root, 'package-hash');
+  await fs.mkdir(hashDirectory);
+  await fs.copyFile(
+    path.join(here, 'templates/package-hash.cs'),
+    path.join(hashDirectory, 'Program.cs'),
+  );
+  await fs.writeFile(
+    path.join(hashDirectory, 'PackageHash.csproj'),
+    '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><NuGetAudit>false</NuGetAudit></PropertyGroup><ItemGroup><Reference Include="$(MSBuildSDKsPath)/../NuGet.*.dll" /><Reference Include="$(MSBuildSDKsPath)/../System.Security.Cryptography.Pkcs.dll" /><Reference Include="$(MSBuildSDKsPath)/../Newtonsoft.Json.dll" /></ItemGroup></Project>',
+  );
+  await run(
+    'dotnet',
+    [
+      'build',
+      'package-hash/PackageHash.csproj',
+      '--configfile',
+      'NuGet.Config',
+      '-c',
+      'Release',
+    ],
+    root,
+    environment,
+    path.join(root, 'logs/package-hash-build.log'),
+  );
+  const seedDirectory = path.join(root, 'seed-downloads');
+  await fs.mkdir(seedDirectory);
+  const seedPaths = [];
+  for (const item of closure) {
+    const name = `${item.id.toLowerCase()}.${item.version.toLowerCase()}.nupkg`;
+    const cached =
+      cache &&
+      path.join(cache, item.id.toLowerCase(), item.version.toLowerCase(), name);
+    if (
+      cached &&
+      (await fs.stat(cached).then(
+        (stat) => stat.isFile(),
+        () => false,
+      ))
+    )
+      seedPaths.push(cached);
+    else {
+      const url = `https://api.nuget.org/v3-flatcontainer/${item.id.toLowerCase()}/${item.version.toLowerCase()}/${name}`;
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
+      });
+      assert.equal(
+        response.status,
+        200,
+        `Approved dependency download failed: ${item.id}`,
+      );
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of response.body) {
+        size += chunk.length;
+        assert.ok(
+          size <= 64 * 1024 * 1024,
+          'Dependency download exceeds bound',
+        );
+        chunks.push(chunk);
+      }
+      const bytes = Buffer.concat(chunks);
+      const destination = path.join(seedDirectory, name);
+      await fs.writeFile(destination, bytes, { flag: 'wx' });
+      seedPaths.push(destination);
+    }
+  }
+  const hashOutput = await run(
+    'dotnet',
+    [
+      path.join(hashDirectory, 'bin/Release/net10.0/PackageHash.dll'),
+      ...seedPaths,
+    ],
+    root,
+    environment,
+    path.join(root, 'logs/package-hashes.log'),
+  );
+  const seedHashes = JSON.parse(hashOutput.trim().split('\n').at(-1));
+  await stageDependencies(
+    seedPaths,
+    path.join(root, 'dependency-feed'),
+    closure,
+    seedHashes,
+  );
+  return { hashDirectory, seedPaths, seedHashes };
+}
+
 /** Stages only hash-verified third-party nupkgs; the candidate can never come from a shared cache. */
 export async function stageDependencies(
   seedPaths,
@@ -558,13 +678,7 @@ export async function prepareConsumer(pointerPath, imported = {}) {
         path.join(repository, 'packages/dotnet/packages.lock.json'),
       ),
     );
-    const closure = Object.entries(reviewed.dependencies['net10.0']).map(
-      ([id, dependency]) => ({
-        id,
-        version: dependency.resolved,
-        contentHash: dependency.contentHash,
-      }),
-    );
+    const closure = lockedDependencies(reviewed);
     assert.equal(closure.length, 28, 'Reviewed dependency closure differs');
     stage = 'preparation';
     const config = createConfig(root, closure);
@@ -574,101 +688,8 @@ export async function prepareConsumer(pointerPath, imported = {}) {
       path.join(repository, 'packages/dotnet/global.json'),
       path.join(root, 'global.json'),
     );
-    const cache = process.env.NUGET_PACKAGES;
-    assert.ok(
-      !cache || path.isAbsolute(cache),
-      'Optional seed cache must be absolute',
-    );
-    const hashDirectory = path.join(root, 'package-hash');
-    await fs.mkdir(hashDirectory);
-    await fs.copyFile(
-      path.join(here, 'templates/package-hash.cs'),
-      path.join(hashDirectory, 'Program.cs'),
-    );
-    await fs.writeFile(
-      path.join(hashDirectory, 'PackageHash.csproj'),
-      '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><NuGetAudit>false</NuGetAudit></PropertyGroup><ItemGroup><Reference Include="$(MSBuildSDKsPath)/../NuGet.*.dll" /><Reference Include="$(MSBuildSDKsPath)/../System.Security.Cryptography.Pkcs.dll" /><Reference Include="$(MSBuildSDKsPath)/../Newtonsoft.Json.dll" /></ItemGroup></Project>',
-    );
-    await run(
-      'dotnet',
-      [
-        'build',
-        'package-hash/PackageHash.csproj',
-        '--configfile',
-        'NuGet.Config',
-        '-c',
-        'Release',
-      ],
-      root,
-      environment,
-      path.join(root, 'logs/package-hash-build.log'),
-    );
-    const seedDirectory = path.join(root, 'seed-downloads');
-    await fs.mkdir(seedDirectory);
-    const seedPaths = [];
-    for (const item of closure) {
-      const name = `${item.id.toLowerCase()}.${item.version.toLowerCase()}.nupkg`;
-      const cached =
-        cache &&
-        path.join(
-          cache,
-          item.id.toLowerCase(),
-          item.version.toLowerCase(),
-          name,
-        );
-      if (
-        cached &&
-        (await fs.stat(cached).then(
-          (stat) => stat.isFile(),
-          () => false,
-        ))
-      )
-        seedPaths.push(cached);
-      else {
-        const url = `https://api.nuget.org/v3-flatcontainer/${item.id.toLowerCase()}/${item.version.toLowerCase()}/${name}`;
-        const response = await fetch(url, {
-          signal: AbortSignal.timeout(30_000),
-          redirect: 'error',
-          credentials: 'omit',
-        });
-        assert.equal(
-          response.status,
-          200,
-          `Approved dependency download failed: ${item.id}`,
-        );
-        const chunks = [];
-        let size = 0;
-        for await (const chunk of response.body) {
-          size += chunk.length;
-          assert.ok(
-            size <= 64 * 1024 * 1024,
-            'Dependency download exceeds bound',
-          );
-          chunks.push(chunk);
-        }
-        const bytes = Buffer.concat(chunks);
-        const destination = path.join(seedDirectory, name);
-        await fs.writeFile(destination, bytes, { flag: 'wx' });
-        seedPaths.push(destination);
-      }
-    }
-    const hashOutput = await run(
-      'dotnet',
-      [
-        path.join(hashDirectory, 'bin/Release/net10.0/PackageHash.dll'),
-        ...seedPaths,
-      ],
-      root,
-      environment,
-      path.join(root, 'logs/package-hashes.log'),
-    );
-    const seedHashes = JSON.parse(hashOutput.trim().split('\n').at(-1));
-    await stageDependencies(
-      seedPaths,
-      path.join(root, 'dependency-feed'),
-      closure,
-      seedHashes,
-    );
+    const { hashDirectory, seedPaths, seedHashes } =
+      await prepareDependencyFeed(root, environment, closure);
     let published;
     if (imported.publishedArchive) {
       published = await stagePublishedCandidate(

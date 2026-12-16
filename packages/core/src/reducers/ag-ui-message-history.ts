@@ -95,7 +95,7 @@ export function lowerViewMessagesToAgUi(
       type: 'function' as const,
       function: {
         name: toolCall.name,
-        arguments: serializeContent(toolCall.args),
+        arguments: JSON.stringify(toolCall.args) ?? 'null',
       },
       ...(toolCall.encryptedValue !== undefined
         ? { encryptedValue: toolCall.encryptedValue }

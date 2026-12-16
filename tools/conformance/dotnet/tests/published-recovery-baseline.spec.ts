@@ -136,7 +136,8 @@ test('historical verification selects a fixed preview1 producer while current id
   const script = `import assert from 'node:assert/strict';
 import { IDENTITY, validateConsumerIdentity } from ${JSON.stringify(module)};
 assert.equal(IDENTITY.version, '0.1.0-preview.2');
-const historical = { identity: { ...IDENTITY, version: '0.1.0-preview.1' }, revision: 'df1340f713d3b65165a494eb09e53246298df858' };
+assert.equal(IDENTITY.sdk, '10.0.405');
+const historical = { identity: { ...IDENTITY, version: '0.1.0-preview.1', sdk: '10.0.402' }, revision: 'df1340f713d3b65165a494eb09e53246298df858' };
 validateConsumerIdentity(historical, 'published-preview1');
 assert.throws(() => validateConsumerIdentity(historical), /identity/i);
 validateConsumerIdentity({ ...historical, identity: IDENTITY });

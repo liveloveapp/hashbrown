@@ -1,9 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { type ReactNode } from 'react';
 import { HashbrownProvider } from '../hashbrown-provider';
-import { s } from '@hashbrownai/core';
 import { useChat } from './use-chat';
-import { useStructuredChat } from './use-structured-chat';
 
 const createChatRuntimeMock = vi.hoisted(() => vi.fn());
 const createHttpTransportMock = vi.hoisted(() => vi.fn());
@@ -203,7 +201,7 @@ test('useChat exposes the last run result from the runtime', () => {
   expect(result.current.lastRunResult).toEqual({ verdict: 'approved' });
 });
 
-test('useChat and useStructuredChat reload ignore trailing activities', () => {
+test('useChat reload ignores trailing activities', () => {
   const messages = [
     { id: 'user-1', role: 'user' as const, content: 'Summarize this' },
     {
@@ -221,37 +219,20 @@ test('useChat and useStructuredChat reload ignore trailing activities', () => {
     },
   ];
   const chatRuntime = createRuntimeStub({ messages });
-  const structuredRuntime = createRuntimeStub({ messages });
   createChatRuntimeMock.mockReset();
-  createChatRuntimeMock
-    .mockReturnValueOnce(chatRuntime)
-    .mockReturnValueOnce(structuredRuntime);
-  const { result } = renderHook(
-    () => ({
-      chat: useChat({ system: 'System A' }),
-      structured: useStructuredChat({
-        system: 'System A',
-        schema: s.string('Answer'),
-      }),
-    }),
-    { wrapper: ProviderWrapper },
-  );
+  createChatRuntimeMock.mockReturnValue(chatRuntime);
+  const { result } = renderHook(() => useChat({ system: 'System A' }), {
+    wrapper: ProviderWrapper,
+  });
 
-  let chatReloaded = false;
-  let structuredReloaded = false;
+  let chatReloaded: unknown;
   act(() => {
-    chatReloaded = result.current.chat.reload();
-    structuredReloaded = result.current.structured.reload();
+    chatReloaded = result.current.reload();
   });
 
   expect(chatReloaded).toBe(true);
-  expect(structuredReloaded).toBe(true);
   expect(
     (chatRuntime as unknown as { setMessages: ReturnType<typeof vi.fn> })
-      .setMessages,
-  ).toHaveBeenCalledWith([messages[0]]);
-  expect(
-    (structuredRuntime as unknown as { setMessages: ReturnType<typeof vi.fn> })
       .setMessages,
   ).toHaveBeenCalledWith([messages[0]]);
 });
@@ -335,7 +316,7 @@ function createRuntimeStub({
     stop: vi.fn(),
     setState: vi.fn(),
     setMessages: vi.fn(),
-  } as never;
+  };
 }
 
 function createMutableSignal<T>(initialValue: T) {

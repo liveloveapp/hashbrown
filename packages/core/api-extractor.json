@@ -3,5 +3,17 @@
   "compiler": {
     "tsconfigFilePath": "<projectFolder>/tsconfig.docs.json"
   },
+  "messages": {
+    "extractorMessageReporting": {
+      "ae-internal-missing-underscore": {
+        "addToApiReportFile": false,
+        "logLevel": "error"
+      },
+      "ae-forgotten-export": {
+        "addToApiReportFile": false,
+        "logLevel": "error"
+      }
+    }
+  },
   "mainEntryPointFilePath": "../../dist/packages/core/index.d.ts"
 }

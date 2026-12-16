@@ -129,6 +129,7 @@ export function checkDocsExamples(workspaceRoot: string): void {
       'guide/choosing-model.md',
       'guide/prompt-engineering.md',
       'start/how-it-works.md',
+      'migrations/v0-10.md',
     ];
     for (const page of pages) {
       const [family, filename] = page.split('/');

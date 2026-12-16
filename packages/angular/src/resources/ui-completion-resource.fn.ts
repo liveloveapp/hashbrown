@@ -1,3 +1,4 @@
+import { structuredUi } from './structured-ui';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { computed, Resource, Signal } from '@angular/core';
 import {
@@ -12,7 +13,6 @@ import {
   type PendingInterruptBatch,
   type ResumeConversationRecoveryOptions,
   type ResumeOptions,
-  s,
   type TokenUsage,
   type TransportOrFactory,
 } from '@hashbrownai/core';
@@ -23,7 +23,7 @@ import {
   UiAssistantMessage,
 } from '../utils/ui-chat.helpers';
 import { ReactiveOption } from '../utils/types';
-import { UiChatMessageOutput } from './ui-chat-resource.fn';
+
 import { createUiKit, type UiKitInput } from '../utils/ui-kit.fn';
 import { createResourceSnapshot } from './create-resource-snapshot.fn';
 
@@ -212,7 +212,6 @@ export function uiCompletionResource<
     structuredCompletionResourceWithMessage<
       Input,
       typeof internalSchema,
-      s.Infer<UiChatMessageOutput>,
       State
     >({
       input: options.input,
@@ -225,6 +224,7 @@ export function uiCompletionResource<
       retries: options.retries,
       debounce: options.debounce,
       transport: options.transport,
+      ...{ [structuredUi]: true },
       ui: true,
       ...(Object.hasOwn(options, 'threadId')
         ? { threadId: options.threadId }
@@ -233,7 +233,8 @@ export function uiCompletionResource<
 
   const value = computed(
     (): UiAssistantMessage<Tools> | null => {
-      const content = completion.value();
+      if (completion.status() === 'error') throw completion.error();
+      const content = completion.preview();
       const message = completionMessage();
 
       if (!content || !message) {

@@ -6,11 +6,12 @@ import { LocalSchemaWorkflow } from './local-schema-workflow';
 import { CompletionSmoke } from './completion-smoke';
 import { DecisionSmoke } from './decision-smoke';
 import { PlainSmoke } from './plain-smoke';
+import { UnionSmoke } from './union-smoke';
 import { StructuredSmoke } from './structured-smoke';
 import { UiSmoke } from './ui-smoke';
 
 type Scenario =
-  'plain' | 'tool' | 'structured' | 'ui' | 'completion' | 'decision';
+  'plain' | 'tool' | 'structured' | 'union' | 'ui' | 'completion' | 'decision';
 
 function readScenario(): Scenario {
   const scenario = new URL(globalThis.location.href).searchParams.get(
@@ -18,6 +19,7 @@ function readScenario(): Scenario {
   );
 
   return scenario === 'tool' ||
+    scenario === 'union' ||
     scenario === 'structured' ||
     scenario === 'ui' ||
     scenario === 'completion' ||
@@ -64,6 +66,8 @@ export function App() {
         <LocalWorkflow />
       ) : scenario === 'plain' || scenario === 'tool' ? (
         <PlainSmoke scenario={scenario} />
+      ) : scenario === 'union' ? (
+        <UnionSmoke />
       ) : scenario === 'structured' ? (
         <StructuredSmoke />
       ) : scenario === 'completion' ? (
