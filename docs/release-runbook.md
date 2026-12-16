@@ -33,7 +33,7 @@ A package must exist on npm before its trusted publisher can be configured
 ([npm prerequisites](https://docs.npmjs.com/cli/v11/commands/npm-trust/)).
 `@hashbrownai/typesafe` is new in 0.8 and requires this bootstrap step.
 
-Before triggering `npm/latest`, the maintainer must approve and complete the
+Before publishing the release group, the maintainer must approve and complete the
 first publication from the reviewed release artifact using an authorized npm
 account, then configure the trusted publisher listed above. Do not add a
 long-lived publishing token to the workflow as a workaround. Confirm the package
@@ -99,7 +99,7 @@ listed trust for the exact repository, workflow, and publish permission above.
 Complete any npm authentication or 2FA prompts interactively. Compare npm's
 `dist.integrity` with `pack.json` before triggering the remaining release.
 Nx skips an existing version already carrying the requested tag, so the normal
-`npm/latest` run can publish the other nine packages and verify the full set.
+release run can publish the other nine packages and verify the full set.
 Do not execute `npm trust` with `--dry-run` as a setup probe: npm documents that
 dry-run is not honored by some network configuration commands. Use the local
 help output to check flags until trust can actually be configured.
@@ -144,41 +144,82 @@ git tag -a --no-sign vX.Y.Z -m "Hashbrown X.Y.Z" HEAD
 git push origin vX.Y.Z
 ```
 
-Create the explicit GitHub release on the version tag:
+Preview the SDK notes for the exact version. This command reads the changelog
+and exits with an error if the section is missing or empty.
 
 ```sh
-awk '/^## X\\.Y\\.Z /{flag=1; next} /^## /{if (flag) exit} flag {print}' CHANGELOG.md \
-  | gh release create vX.Y.Z --title "Hashbrown X.Y.Z" --notes-file -
+version=X.Y.Z
+notes=$(awk -v version="$version" '
+  $1 == "##" && found { exit }
+  $1 == "##" && $2 == version { found = 1; next }
+  found { print; if (NF) has_text = 1 }
+  END { if (!has_text) exit 1 }
+' CHANGELOG.md) && printf '%s\n' "$notes"
 ```
 
-Move the npm channel tag to the release commit and push it:
+After checking the preview and confirming approval, create the GitHub release
+on the existing version tag in the same shell.
 
 ```sh
-git tag -f --no-sign npm/latest HEAD
-git push --force-with-lease origin npm/latest
+test -n "$notes" && gh release create "v$version" --verify-tag --title "Hashbrown $version" --notes "$notes"
 ```
 
-`npm/latest` is a movable trigger tag. It is not the public release tag.
+### Choose one publication trigger
 
-### Retry An Existing Stable Release After A Workflow Repair
-
-If publication fails before publishing any packages because the workflow needs a
-repair, preserve the immutable version tag. Merge the workflow repair through
-normal protected-branch checks, then run the repaired workflow from `main`:
+For a stable release, use the existing version tag from the previous step.
+Dispatch the workflow on `main` to publish to npm's `latest` channel without
+moving a protected Git tag.
 
 ```sh
 gh workflow run npm-publish.yml --ref main -f release_tag=vX.Y.Z
 ```
 
-The manual retry publishes to `latest`. It accepts only an existing stable
-`vX.Y.Z` tag that is an ancestor of `origin/main`, checks atomic manifest versions
-against that tag, and checks out that release source. It installs the release's
-pinned .NET SDK and runs all release-package, .NET integration-unit and bootstrap
-test/lint targets instead of selecting affected projects using the manual run's
-main SHA. Build, serial trusted publication, and registry verification remain
-required. npm's trusted publisher must still name `npm-publish.yml`.
+The manual run checks out the tagged source, requires a stable version on
+`origin/main` and checks the package versions against that tag.
 
-Inspect the failed run and registry before retrying: an already-published version
+Alternatively, pushing the Git tag `npm/latest` publishes to `latest` and
+`npm/preview` publishes to `next`. Only move a channel tag for an approved
+release. Never use either tag to test the workflow. Check for an active run
+first because a second trigger cancels the first.
+
+The [npm ruleset](https://github.com/liveloveapp/hashbrown/rules/9186251)
+restricts updates to `refs/tags/npm/*`, including fast-forward updates.
+GitHub records a bypass when an exempt role moves one. A force-with-lease
+check guards against a concurrent change and does not grant permission.
+If you use the channel tag, verify the expected previous target and push the
+reviewed commit with an explicit lease. Stop if the target changed.
+
+```sh
+ref=refs/tags/npm/latest
+git ls-remote origin "$ref"
+# Set expected to the reviewed remote SHA before continuing.
+git push --force-with-lease="$ref:${expected:?set the reviewed channel SHA}" origin "vX.Y.Z^{commit}:$ref"
+```
+
+### Validate the workflow without publishing
+
+Run the workflow tests and lint locally. The channel test executes only the
+shell step that selects the npm distribution tag.
+
+```sh
+actionlint .github/workflows/npm-publish.yml
+npx nx test conformance --skip-nx-cache
+```
+
+All triggers lint and test the full release group, .NET conformance and
+Vercel bootstrap, including a separate React lint check. PR and main CI
+prepare Python and .NET starter fixtures for broader affected-project tests.
+The publish job verifies versions, builds the group, publishes serially with
+trusted publishing and verifies the distribution tags.
+
+### Retry An Existing Stable Release After A Workflow Repair
+
+Preserve the version tag. Merge the repair through normal protected-branch
+checks. After confirming the failed run stopped before publication, use the
+manual trigger above to run the repaired workflow on the original source.
+npm's trusted publisher must still name `npm-publish.yml`.
+
+Inspect the failed run and registry before retrying. An already-published version
 is immutable. Do not move the version tag, replace its artifacts, or introduce a
 publishing token to recover from a workflow setup failure.
 

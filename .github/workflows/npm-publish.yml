@@ -72,10 +72,6 @@ jobs:
       - name: Install npm 11 for trusted publishing
         run: npm install -g npm@11
 
-      - name: Determine affected base
-        if: github.event_name != 'workflow_dispatch'
-        uses: nrwl/nx-set-shas@v5
-
       - name: Install dependencies
         run: npm ci
 
@@ -107,14 +103,9 @@ jobs:
               ;;
           esac
 
-      - name: Lint and test affected projects
-        if: github.event_name != 'workflow_dispatch'
-        env:
-          DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
-        run: npx nx affected -t lint,test --parallel=3
-
+      # A channel tag publishes the entire release group. PR and main CI
+      # prepare the Python and .NET starter fixtures for workspace-wide checks.
       - name: Lint and test release projects
-        if: github.event_name == 'workflow_dispatch'
         env:
           DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
         run: |
