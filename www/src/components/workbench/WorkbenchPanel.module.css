@@ -550,3 +550,10 @@
       border-color 180ms ease;
   }
 }
+
+.bar .tabs[hidden] {
+  display: none;
+}
+.bar:has(.tabs[hidden]) {
+  justify-content: flex-end;
+}

@@ -93,6 +93,7 @@ function ProposalCard(
       <button
         type="button"
         className="wb-primary"
+        data-plan-action={used ? "saved" : "proposed"}
         disabled={!allowed}
         onClick={() => {
           if (canAccept() && session.store.accept(props)) setUsed(true);

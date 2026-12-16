@@ -18,14 +18,14 @@ test('every response allows framing only by the docs origins', () => {
   });
 });
 
-test('keeps the root redirect and api rewrite', () => {
+test('serves the SDK picker at the root and keeps the API rewrite', () => {
   const arrange = workbenchVercelConfig;
 
   const config = arrange();
 
   assert.equal(config.version, 3);
   assert.deepEqual(config.routes.slice(1), [
-    { src: '^/$', status: 307, headers: { Location: '/react.html' } },
+    { src: '^/$', dest: '/index.html' },
     { src: '^/api/workbench(?:/.*)?$', dest: '/api/workbench' },
   ]);
 });

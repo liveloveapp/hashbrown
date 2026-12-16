@@ -166,7 +166,7 @@ test('renders nothing heavy until the panel nears the viewport', () => {
   intersect();
 
   expect(before).toBeNull();
-  expect(replayFrame()?.getAttribute('src')).toBe(
+  expect(replayFrame()?.getAttribute('src')?.split('#')[0]).toBe(
     `${origin}/react.html?lesson=tools&embed=replay`,
   );
   expect(replayFrame()?.getAttribute('title')).toBe(
@@ -453,7 +453,10 @@ test('Live mounts a live frame only after the tab is clicked', () => {
 
   expect(before).toBeNull();
   expect(
-    document.querySelector('iframe[src*="embed=live"]')?.getAttribute('src'),
+    document
+      .querySelector('iframe[src*="embed=live"]')
+      ?.getAttribute('src')
+      ?.split('#')[0],
   ).toBe(`${origin}/angular.html?lesson=tools&embed=live`);
   expect(replayFrame()).not.toBeNull();
   expect(
@@ -461,7 +464,7 @@ test('Live mounts a live frame only after the tab is clicked', () => {
   ).toBe(true);
 });
 
-test('the tabs are Replay and Live, with Source only when there is source', () => {
+test('the tabs are Example and Live, with Source only when there is source', () => {
   setup();
   render(<WorkbenchPanel lesson="tools" sdk="react" />);
   const without = [...document.querySelectorAll('[role="tab"]')].map(
@@ -480,8 +483,8 @@ test('the tabs are Replay and Live, with Source only when there is source', () =
     (tab) => tab.textContent,
   );
 
-  expect(without).toEqual(['Replay', 'Live']);
-  expect(withSource).toEqual(['Replay', 'Live', 'Source']);
+  expect(without).toEqual(['Example', 'Live']);
+  expect(withSource).toEqual(['Example', 'Live', 'Source']);
   expect(
     document.querySelector('[role="tab"]')?.getAttribute('aria-selected'),
   ).toBe('true');
@@ -673,7 +676,7 @@ test('mobile Source opens a collapsed file picker and closes it after selection'
     [...document.querySelectorAll('[role="tab"]')].map(
       (tab) => tab.textContent,
     ),
-  ).toEqual(['Replay', 'Source']);
+  ).toEqual(['Example', 'Live', 'Source']);
   expect(fetchMock).not.toHaveBeenCalled();
   fireEvent.click(sourceTab());
   await settle();
@@ -889,7 +892,7 @@ test('narrow viewports get a lazy guided player and an open link', () => {
   expect(replayFrame()?.src).toContain('lesson=structured-output&embed=replay');
   expect(
     document.querySelector(
-      `a[href="${origin}/react.html?lesson=structured-output"]`,
+      `a[href^="${origin}/react.html?lesson=structured-output"]`,
     )?.textContent,
   ).toContain('Open full workbench');
 });
@@ -1302,7 +1305,7 @@ test('See it run selects the snippet file in Source without opening it', async (
   expect(current).toBe('runtime/workbench.ts');
   expect(
     document.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
-  ).toBe('Replay');
+  ).toBe('Example');
 });
 
 test('See it run on a failed replay still scrolls and highlights', async () => {
@@ -1372,7 +1375,7 @@ test('See it run on a narrow screen moves focus to the Replay tab', () => {
   seeItRun();
 
   expect(document.activeElement?.getAttribute('role')).toBe('tab');
-  expect(document.activeElement?.textContent).toBe('Replay');
+  expect(document.activeElement?.textContent).toBe('Example');
 });
 
 function seeks(post: ReturnType<typeof spyOnFrame>) {
@@ -1481,7 +1484,7 @@ test('an unknown moment after See it run keeps the replay and the open link', as
   expect(replayFrame()).not.toBeNull();
   expect(document.querySelector('video')).toBeNull();
   expect(
-    document.querySelector(`a[href="${origin}/react.html?lesson=tools"]`)
+    document.querySelector(`a[href^="${origin}/react.html?lesson=tools"]`)
       ?.textContent,
   ).toContain('Open full workbench');
 });
@@ -1679,7 +1682,7 @@ test('a phone hydrates Source without hiding it or starting replay work', async 
   expect(panels[0].classList.contains(styles.wide)).toBe(false);
   expect(
     [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent),
-  ).toEqual(['Replay', 'Source']);
+  ).toEqual(['Example', 'Live', 'Source']);
   expect(host.querySelector('video')).toBeNull();
   expect(host.querySelector('iframe')).toBeNull();
   expect(vi.mocked(IntersectionObserver)).toHaveBeenCalled();
@@ -1697,7 +1700,9 @@ test('Tools and Prose keep the guided replay interactive on narrow screens', () 
   intersect();
 
   expect(
-    [...document.querySelectorAll('iframe')].map((frame) => frame.src),
+    [...document.querySelectorAll('iframe')].map(
+      (frame) => frame.src.split('#')[0],
+    ),
   ).toEqual([
     origin + '/react.html?lesson=tools&embed=replay',
     origin + '/angular.html?lesson=prose&embed=replay',
@@ -1735,7 +1740,7 @@ test('blog panels switch the capture, frame and source together', () => {
   fireEvent.click(getByRole('menuitemradio', { name: 'Angular' }));
   intersect();
 
-  expect(replayFrame()?.getAttribute('src')).toBe(
+  expect(replayFrame()?.getAttribute('src')?.split('#')[0]).toBe(
     origin + '/angular.html?lesson=tools&embed=replay',
   );
   expect(getByRole('tab', { name: 'Source' })).toBeTruthy();
@@ -1835,7 +1840,11 @@ test('blog autoplay waits for the recording and bottom edge, runs once and pause
   });
   expect(post).not.toHaveBeenCalledWith(autoplay(true), origin);
   await fromFrame(frame, loaded);
-  const [notify, options] = vi.mocked(IntersectionObserver).mock.calls[1];
+  const autoplayObserver = vi
+    .mocked(IntersectionObserver)
+    .mock.calls.find(([, config]) => Array.isArray(config?.threshold));
+  if (!autoplayObserver) throw new Error('No playback observer');
+  const [notify, options] = autoplayObserver;
   const edge = document.querySelector('[data-replay-edge]') as HTMLElement;
   const visibility = (target: Element, ratio: number) =>
     act(() =>
@@ -1958,4 +1967,107 @@ test('blog image spacing leaves the workbench poster at the player height', () =
 
   expect(illustration.matches(selector)).toBe(true);
   expect(poster.matches(selector)).toBe(false);
+});
+
+test('Live stays mounted and selected when resizing through the mobile breakpoint', () => {
+  const { resize } = setup();
+  render(<WorkbenchPanel lesson="tools" sdk="react" />);
+  fireEvent.click(liveTab());
+  const live = document.querySelector('iframe[src*="embed=live"]');
+
+  resize(true);
+  expect(live?.isConnected).toBe(true);
+  expect(liveTab().getAttribute('aria-selected')).toBe('true');
+  resize(false);
+
+  expect(document.querySelector('iframe[src*="embed=live"]')).toBe(live);
+});
+
+test('a guided frame owns Source alongside Steps and Inspect', async () => {
+  const { intersect } = setup();
+  render(<WorkbenchPanel lesson="tools" sdk="react" source={pageSource} />);
+  intersect();
+
+  await fromFrame(replayFrame() as HTMLIFrameElement, {
+    ...ready,
+    integratedViews: true,
+    inlineSource: true,
+  });
+
+  expect(
+    [...document.querySelectorAll('[role=tab]')].map((t) => t.textContent),
+  ).toEqual(['Example', 'Live']);
+});
+
+test('fixed examples omit Live, and configurable simulations expose Scenarios', () => {
+  setup();
+  render(
+    <>
+      <WorkbenchPanel lesson="tool-grouping" sdk="angular" />
+      <WorkbenchPanel lesson="http-retries" sdk="react" />
+    </>,
+  );
+
+  const labels = [...document.querySelectorAll('[role=tab]')].map(
+    (t) => t.textContent,
+  );
+
+  expect(labels).toEqual(['Example', 'Example', 'Scenarios']);
+});
+
+test('a sibling framework change cannot discard an in-flight reply when it completes', async () => {
+  setup();
+  const { getByRole } = render(
+    <>
+      <WorkbenchPanel lesson="prose" sdk="react" alternateSource={pageSource} />
+      <WorkbenchPanel lesson="tools" sdk="react" alternateSource={pageSource} />
+    </>,
+  );
+  fireEvent.click(liveTab());
+  const frame = document.querySelector<HTMLIFrameElement>(
+    'iframe[src*="embed=live"]',
+  );
+  if (!frame) throw new Error('No live session');
+  const message = { type: 'hb-workbench:busy', version: 1 };
+  await fromFrame(frame, { ...message, busy: true });
+  const menu = getByRole('menu', { name: 'Tools framework' });
+  menu.hidePopover = vi.fn();
+
+  const sdk = frame.src.includes('/react.html') ? 'angular' : 'react';
+  fireEvent.click(menu.querySelectorAll('button')[sdk === 'angular' ? 1 : 0]);
+  await fromFrame(frame, { ...message, busy: false });
+
+  expect(frame.isConnected).toBe(true);
+  expect(
+    document
+      .querySelectorAll('a[aria-label="Open full workbench"]')[1]
+      .getAttribute('href'),
+  ).toContain('/' + sdk + '.html');
+});
+
+test('integrated replay links the snippet on deferred and immediate See it run seeks', async () => {
+  const { intersect } = setup();
+  addSnippet();
+  render(<WorkbenchPanel lesson="tools" sdk="react" source={pageSource} />);
+  intersect();
+  const frame = replayFrame() as HTMLIFrameElement;
+  const post = spyOnFrame(frame);
+  seeItRun('tool-call', 'code-example-0', { start: 3, end: 4 });
+
+  await fromFrame(frame, {
+    ...ready,
+    inlineSource: true,
+    integratedViews: true,
+  });
+  await fromFrame(frame, loaded);
+  seeItRun('tool-call', 'code-example-0', { start: 6, end: 7 });
+
+  expect(
+    post.mock.calls
+      .filter(([m]) => m.type === 'hb-workbench:seek')
+      .map(([m]) => m.snippet),
+  ).toEqual([
+    { path: 'react/src/Workbench.tsx', start: 3, end: 4 },
+    { path: 'react/src/Workbench.tsx', start: 6, end: 7 },
+  ]);
 });

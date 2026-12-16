@@ -5,16 +5,23 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
+import { workbenchRunChoice } from '../../../examples/quickstart/runtime/workbench-lesson-prompts';
 import type { Sdk } from '@/lib/content';
+import { useHydrated } from './use-hydrated';
+import { useSiteConfig } from '../use-site-config';
 // Type-only: the runtime capture module imports @hashbrownai/core.
 import type { WorkbenchCapture } from '../../../examples/quickstart/runtime/workbench-capture';
 import type { SourceFocus } from '../../../examples/quickstart/runtime/workbench-source-focus';
-import type { WorkbenchChildMessage } from '../../../examples/quickstart/runtime/workbench-messages';
+import type {
+  WorkbenchChildMessage,
+  WorkbenchParentMessage,
+} from '../../../examples/quickstart/runtime/workbench-messages';
 import { SEE_IT_RUN_EVENT, type SeeItRunDetail } from '../SeeItRunButton';
 import { createEmbedClient, type EmbedClient } from './embed-client';
 // Type-only: the lesson tables and video catalog stay on the server.
@@ -81,7 +88,7 @@ const LOAD_TIMEOUT_MS = 8000;
 // How long the capture fetch (up to 1.3 MB) may take.
 const FETCH_TIMEOUT_MS = 30_000;
 const TAB_LABELS: Record<Tab, string> = {
-  replay: 'Replay',
+  replay: 'Example',
   live: 'Live',
   source: 'Source',
 };
@@ -96,17 +103,6 @@ const isNarrow = () => window.matchMedia?.(NARROW_QUERY).matches ?? false;
 
 function useNarrow(): boolean {
   return useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
-}
-
-const subscribeNever = () => () => undefined;
-
-// False on the server and while hydrating, true once the client renders.
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    subscribeNever,
-    () => true,
-    () => false,
-  );
 }
 
 // A ready from a frame showing another mode, lesson or framework is a broken
@@ -180,6 +176,19 @@ function observeBlogReplay(
   return stop;
 }
 
+function seekReplay(
+  client: EmbedClient,
+  seek: Extract<WorkbenchParentMessage, { type: 'hb-workbench:seek' }>,
+  integrated: boolean,
+) {
+  // Legacy panels send the range only when the reader opens the outer Source tab.
+  client.post(
+    integrated
+      ? seek
+      : { type: seek.type, version: seek.version, milestone: seek.milestone },
+  );
+}
+
 // Scroll the panel into view and mark the snippet the reader jumped from,
 // clearing any earlier mark. Returns the snippet's element, if there is one.
 function revealSnippet(
@@ -212,16 +221,22 @@ function useSeeItRun(onRun: (detail: SeeItRunDetail) => void) {
  * The server cannot know the viewport, so its markup holds both the narrow
  * video panel and the tabbed panel, and CSS media queries show one: a phone
  * never loads the desktop poster. Once hydrated, pages with source keep the
- * same tabbed panel across resizes. Tools and Prose keep their interactive
- * steps on phones. Other lessons use video on narrow screens.
+ * same tabbed panel and running session across resizes.
  */
 export function WorkbenchPanelClient(initial: WorkbenchPanelClientProps) {
-  const [selected, setSelected] = useState(initial.sdk);
+  const { config, isStored, update } = useSiteConfig();
+  const selected = initial.alternate && isStored ? config.sdk : initial.sdk;
   const [autoplay, setAutoplay] = useState(initial.autoplay);
+  const [pin, setPin] = useState<Sdk>();
+  const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>('replay');
+  const [liveMounted, setLiveMounted] = useState(false);
+  const [workspace] = useState(() => globalThis.crypto?.randomUUID?.());
   const props =
-    initial.alternate?.sdk === selected ? initial.alternate : initial;
+    initial.alternate?.sdk === (pin ?? selected) ? initial.alternate : initial;
   const hydrated = useHydrated();
   const narrow = useNarrow();
+  const fragment = hydrated && workspace ? '#workspace=' + workspace : '';
   const openLink = props.openHref && (
     <div className={styles.panelActions}>
       {initial.alternate && (
@@ -247,9 +262,11 @@ export function WorkbenchPanelClient(initial: WorkbenchPanelClientProps) {
                 key={sdk}
                 role="menuitemradio"
                 aria-checked={sdk === props.sdk}
+                disabled={busy && sdk !== props.sdk}
                 onClick={() => {
+                  setPin(undefined);
                   setAutoplay(false);
-                  setSelected(sdk);
+                  update({ sdk });
                 }}
               >
                 <SdkLabel sdk={sdk} />
@@ -261,7 +278,15 @@ export function WorkbenchPanelClient(initial: WorkbenchPanelClientProps) {
       <a
         className={styles.open}
         aria-label="Open full workbench"
-        href={props.openHref}
+        href={props.openHref + (tab === 'live' ? '&mode=live' : '')}
+        onClick={(event) => {
+          // Keep copyable URLs independent of this tab's private workspace.
+          const link = event.currentTarget;
+          link.hash = fragment;
+          setTimeout(() => {
+            link.hash = '';
+          }, 0);
+        }}
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -281,6 +306,17 @@ export function WorkbenchPanelClient(initial: WorkbenchPanelClientProps) {
         key={props.sdk}
         {...props}
         autoplay={autoplay}
+        fragment={fragment}
+        onBusy={(running) => {
+          // A sibling can change the preference while this request streams.
+          // Keep that reply until the reader explicitly switches this player.
+          setBusy(running);
+          setPin(running || selected !== props.sdk ? props.sdk : undefined);
+        }}
+        tab={tab}
+        setTab={setTab}
+        liveMounted={liveMounted}
+        setLiveMounted={setLiveMounted}
         hydrated={hydrated}
         narrow={narrow}
         openLink={openLink}
@@ -356,22 +392,28 @@ function TabbedPanel({
   fallback,
   source,
   openLink,
+  fragment,
+  onBusy,
+  tab,
+  setTab,
+  liveMounted,
+  setLiveMounted,
   narrow,
   hydrated,
 }: WorkbenchPanelClientProps & {
   openLink: ReactNode;
+  fragment: string;
+  onBusy: (running: boolean) => void;
+  tab: Tab;
+  setTab: React.Dispatch<React.SetStateAction<Tab>>;
+  liveMounted: boolean;
+  setLiveMounted: (mounted: boolean) => void;
   narrow: boolean;
   hydrated: boolean;
 }) {
   const id = useId();
-  const tabs: readonly Tab[] = narrow
-    ? source
-      ? ['replay', 'source']
-      : ['replay']
-    : source
-      ? ['replay', 'live', 'source']
-      : ['replay', 'live'];
-  const [selectedTab, setTab] = useState<Tab>('replay');
+  const [integrated, setIntegrated] = useState(false);
+  const runChoice = workbenchRunChoice(lesson);
   const [replayFocus, setReplayFocus] = useState<SourceFocus>();
   const [liveFocus, setLiveFocus] = useState<SourceFocus>('prompt');
   const [inlineReplay, setInlineReplay] = useState<HTMLIFrameElement | null>(
@@ -379,20 +421,23 @@ function TabbedPanel({
   );
   const [inlineLive, setInlineLive] = useState<HTMLIFrameElement | null>(null);
   const [sourceRun, setSourceRun] = useState<'live' | 'replay'>('replay');
-  const tab = narrow && selectedTab === 'live' ? 'replay' : selectedTab;
-  const [liveMounted, setLiveMounted] = useState(false);
+
+  const [visible, setVisible] = useState(false);
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
   const [liveFailed, setLiveFailed] = useState(false);
+  const tabs: Tab[] = ['replay'];
+  if (runChoice) tabs.push('live');
+  if (source && (!integrated || failed || liveFailed || tab === 'source'))
+    tabs.push('source');
   // Bumped by Try again, so the retry mounts a fresh live frame.
   const [liveAttempt, setLiveAttempt] = useState(0);
   const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
   const [liveFrame, setLiveFrame] = useState<HTMLIFrameElement | null>(null);
-  const sourceFrame = sourceRun === 'live' && !narrow ? liveFrame : frame;
+  const sourceFrame = sourceRun === 'live' ? liveFrame : frame;
   const inlineSource =
     sourceFrame !== null &&
-    sourceFrame ===
-      (sourceRun === 'live' && !narrow ? inlineLive : inlineReplay);
+    sourceFrame === (sourceRun === 'live' ? inlineLive : inlineReplay);
   const [sourceLoad, setSourceLoad] = useState<WorkbenchSourceLoad>({
     status: 'idle',
   });
@@ -407,7 +452,11 @@ function TabbedPanel({
   } | null>(null);
   const client = useRef<EmbedClient | null>(null);
   const isLoaded = useRef(false);
-  const lastMoment = useRef<string | null>(null);
+  const lastSeek = useRef<Extract<
+    WorkbenchParentMessage,
+    { type: 'hb-workbench:seek' }
+  > | null>(null);
+  const integratedReplay = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLSpanElement>(null);
   const manual = useRef(false);
@@ -423,6 +472,17 @@ function TabbedPanel({
     },
     [],
   );
+
+  // A fixed announcement must never cover the player or its controls.
+  useEffect(() => {
+    const element = panel.current;
+    if (!near || !element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(entry.isIntersecting);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [near]);
 
   // Only observe panels that can mount a replay at the current width.
   useEffect(() => {
@@ -498,6 +558,8 @@ function TabbedPanel({
         isLoaded.current = false;
         const current = ++generation;
         if (!readyFor(message, 'replay', lesson, sdk)) return fail();
+        integratedReplay.current = message.integratedViews === true;
+        setIntegrated(integratedReplay.current);
         setInlineReplay(message.inlineSource === true ? frame : null);
         capture ??= fetchCapture();
         capture.then((value) => {
@@ -524,14 +586,8 @@ function TabbedPanel({
         }
         // Every load starts the replay over, so seek back to the last See it
         // run, including one that came before the replay loaded.
-        const moment = lastMoment.current;
-        if (moment) {
-          embed.post({
-            type: 'hb-workbench:seek',
-            version: 1,
-            milestone: moment,
-          });
-        }
+        if (lastSeek.current)
+          seekReplay(embed, lastSeek.current, integratedReplay.current);
       },
       // A refused seek leaves the loaded replay where it was; only a
       // refused load falls back to the video.
@@ -551,7 +607,7 @@ function TabbedPanel({
       stopWatching?.();
       embed.dispose();
     };
-  }, [frame, origin, mediaId, lesson, sdk]);
+  }, [frame, origin, mediaId, lesson, sdk, setTab]);
 
   // See it run: show the Replay (mounting it if need be), seek once it has
   // loaded, mark the snippet and point Source at the snippet's file. A page
@@ -574,20 +630,29 @@ function TabbedPanel({
             lines: detail.lines,
           }));
         if (!hasCapture || failed) return;
-        lastMoment.current = detail.moment;
+        lastSeek.current = {
+          type: 'hb-workbench:seek',
+          version: 1,
+          milestone: detail.moment,
+          ...(header && detail.lines
+            ? { snippet: { path: header, ...detail.lines } }
+            : {}),
+        };
         setNear(true);
         // Before the replay loads, `loaded` seeks to it instead.
         if (isLoaded.current && client.current) {
-          client.current.post({
-            type: 'hb-workbench:seek',
-            version: 1,
-            milestone: detail.moment,
-          });
+          seekReplay(
+            client.current,
+            lastSeek.current,
+            integratedReplay.current,
+          );
         }
       },
-      [hasCapture, failed, hydrated],
+      [hasCapture, failed, hydrated, setTab],
     ),
   );
+
+  const handleBusy = useEffectEvent(onBusy);
 
   // The live frame must say ready for this lesson and SDK, or it is replaced
   // by a note and the hosted link: never a blank or broken frame.
@@ -599,6 +664,7 @@ function TabbedPanel({
     };
     const timer = setTimeout(fail, LOAD_TIMEOUT_MS);
     const client = createEmbedClient(liveFrame, origin, {
+      busy: ({ busy }) => handleBusy(busy),
       sourceClosed: () =>
         setTab((previous) => (previous === 'source' ? 'live' : previous)),
       focus: ({ focus }) => setLiveFocus(focus),
@@ -622,7 +688,7 @@ function TabbedPanel({
       clearTimeout(timer);
       client.dispose();
     };
-  }, [liveFrame, origin, lesson, sdk]);
+  }, [liveFrame, origin, lesson, sdk, setTab]);
 
   // New frames display code in their existing details slot. Older or unavailable
   // frames retain the site's file browser and the docs' snippet links.
@@ -719,14 +785,12 @@ function TabbedPanel({
     select(next);
     tabRefs.current.get(next)?.focus();
   };
-  const sourcePanel = inlineSource ? (narrow ? 'replay' : sourceRun) : 'source';
+  const sourcePanel = inlineSource ? sourceRun : 'source';
   const panelProps = (name: Tab) => ({
     role: 'tabpanel',
     id: `${id}-${name}-panel`,
     'aria-labelledby': `${id}-${tab === 'source' && name === sourcePanel ? 'source' : name}-tab`,
-    hidden:
-      tab !== name &&
-      !(tab === 'source' && name === (narrow ? 'replay' : sourceRun)),
+    hidden: tab !== name && !(tab === 'source' && name === sourceRun),
     className: styles.view,
   });
 
@@ -735,6 +799,7 @@ function TabbedPanel({
       className={`${styles.panel} ${!hydrated ? styles.wide : ''}`}
       data-component="workbench-panel"
       role="region"
+      data-in-view={visible ? '' : undefined}
       aria-label={title + ' workbench'}
       ref={panel}
     >
@@ -743,6 +808,7 @@ function TabbedPanel({
           role="tablist"
           aria-label={`${title} workbench`}
           className={styles.tabs}
+          hidden={tabs.length === 1 && integrated && !!openLink}
           onKeyDown={onKeyDown}
         >
           {tabs.map((name) => (
@@ -761,7 +827,7 @@ function TabbedPanel({
               className={styles.tab}
               onClick={() => activate(name)}
             >
-              {TAB_LABELS[name]}
+              {name === 'live' ? runChoice : TAB_LABELS[name]}
             </button>
           ))}
         </div>
@@ -776,7 +842,7 @@ function TabbedPanel({
               ref={setFrame}
               className={styles.frame}
               style={{ height: 520 }}
-              src={`${origin}/${sdk}.html?lesson=${lesson}&embed=replay`}
+              src={`${origin}/${sdk}.html?lesson=${lesson}&embed=replay${fragment}`}
               title={`Hashbrown workbench replay: ${title}`}
             />
             {autoplay && (
@@ -837,13 +903,13 @@ function TabbedPanel({
               Try again
             </button>
           </p>
-        ) : liveMounted && !narrow ? (
+        ) : liveMounted ? (
           <iframe
             key={liveAttempt}
             ref={setLiveFrame}
             className={styles.frame}
             style={{ height: 520 }}
-            src={`${origin}/${sdk}.html?lesson=${lesson}&embed=live`}
+            src={`${origin}/${sdk}.html?lesson=${lesson}&embed=live${fragment}`}
             title={`Hashbrown workbench live: ${title}`}
             allow="language-model; clipboard-write"
           />
@@ -875,7 +941,7 @@ function TabbedPanel({
             load={sourceLoad}
             visible={tab === 'source'}
             select={snippetFile}
-            focus={sourceRun === 'live' && !narrow ? liveFocus : replayFocus}
+            focus={sourceRun === 'live' ? liveFocus : replayFocus}
           />
         </div>
       )}

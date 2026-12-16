@@ -12,6 +12,7 @@ type ChildMessageOf<T extends WorkbenchChildMessage['type']> = Extract<
 
 /** Callbacks for each message an embedded workbench sends. */
 export interface EmbedClientHandlers {
+  busy?(message: ChildMessageOf<'hb-workbench:busy'>): void;
   sourceClosed?(): void;
   focus?(message: ChildMessageOf<'hb-workbench:focus'>): void;
   size?(message: ChildMessageOf<'hb-workbench:size'>): void;
@@ -33,6 +34,7 @@ export interface EmbedClient {
 }
 
 const handlerNames = {
+  'hb-workbench:busy': 'busy',
   'hb-workbench:source-closed': 'sourceClosed',
   'hb-workbench:focus': 'focus',
   'hb-workbench:size': 'size',
@@ -62,6 +64,11 @@ export function createEmbedClient(
     const { type, version } = data as { type?: unknown; version?: unknown };
     if (version !== 1 || typeof type !== 'string') return;
     if (!Object.hasOwn(handlerNames, type)) return;
+    if (
+      type === 'hb-workbench:busy' &&
+      (!('busy' in data) || typeof data.busy !== 'boolean')
+    )
+      return;
     if (
       type === 'hb-workbench:focus' &&
       (!('focus' in data) || !isSourceFocus(data.focus))

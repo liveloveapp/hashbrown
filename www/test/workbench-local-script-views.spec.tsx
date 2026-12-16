@@ -38,3 +38,14 @@ test('only validated lookup results display a decision', () => {
   expect(view.container.textContent).toContain('Eligible for return');
   expect(view.container.textContent).toContain('ORD-1099');
 });
+
+test('the rejected order has its own visible decision and reason', () => {
+  const result = [...schemaInteropFrames()][4];
+
+  const view = render(<SchemaInteropView result={result} />);
+  onTestFinished(() => view.unmount());
+
+  const rejection = view.container.querySelector('[data-status="failure"]');
+  expect(rejection?.textContent).toContain('ORD-1099');
+  expect(rejection?.textContent).toContain('another account');
+});

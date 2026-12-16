@@ -880,6 +880,16 @@
   }
 }
 @container results (max-width:599px) {
+  /* Preserve the full-file gutter. Short examples use the space for code. */
+  .wb-result-file.is-excerpt [data-line] {
+    padding-inline: 12px;
+  }
+  .wb-result-file.is-excerpt [data-line]::before {
+    display: none;
+  }
+  .wb-result-file.is-excerpt .wb-source-hit {
+    box-shadow: inset 3px 0 #b87832;
+  }
   .wb-result-grid,
   .wb-result-grid:has(.wb-result-source:not([hidden])) {
     grid-template-columns: minmax(0, 1fr);
@@ -1284,4 +1294,220 @@
     display: block;
     font-size: 13px;
   }
+}
+
+/* Constrain scrolling to the response. The original framework-owned action
+   remains bound to its own proposal and sits in the reserved decision row. */
+.wb-result-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  position: relative;
+}
+.wb-result-decision {
+  display: none;
+}
+.wb-result-body:has([data-plan-action]:enabled, [data-plan-action='saved'])
+  .wb-result-decision:not([hidden]) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 52px;
+  padding: 4px 142px 4px 14px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.wb-result-body:has(.wb-result-decision:not([hidden]))
+  [data-plan-action]:is(:enabled, [data-plan-action='saved']) {
+  position: absolute;
+  inset: auto 10px 5px auto;
+  height: 42px;
+  margin: 0;
+}
+.wb-result-preview:has([data-plan-action]:enabled, [data-plan-action='saved'])
+  .wb-result-evidence.is-description {
+  display: none;
+}
+.wb-result-top strong:has(.wb-scripted-source) {
+  display: block;
+  line-height: 18px;
+}
+.wb-result-top strong:has(.wb-scripted-source) svg {
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+.wb-result-top .wb-scripted-source {
+  margin: 1px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.wb-scenario-prompt {
+  color: var(--muted);
+  margin: 0;
+  font-size: 14px;
+}
+.wb-result-operation {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.wb-result-operation span {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wb-result-operation span::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid #a67445;
+  border-radius: 50%;
+}
+@container results (max-width:599px) {
+  .wb-result-body {
+    min-height: 90px;
+  }
+  .wb-result-top:has(.wb-result-turns:not([hidden])) {
+    flex-wrap: wrap;
+  }
+  .wb-result-top:has(.wb-result-turns:not([hidden])) > strong {
+    display: flex;
+  }
+  .wb-result-top:has(.wb-result-turns:not([hidden])) .wb-result-turns {
+    margin-left: 0;
+  }
+  .wb-result-top .wb-result-views,
+  .wb-result-top .wb-result-modes {
+    margin-left: auto;
+  }
+  .wb-result-top .wb-result-turns button[aria-pressed='true'] span {
+    display: inline;
+  }
+  .wb-result-top:has(.wb-result-modes) .wb-result-turns:not([hidden]) {
+    margin-inline: 0;
+  }
+  .wb-results .wb-result-top:has(.wb-result-turns:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .wb-result-top:has(.wb-result-turns:not([hidden]))
+    :is(.wb-result-turns, .wb-result-views) {
+    grid-row: 2;
+  }
+  .wb-results .wb-result-top:not(:has(.wb-result-modes)) .wb-result-turns {
+    max-width: 100%;
+    justify-self: start;
+  }
+  .wb-result-top:has(.wb-result-turns:not([hidden])) .wb-recorded {
+    display: none;
+  }
+}
+@container results (max-width:325px) {
+  .wb-result-top .wb-result-turns button[aria-pressed='true'] span {
+    display: none;
+  }
+}
+
+.wb-results .wb-result-decision button {
+  padding: 0;
+  white-space: normal;
+  text-align: left;
+  color: var(--brown);
+  font-size: 13px;
+}
+.wb-result-preview .wb-result-evidence:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.wb-results.has-reply .wb-result-ask {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+.wb-results.has-reply .wb-result-content {
+  padding: 12px 16px;
+}
+.wb-results.has-reply .wb-result-output .wb-summary h2 {
+  margin-bottom: 6px;
+}
+.wb-result-output p[role='status'] {
+  color: var(--muted);
+  border-inline-start: 2px solid #bc8b55;
+  padding-inline-start: 10px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+@container results (max-width:599px) {
+  .wb-results.has-reply .wb-result-compose {
+    padding: 6px 8px;
+  }
+  .wb-results.has-reply
+    .wb-composer:has(textarea:not([hidden])):not(:focus-within) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+  }
+  .wb-results.has-reply .wb-composer:not(:focus-within) textarea {
+    flex: 1;
+    min-width: 0;
+  }
+  .wb-results.has-reply .wb-composer:not(:focus-within) .wb-quiet {
+    display: none;
+  }
+  .wb-results.has-reply .wb-result-content {
+    padding: 8px 12px;
+  }
+  .wb-results.has-reply .wb-result-ask {
+    padding-block: 5px;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .wb-results.has-reply .wb-result-output .wb-summary {
+    line-height: 21px;
+    font-size: 14px;
+  }
+  .wb-results.has-reply .wb-result-output .wb-summary h2 {
+    font-size: 18px;
+    line-height: 24px;
+  }
+}
+
+/* Display the fixed input beside the scenario action. */
+.wb-results:has(.wb-scripted-source)
+  .wb-result-content:has(.wb-result-welcome:not([hidden])) {
+  display: block;
+}
+.wb-results:has(.wb-scripted-source) .wb-result-welcome {
+  text-align: left;
+  justify-items: start;
+  padding-bottom: 12px;
+}
+.wb-results:has(.wb-scripted-source) .wb-result-welcome :is(strong, .wb-icon) {
+  display: none;
+}
+.wb-results .wb-composer:has(.wb-scenario-prompt) {
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.wb-results .wb-composer:has(.wb-scenario-prompt) .wb-actions {
+  flex: none;
+  margin-left: auto;
+}
+.wb-result-preview:has(.wb-result-compose:not([hidden]))
+  .wb-result-content:has(.wb-result-welcome:not([hidden])) {
+  align-content: center;
 }

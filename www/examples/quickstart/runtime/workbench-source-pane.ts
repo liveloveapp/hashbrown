@@ -26,6 +26,25 @@ export function createSourcePane(
   const view = document.createElement('div');
   view.className = 'wb-result-file';
   view.tabIndex = 0;
+  // Reflow can push the current line below the fold without changing steps.
+  // Leave ordinary reading and scrolling alone while the pane size is stable.
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(() => {
+      if (!view.clientHeight) return;
+      const hit = view.querySelector<HTMLElement>('.wb-source-hit');
+      if (!hit) return;
+      const offset = hit.offsetTop - view.scrollTop;
+      if (offset < 0 || offset + hit.offsetHeight > view.clientHeight)
+        view.scrollTop = Math.max(
+          0,
+          hit.offsetTop - Math.min(64, view.clientHeight / 4),
+        );
+    });
+    observer.observe(view);
+    signal.addEventListener('abort', () => observer.disconnect(), {
+      once: true,
+    });
+  }
   const bar = document.createElement('div');
   const copy = document.createElement('button');
   copy.type = 'button';
@@ -40,10 +59,22 @@ export function createSourcePane(
   let full = false;
   let pinned = false;
   let snippet: WorkbenchSourceSnippet | undefined;
+  let linked: WorkbenchSourceSnippet | undefined;
+  /** Keep step code as the default and reserve the clicked range for Full file. */
+  function linkSnippet(next: SourceFocus, target: WorkbenchSourceSnippet) {
+    if (signal.aborted) return;
+    current = next;
+    full = false;
+    pinned = false;
+    snippet = undefined;
+    linked = target;
+    display?.();
+  }
   let current: SourceFocus = 'prompt';
   let display: (() => void) | undefined;
   function focus(next: SourceFocus) {
     if (next === current) return;
+    linked = undefined;
     if (snippet) {
       snippet = undefined;
       full = false;
@@ -67,6 +98,7 @@ export function createSourcePane(
         ))
     )
       return;
+    linked = undefined;
     snippet = target;
     if (display) {
       focusSource(view, undefined);
@@ -165,10 +197,14 @@ export function createSourcePane(
           pending.delete(asset);
         }
       }
-      // Both modes use the exact same build-time Shiki source. The excerpt
-      // retains real line numbers and excludes the rest of the application.
+      // Keep real numbered excerpts as a fallback for older source indexes.
+      // Modern indexes also carry focused SDK examples with local numbering.
       const excerpts = data.files.map((file, index) => {
-        if (!file.ranges) return [];
+        if (
+          !file.ranges ||
+          Object.values(file.ranges).every((range) => range.example)
+        )
+          return [];
         const template = document.createElement('template');
         template.innerHTML =
           file.excerpts ??
@@ -213,7 +249,19 @@ export function createSourcePane(
         expand.hidden = !excerpt;
         expand.textContent = short ? 'Full file' : 'Step code';
         view.classList.toggle('is-excerpt', short);
-        if (short) {
+        if (short && active?.example) {
+          title.textContent = excerpt.title;
+          copy.disabled = false;
+          const { html, start, end } = active.example;
+          if (shown !== html) {
+            shown = html;
+            code.innerHTML = html;
+            if (pre.parentElement !== view) view.replaceChildren(pre);
+            view.scrollTop = 0;
+            view.scrollLeft = 0;
+          }
+          focusSource(view, { start, end });
+        } else if (short) {
           copy.disabled = false;
           title.textContent = excerpt.title;
           const id =
@@ -269,7 +317,8 @@ export function createSourcePane(
         }
       };
       expand.onclick = () => {
-        snippet = undefined;
+        snippet = full ? undefined : linked;
+        linked = undefined;
         pinned = false;
         full = !full;
         display?.();
@@ -291,5 +340,5 @@ export function createSourcePane(
       status.append(retry);
     }
   }
-  return { pane, load, focus, openSnippet };
+  return { pane, load, focus, openSnippet, linkSnippet };
 }

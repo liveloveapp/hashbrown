@@ -45,7 +45,10 @@ import { createRecipeWorkbenchSession } from './recipe-workbench-session';
       </p>
     }
     @if (order.blocked) {
-      <p>{{ order.blocked }} belongs to another account. Lookup skipped.</p>
+      <article data-status="failure">
+        <strong>{{ order.blocked }} · Rejected</strong>
+        <p>Order belongs to another account. Lookup skipped.</p>
+      </article>
     }
   `,
 })
