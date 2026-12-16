@@ -59,8 +59,8 @@ export function GitHubStarButton() {
 
   useEffect(() => {
     if (!link.current || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
+    let timer: number | undefined;
+    const refresh = () => {
       observer.disconnect();
       if (!shouldRefresh()) return;
       fetch('/_/github-stars', { keepalive: true })
@@ -71,9 +71,19 @@ export function GitHubStarButton() {
           if (typeof value?.stars === 'number') writeStars(value.stars);
         })
         .catch(() => undefined);
+    };
+    // Ignore transient desktop layouts during rotation or resizing.
+    const observer = new IntersectionObserver((entries) => {
+      window.clearTimeout(timer);
+      if (entries.at(-1)?.isIntersecting) {
+        timer = window.setTimeout(refresh, 400);
+      }
     });
     observer.observe(link.current);
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
   }, []);
 
   return (

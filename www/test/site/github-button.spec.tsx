@@ -11,14 +11,15 @@ test.each([200, 204])(
   'the visible star button refreshes only once across pages after a %i response',
   async (status) => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    let show: () => void = vi.fn();
+    vi.useFakeTimers();
+    let visible: (value: boolean) => void = vi.fn();
     vi.stubGlobal(
       'IntersectionObserver',
       class {
         constructor(
           callback: (entries: Partial<IntersectionObserverEntry>[]) => void,
         ) {
-          show = () => callback([{ isIntersecting: true }]);
+          visible = (isIntersecting) => callback([{ isIntersecting }]);
         }
         observe = vi.fn();
         disconnect = vi.fn();
@@ -36,13 +37,24 @@ test.each([200, 204])(
     onTestFinished(() => {
       act(() => root.unmount());
       localStorage.clear();
+      vi.useRealTimers();
     });
 
     await act(async () => root.render(<GitHubStarButton key="first" />));
+    visible(true);
+    await vi.advanceTimersByTimeAsync(150);
+    visible(false);
+    await vi.advanceTimersByTimeAsync(1000);
     expect(request).not.toHaveBeenCalled();
-    await act(async () => show());
+    visible(true);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
     await act(async () => root.render(<GitHubStarButton key="second" />));
-    await act(async () => show());
+    visible(true);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
 
     expect(request).toHaveBeenCalledTimes(1);
     expect(container.textContent).toContain(status === 200 ? '42' : '18');
