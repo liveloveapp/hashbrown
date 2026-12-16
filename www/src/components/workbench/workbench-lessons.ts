@@ -4,6 +4,7 @@ import type { DocsDemoId } from '../elements/docs-demo-media';
 // Pure lesson data with no imports, so it is safe in the client bundle.
 import {
   hostedWorkbenchLessons,
+  productionReferenceSetupPath,
   type WorkbenchLesson,
   type WorkbenchLessonId,
   workbenchLessons,
@@ -107,7 +108,7 @@ export function workbenchLiveAvailability(
     return {
       live: false,
       reason: 'production-reference',
-      href: `/docs/${sdk}/platform/b4run`,
+      href: productionReferenceSetupPath(sdk),
     };
   }
   if (!isHostedWorkbenchLesson(lesson) || data?.host === 'loopback') {

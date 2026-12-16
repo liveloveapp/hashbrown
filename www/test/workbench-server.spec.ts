@@ -318,7 +318,8 @@ test('debug denial returns real HTTP403 before provider invocation and is limite
     expect(denied.status).toBe(403);
     expect(denied.headers.get('X-Workbench-Source')).toBe('demo-failure');
     expect(await denied.json()).toEqual({
-      error: 'Demo denial is enabled. Disable Demo denial and send again.',
+      error:
+        'Demo denial is enabled. Turn off “Deny requests for this demo” and send the prompt again.',
     });
     expect(calls).toEqual([]);
     const accepted = await fetch(`${root}/debugging`, init);

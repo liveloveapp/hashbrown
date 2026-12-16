@@ -4,6 +4,7 @@ import type {
   ResumeOptions,
 } from '@hashbrownai/core';
 import type { WorkbenchStore } from './workbench';
+import { getWorkbenchServerAccess } from './workbench-server-history';
 import {
   type ProductionRecovery,
   type ProductionState,
@@ -43,6 +44,12 @@ export function createProductionClient(
   request: typeof fetch = (...args) => fetch(...args),
   storage?: () => Storage,
 ) {
+  const access =
+    typeof window === 'undefined'
+      ? 'session'
+      : getWorkbenchServerAccess(window.location, {
+          host: 'production-reference',
+        });
   let disposed = false;
   let observedWork = false;
   let nonce = 0;
@@ -58,6 +65,7 @@ export function createProductionClient(
   };
   const key = 'hashbrown:production:/api/production/run:thread';
   const mutable = () =>
+    access === 'session' &&
     !disposed &&
     active() &&
     !store.getSnapshot().readOnly &&
@@ -105,6 +113,7 @@ export function createProductionClient(
     sdk().revision === revision &&
     !sdk().busy;
   return {
+    access,
     state: () => state,
     mutable,
     /** Remembers only the thread identifier; never stores history or approval grants. */
@@ -202,6 +211,7 @@ export function createProductionClient(
     /** Captures the native pause for the current request without treating it as a recovery read. */
     observe() {
       if (
+        access !== 'session' ||
         disposed ||
         !active() ||
         store.getSnapshot().readOnly ||

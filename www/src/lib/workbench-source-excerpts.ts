@@ -518,7 +518,7 @@ function lessonPoints(
         ),
         accept: runtime(
           'Commit a reviewed plan',
-          '!isWorkbenchPlan(proposal) ||',
+          'accept(proposal) {',
           "record('accept', application)",
           'revision: application.revision + 1,',
           'plan: { title: proposal.title',

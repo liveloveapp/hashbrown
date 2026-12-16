@@ -335,6 +335,17 @@ test('cancellation at replacement admission prevents the actual SDK setter side 
 
 test.each([
   ['localhost', '?lesson=server-threads', 'session'],
+  ['localhost', '?lesson=production-recovery', 'session'],
+  ['127.0.0.1', '?lesson=production-recovery&mode=live', 'session'],
+  ['[::1]', '?lesson=production-recovery', 'session'],
+  ['workbench.hashbrown.dev', '?lesson=production-recovery', 'hosted'],
+  ['preview.vercel.app', '?lesson=production-recovery&embed=live', 'hosted'],
+  ['localhost', '?lesson=production-recovery&embed=replay', 'replay'],
+  [
+    'workbench.hashbrown.dev',
+    '?lesson=production-recovery&embed=replay',
+    'replay',
+  ],
   ['127.0.0.1', '?lesson=public-endpoint', 'session'],
   ['[::1]', '?lesson=server-threads', 'session'],
   ['workbench.hashbrown.dev', '?lesson=server-threads', 'hosted'],

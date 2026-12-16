@@ -1,5 +1,6 @@
 import { createHttpTransport, type Transport } from '@hashbrownai/core';
 import type { WorkbenchStore } from './workbench';
+import { workbenchDemoProblem } from './workbench-requests';
 
 /** Records actual SDK request envelopes and decoded events while preserving stream disposal. */
 export function createWorkbenchTransport(
@@ -44,9 +45,8 @@ export function createWorkbenchTransport(
               const source =
                 response.headers.get('X-Workbench-Source') ?? 'unknown';
               let problem: string | undefined;
-              if (!response.ok && source === 'demo-failure')
-                problem =
-                  'Demo denial is enabled. Disable Demo denial and send again.';
+              if (response.status === 403 && source === 'demo-failure')
+                problem = workbenchDemoProblem;
               store.record('source', { source });
               store.record(
                 'response',

@@ -110,7 +110,12 @@ export class ProductionWorkbenchConversation implements AfterViewInit {
       if (!mounted || !this.active()) return;
       onCleanup(
         untracked(() =>
-          mountProductionControls(mounted.live, this.store, this.client),
+          mountProductionControls(
+            mounted.live,
+            this.store,
+            this.client,
+            'Angular',
+          ),
         ),
       );
     });

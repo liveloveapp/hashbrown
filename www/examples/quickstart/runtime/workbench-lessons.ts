@@ -446,6 +446,22 @@ export function isWorkbenchLoopbackHostname(hostname: string): boolean {
   return ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
 }
 
+/** Whether this host lacks the local server required by the lesson's Live controls. */
+export function requiresLocalWorkbenchServer(
+  lesson: Pick<WorkbenchLesson, 'host'>,
+  hostname: string,
+): boolean {
+  return (
+    (lesson.host === 'loopback' || lesson.host === 'production-reference') &&
+    !isWorkbenchLoopbackHostname(hostname)
+  );
+}
+
+/** The framework-specific instructions for starting the durable recovery server. */
+export function productionReferenceSetupPath(sdk: 'react' | 'angular'): string {
+  return `/docs/${sdk}/platform/b4run#run-the-reference`;
+}
+
 /** The lessons whose API answers only on a loopback host (`host: 'loopback'`). */
 export type WorkbenchLoopbackLessonId = 'server-threads' | 'public-endpoint';
 

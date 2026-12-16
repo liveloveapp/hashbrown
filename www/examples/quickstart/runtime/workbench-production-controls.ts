@@ -1,4 +1,5 @@
 import { PRODUCTION_PLAN } from './workbench-production';
+import { productionReferenceSetupPath } from './workbench-lessons';
 import type { WorkbenchStore } from './workbench';
 import type { createProductionClient } from './workbench-production-client';
 
@@ -7,11 +8,25 @@ export function mountProductionControls(
   host: HTMLElement,
   store: WorkbenchStore,
   client: ReturnType<typeof createProductionClient>,
+  framework: 'React' | 'Angular',
 ) {
   const article = document.createElement('article');
   article.className = 'wb-summary wb-history-controls';
   article.setAttribute('aria-label', 'Production recovery controls');
   host.append(article);
+  if (client.access === 'hosted') {
+    const notice = document.createElement('p');
+    const link = document.createElement('a');
+    const sdk = framework === 'Angular' ? 'angular' : 'react';
+    link.href = 'https://hashbrown.dev' + productionReferenceSetupPath(sdk);
+    link.textContent = 'Run the reference';
+    notice.append(
+      'Live recovery requires the TypeScript/Postgres reference server. ',
+      link,
+    );
+    article.append(notice);
+    return () => article.remove();
+  }
   const render = () => {
     const snapshot = store.getSnapshot();
     const state = snapshot.frame?.production ?? client.state();

@@ -1,7 +1,11 @@
-import type { WorkbenchFrame } from './workbench';
+import { sameWorkbenchPlan, type WorkbenchFrame } from './workbench';
 import { isRecord } from './workbench-capture';
 import type { WorkbenchLessonId } from './workbench-lessons';
 import type { TurnEvidence, TurnFrame } from './workbench-result-steps';
+import {
+  workbenchDemoDenial,
+  workbenchDemoRecovery,
+} from './workbench-requests';
 
 type Focus = Parameters<TurnEvidence['add']>[1];
 
@@ -221,7 +225,7 @@ function planRequest(lesson: WorkbenchLessonId, e: TurnEvidence) {
         'response',
         'Server',
         'Returns HTTP ' + status,
-        status === 403
+        workbenchDemoDenial(response.frame)
           ? 'The demo server denies this request before model generation.'
           : 'The HTTP response reports the outcome of this request.',
         'HTTP response',
@@ -363,6 +367,13 @@ function planSteps(lesson: WorkbenchLessonId, e: TurnEvidence) {
   if (lesson === 'debugging') {
     const last = e.frames.at(-1);
     if (last?.frame.status === 'error') {
+      // A failed continuation must not reuse an earlier response.
+      const exchange = e.frames
+        .filter(
+          ({ frame }) => frame.kind === 'request' || frame.kind === 'response',
+        )
+        .at(-1);
+      const denial = workbenchDemoDenial(exchange?.frame);
       const error = e.frames.find(
         ({ frame }) =>
           frame.kind === 'error' && field(frame.payload, 'message'),
@@ -373,10 +384,12 @@ function planSteps(lesson: WorkbenchLessonId, e: TurnEvidence) {
         'error',
         'Hashbrown',
         'Reports the failure',
-        'Inspect the failed request before retrying.',
-        'Request error',
-        error?.frame.payload ?? last.frame.payload,
-        'Request failed',
+        denial
+          ? workbenchDemoRecovery
+          : 'Inspect the failed request before retrying.',
+        denial ? 'HTTP 403 · Demo denial' : 'Request error',
+        denial ?? error?.frame.payload ?? last.frame.payload,
+        denial ? 'HTTP 403 · Demo denial' : 'Request failed',
       );
     }
   }
@@ -391,7 +404,9 @@ function planSteps(lesson: WorkbenchLessonId, e: TurnEvidence) {
     reading ? 'reading' : component === 'StepsCard' ? 'stepsCard' : 'render',
     'Renderer',
     reading
-      ? 'Displays the saved plan'
+      ? sameWorkbenchPlan(plan, complete.frame.application.plan)
+        ? 'Displays the saved plan'
+        : 'Displays the model report'
       : structured
         ? 'Renders the plan data'
         : 'Renders the card',

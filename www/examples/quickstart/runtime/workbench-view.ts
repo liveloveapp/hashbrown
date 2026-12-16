@@ -56,6 +56,7 @@ import {
 import {
   getWorkbenchLesson,
   isWorkbenchLoopbackLesson,
+  requiresLocalWorkbenchServer,
   type WorkbenchLesson,
   workbenchLessonGroups,
   type WorkbenchLessonId,
@@ -99,6 +100,10 @@ import {
   workbenchStateTree,
 } from './workbench-inspector-modes';
 import { createWorkbenchRequestsView } from './workbench-requests-view';
+import {
+  workbenchDemoDenial,
+  workbenchDemoRecovery,
+} from './workbench-requests';
 import { createWorkbenchSegmented } from './workbench-segmented';
 import { createWorkbenchTree } from './workbench-tree';
 import { workbenchRecipePrompts } from './workbench-recipes';
@@ -217,6 +222,7 @@ export interface WorkbenchCommands {
     readonly title: string;
     readonly format: WorkbenchLesson['format'];
     readonly protocol?: WorkbenchLesson['protocol'];
+    readonly host?: WorkbenchLesson['host'];
     readonly inspector: string;
     /** The configured endpoint, shown for requests that carry no URL. */
     readonly endpoint?: string;
@@ -520,6 +526,9 @@ export function mountWorkbench(
     : sharedLayout;
   if (embed) layoutStore.set(sharedLayout.get(), { persist: false });
   const scripted = commands.lesson?.protocol === 'scripted';
+  const localOnly =
+    !!commands.lesson &&
+    requiresLocalWorkbenchServer(commands.lesson, window.location.hostname);
   const debugging = commands.lesson?.id === 'debugging';
   let debugDenied = debugging;
   const recipePrompts =
@@ -781,6 +790,7 @@ export function mountWorkbench(
     const snapshot = store.getSnapshot();
     // A read-only replay never reaches the model, whatever the form shows.
     if (
+      localOnly ||
       snapshot.readOnly ||
       snapshot.cursor !== null ||
       snapshot.status === 'loading' ||
@@ -1368,7 +1378,7 @@ export function mountWorkbench(
       : debugDenied;
     const awaitingRecording =
       embed === 'replay' && (!snapshot.readOnly || !snapshot.events.length);
-    form.hidden = embed === 'replay' || snapshot.readOnly;
+    form.hidden = localOnly || embed === 'replay' || snapshot.readOnly;
     first.disabled = historical || blocked;
     followup.disabled = historical || blocked;
     const statusText = awaitingRecording
@@ -2019,9 +2029,20 @@ export function mountWorkbench(
           });
       }
     const failed = (frame?.status ?? snapshot.status) === 'error';
-    const issueText =
-      commands.lesson?.format === 'workflow' &&
-      frame?.workflow?.recoveryRequired
+    const denial =
+      failed &&
+      debugging &&
+      workbenchDemoDenial(
+        latestEvent(
+          (event) =>
+            event.turn === frame?.turn &&
+            (event.kind === 'request' || event.kind === 'response'),
+        ),
+      );
+    const issueText = denial
+      ? workbenchDemoRecovery
+      : commands.lesson?.format === 'workflow' &&
+          frame?.workflow?.recoveryRequired
         ? 'Resume failed after acknowledgement. Start a new conversation.'
         : 'The request failed. Check the server, return to live, and send again.';
     if (failed && onRequests) {

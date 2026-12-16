@@ -147,6 +147,18 @@ export async function verifyGuidedWorkbench(
       await expect(
         panel.getByRole('button', { name: 'Prepare model' }),
       ).toBeVisible();
+    } else if (lesson.id === 'agent-decisions') {
+      await page.setViewportSize({ width: 320, height: 700 });
+      const prompt = panel.getByRole('textbox', { name: 'Your message' });
+      await expect(prompt).toHaveValue(/\S/);
+      const overflow = await prompt.evaluate(async (field) => {
+        await document.fonts.ready;
+        return field.scrollHeight - field.clientHeight;
+      });
+      expect(
+        overflow,
+        framework + ' routing prompt at 320px',
+      ).toBeLessThanOrEqual(1);
     }
     expect(failures).toEqual([]);
     return report.count;

@@ -762,6 +762,15 @@
   border: none;
   outline: none;
 }
+/* Show the routing context in full before the first decision, even on phones. */
+.wb-results.is-idle[data-lesson='agent-decisions'] .wb-composer textarea {
+  max-height: calc(6lh + 8px);
+}
+@supports not (field-sizing: content) {
+  .wb-results.is-idle[data-lesson='agent-decisions'] .wb-composer textarea {
+    height: calc(6lh + 8px);
+  }
+}
 .wb-results .wb-actions {
   gap: 6px;
 }
@@ -1209,6 +1218,32 @@
 .wb-results .wb-history-controls > :is(p, h3, ol, pre) {
   flex-basis: 100%;
   margin: 0;
+}
+.wb-results.is-local-setup
+  .wb-result-grid:not(:has(.wb-result-source:not([hidden]))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.wb-results.is-local-setup .wb-result-content {
+  display: grid;
+  place-items: center;
+}
+.wb-results.is-local-setup .wb-history-controls p {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 36ch;
+  text-wrap: balance;
+  text-align: center;
+}
+.wb-results.is-local-setup .wb-history-controls a {
+  background: var(--wb-ink);
+  color: white;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+.wb-results.is-local-setup .wb-history-controls a:hover {
+  background: var(--brown);
 }
 .wb-results .wb-history-controls label {
   display: flex;
