@@ -1,6 +1,6 @@
-import { listDotnetSymbols } from './dotnet-reference';
-import { listSymbols, readSymbol } from './api-reference';
+import { readApiIndex } from './api-reference';
 import { listDocs, readDoc, SDKS } from './content';
+import { listDotnetSymbols } from './dotnet-reference';
 
 /** A column of a markdown table: which field to read and its header text. */
 export interface MarkdownColumn<T extends object> {
@@ -83,26 +83,21 @@ export function listSitemapEntries(): SitemapEntry[] {
   ).sort((a, b) => a.url.localeCompare(b.url));
 }
 
-/**
- * Every symbol with a reference JSON file except namespaces, whose members
- * the model can't link to from this list.
- */
+/** Searchable API pages, including qualified namespace members and C# anchors. */
 export function listApiReferenceEntries(): ApiReferenceEntry[] {
-  return listSymbols()
-    .flatMap(({ pkg, symbol }) => {
-      const data = readSymbol(pkg, symbol);
-      return data
-        ? [
-            {
-              url: `/api/${pkg}/${symbol}`,
-              symbol: data.name,
-              kind: data.kind,
-              package: data.canonicalReference?.split('!')[0] ?? '',
-            },
-          ]
-        : [];
+  const report = readApiIndex();
+  return report.packageNames
+    .flatMap((packageName) => {
+      const pkg = packageName.replace('@hashbrownai/', '');
+      return Object.values(report.packages[packageName].symbols)
+        .filter((entry) => !entry.isDeprecated)
+        .map(({ name, kind }) => ({
+          url: `/api/${pkg}/${name}`,
+          symbol: name,
+          kind,
+          package: packageName,
+        }));
     })
-    .filter((entry) => entry.kind !== 'Namespace')
     .concat(
       listDotnetSymbols().flatMap((type) => {
         const url = '/api/dotnet/' + type.slug;
