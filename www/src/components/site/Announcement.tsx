@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { SiteLink as Link } from './SiteLink';
 import { useSyncExternalStore } from 'react';
 import {
   currentSiteAnnouncement,

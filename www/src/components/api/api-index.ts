@@ -24,7 +24,7 @@ export function filterPackages(
   kind: string,
   term: string,
 ): ApiIndexPackage[] {
-  const needle = term.toLocaleLowerCase();
+  const needle = term.trim().toLocaleLowerCase();
   return report.packageNames.flatMap((packageName) => {
     const pkg = report.packages[packageName];
     const symbols = pkg.symbolNames

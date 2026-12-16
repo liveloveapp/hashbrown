@@ -16,17 +16,18 @@
 .header {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-6);
   color: var(--color-code-fg);
-  font:
-    400 13px/18px var(--font-code);
+  font: 400 13px/18px var(--font-code);
 }
 
 .header > span {
   display: inline-flex;
   align-items: center;
   position: relative;
+  overflow-wrap: anywhere;
 }
 
 .active::before {
@@ -46,14 +47,15 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  /* Lets a long return type shrink and scroll instead of overflowing. */
+  overflow-x: auto;
+  max-width: 100%;
   min-width: 0;
 }
 
 .content {
   background: var(--color-code-bg);
   padding: 16px;
-  overflow-x: scroll;
+  overflow-x: auto;
   margin: 0 4px 4px 4px;
   border-radius: var(--radius-shot);
 }

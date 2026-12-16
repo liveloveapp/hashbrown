@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from './SiteLink';
 import type { ReactNode } from 'react';
 import { GitHubStarButton } from './GitHubStarButton';
 import { DEMO_URL, type Sdk } from './links';
@@ -31,7 +31,7 @@ export function Header({
 
   return (
     <header className={styles.header}>
-      <menu className={styles.bar}>
+      <div className={styles.bar}>
         <div className={styles.left}>
           <Link href="/">
             <img src="/image/logo/word-mark.svg" alt="hashbrown" height={24} />
@@ -86,7 +86,7 @@ export function Header({
         <div className={styles.menu}>
           <MobileMenu sdk={sdk} docsMenu={docsMenu} apiMenu={apiMenu} />
         </div>
-      </menu>
+      </div>
     </header>
   );
 }

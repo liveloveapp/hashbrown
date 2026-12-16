@@ -141,6 +141,7 @@
         "{projectRoot}/content/reference",
         "{workspaceRoot}/dist/reports/angular.api.json",
         "{workspaceRoot}/dist/reports/core.api.json",
+        "{workspaceRoot}/dist/reports/core-internals.json",
         "{workspaceRoot}/dist/reports/react.api.json"
       ]
     },

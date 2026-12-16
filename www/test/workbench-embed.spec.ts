@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, test, vi } from 'vitest';
+import { assert, expect, test, vi } from 'vitest';
 import { createWorkbenchStore } from '../examples/quickstart/runtime/workbench';
 import { getWorkbenchEmbedMode } from '../examples/quickstart/runtime/workbench-embed';
 import {
@@ -146,7 +146,8 @@ function visibleText(node: Element): string {
 test('the guided header lets readers switch frameworks', () => {
   const { host } = mountEmbedded({});
 
-  const header = host.querySelector('.wb-header')!;
+  const header = host.querySelector('.wb-header');
+  assert(header);
 
   expect(visibleText(header)).toBe('HashbrownReactAngular');
   expect(header.querySelector('.wb-sdk [aria-current]')?.textContent).toBe(
@@ -157,34 +158,37 @@ test('the guided header lets readers switch frameworks', () => {
   ).toContain('angular.html?lesson=tools');
   expect(
     header
-      .querySelector('[data-source]')!
-      .classList.contains('wb-visually-hidden'),
+      .querySelector('[data-source]')
+      ?.classList.contains('wb-visually-hidden'),
   ).toBe(true);
 });
 
 test('the chat head shows the lesson title and hides the status visually', () => {
   const { host } = mountEmbedded({});
 
-  const head = host.querySelector('.wb-chat .wb-panel-head')!;
+  const head = host.querySelector('.wb-chat .wb-panel-head');
 
-  expect(head.querySelector('h1')!.textContent).toBe('Tools');
+  expect(head?.querySelector('h1')?.textContent).toBe('Tools');
   expect(
     head
-      .querySelector('[role=status]')!
-      .classList.contains('wb-visually-hidden'),
+      ?.querySelector('[role=status]')
+      ?.classList.contains('wb-visually-hidden'),
   ).toBe(true);
 });
 
 test('the prompt has a hidden label and switches to a follow-up after the first turn', () => {
   const { host, store } = mountEmbedded({});
 
-  const prompt = host.querySelector('textarea')!;
+  const prompt = host.querySelector('textarea');
+  assert(prompt);
 
   const initial = prompt.placeholder;
   store.send('Plan a demo');
 
   expect(initial).toBe('Write a prompt');
-  expect(prompt.labels![0].classList.contains('wb-visually-hidden')).toBe(true);
+  expect(prompt.labels?.[0]?.classList.contains('wb-visually-hidden')).toBe(
+    true,
+  );
   expect(prompt.placeholder).toBe('Ask a follow-up');
 });
 
@@ -193,11 +197,11 @@ test('Stop shows only while a run is going', () => {
   const stop = () =>
     Array.from(host.querySelectorAll('button')).find(
       (item) => item.textContent === 'Stop',
-    )!;
+    );
 
-  const idle = stop().hidden;
+  const idle = stop()?.hidden;
   store.send('Plan a demo');
-  const running = stop().hidden;
+  const running = stop()?.hidden;
 
   expect([idle, running]).toEqual([true, false]);
 });
@@ -205,10 +209,10 @@ test('Stop shows only while a run is going', () => {
 test('an embed hides the header and the chat head visually', () => {
   const { host } = mountEmbedded({ embed: 'replay' });
 
-  const head = host.querySelector('.wb-chat .wb-panel-head')!;
+  const head = host.querySelector('.wb-chat .wb-panel-head');
 
   expect(
-    host.querySelector('.wb-header')!.classList.contains('wb-visually-hidden'),
+    host.querySelector('.wb-header')?.classList.contains('wb-visually-hidden'),
   ).toBe(true);
-  expect(head.classList.contains('wb-visually-hidden')).toBe(true);
+  expect(head?.classList.contains('wb-visually-hidden')).toBe(true);
 });

@@ -12,13 +12,12 @@ import {
 import { isLocalAnalyticsHost } from './lib/analytics/capture-gate';
 
 /**
- * Observes AI crawlers and AI-answer-engine referrals on the Edge runtime.
+ * Observes AI crawlers and AI-answer-engine referrals in the Next.js proxy.
  * Web-standard APIs only (`fetch`, `crypto`, `waitUntil`); no Node built-ins
  * and no posthog-js. Capture goes straight to PostHog, not through the
  * `/_/ingest` rewrite, which would make the deployment call itself.
  *
- * Dedupe and the emission budget live in module memory, so they are per Edge
- * isolate and best-effort.
+ * Dedupe and the emission budget live in module memory, so they are per process and best-effort.
  */
 const seenCrawlerKeys = new Set<string>();
 const emissionBudget = createEmissionBudget(Date.now());
@@ -27,7 +26,7 @@ const warned = new Set<string>();
 function warnOnce(kind: string, error: unknown): void {
   if (warned.has(kind)) return;
   warned.add(kind);
-  console.warn(`[middleware] ai-traffic capture failed (${kind})`, error);
+  console.warn(`[proxy] ai-traffic capture failed (${kind})`, error);
 }
 
 /**
@@ -55,7 +54,7 @@ export async function sendToPostHog(capture: PendingCapture): Promise<void> {
   }
 }
 
-/** Paths observed by the middleware, mirroring `config.matcher` below. */
+/** Paths observed by the proxy, mirroring `config.matcher` below. */
 const MATCHER_SOURCES = [
   '/((?!_|_next/static|_next/image|favicon\\.ico|og(?:/|$)|github-card(?:/|$)|.*opengraph-image(?:/|$)|.*twitter-image(?:/|$)|.*\\.[^/]*$).*)',
   '/llms.txt',
@@ -66,13 +65,13 @@ const MATCHER_SOURCES = [
 const MATCHERS = MATCHER_SOURCES.map((source) => new RegExp(`^${source}$`));
 
 /**
- * Whether the middleware runs for `pathname`. A pure mirror of
+ * Whether the proxy runs for `pathname`. A pure mirror of
  * `config.matcher`, which Next evaluates statically; a spec keeps them in
  * agreement.
  *
  * @param pathname - A URL pathname.
  */
-export function matchesMiddlewarePath(pathname: string): boolean {
+export function matchesProxyPath(pathname: string): boolean {
   return MATCHERS.some((matcher) => matcher.test(pathname));
 }
 
@@ -81,7 +80,7 @@ export function matchesMiddlewarePath(pathname: string): boolean {
  * fire-and-forget capture with `event.waitUntil`. The response is never
  * delayed or altered.
  */
-export function middleware(request: NextRequest, event: NextFetchEvent) {
+export function proxy(request: NextRequest, event: NextFetchEvent) {
   const response = NextResponse.next();
 
   try {

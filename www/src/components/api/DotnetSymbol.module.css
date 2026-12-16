@@ -21,6 +21,7 @@
 }
 .article a {
   display: inline-block;
+  min-width: var(--control-lg);
   padding: 5px 0;
 }
 .article ul {

@@ -1,8 +1,8 @@
 ---
-title: 'Rename Markdown Rendering to Prose'
+title: 'Migrate from MagicText to Prose: Hashbrown React Docs'
 meta:
   - name: description
-    content: 'Migrate renderer imports, types, styles and workbench URLs to prose in Hashbrown 0.9.0.'
+    content: 'Replace MagicTextRenderer with ProseRenderer in React and update node renderers, CSS classes and workbench links for Hashbrown 0.9.0.'
 ---
 
 # Rename Markdown rendering to prose

@@ -340,16 +340,22 @@ pre {
 /* A step smaller than its text, but never under 12px: code blocks set 12.5px
    or 13.5px, and 0.875em of those is too small to read on a phone. */
 code {
-  font:
-    400 max(12px, 0.875em) / 1.6 var(--font-code);
+  font: 400 max(12px, 0.875em) / 1.6 var(--font-code);
   font-variant-ligatures: none;
   font-optical-sizing: auto;
+}
+
+/* Nested dialogs can close in either order, including during navigation. */
+body:has([aria-modal='true'][role='dialog']) {
+  overflow: hidden;
 }
 
 /* While the announcement floats at the bottom of the window, the footer and
    the docs panel leave this much room so their last row can scroll clear. */
 body:has([data-announcement]) {
-  --announcement-clearance: calc(var(--space-8) + var(--control-lg) + var(--space-4));
+  --announcement-clearance: calc(
+    var(--space-8) + var(--control-lg) + var(--space-4)
+  );
 }
 
 /* A long inline identifier breaks rather than running out of a phone-width

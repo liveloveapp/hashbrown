@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '../site/SiteLink';
 import { type CSSProperties, Fragment, type ReactNode } from 'react';
 import type { Excerpt, HighlightedSegment } from './excerpt';
 import type { ReferenceTarget, SymbolRenderContext } from './symbol-context';
@@ -113,7 +113,7 @@ export function SymbolExcerpt({
           <pre
             className="shiki hashbrown"
             style={{ backgroundColor: code.bg, color: code.fg }}
-            tabIndex={0}
+            tabIndex={linked ? 0 : undefined}
           >
             <code>
               {code.lines.map((line, lineIndex) => (

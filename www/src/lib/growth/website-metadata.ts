@@ -31,7 +31,7 @@ export function websiteTopic(path: string): WebsiteTopic {
 
 /**
  * The content id a collector reports for a pathname: the pathname without its
- * leading slash and trailing slash, lowercased, `home` for `/`. C# API
+ * leading slash and trailing slash, lowercased, `home` for `/`. API
  * namespace separators become hyphens to fit the collection ID format.
  *
  * @param pathname - A URL pathname.
@@ -39,9 +39,10 @@ export function websiteTopic(path: string): WebsiteTopic {
  */
 export function contentIdFor(pathname: string): string | undefined {
   if (pathname === '/') return 'home';
-  const normalized = pathname.startsWith('/api/dotnet/')
-    ? pathname.replaceAll('.', '-')
-    : pathname;
+  const normalized =
+    /^\/api\/(core|angular|react|dotnet)\/\w+(\.\w+)+\/?$/u.test(pathname)
+      ? pathname.replaceAll('.', '-')
+      : pathname;
   const id = normalized.replace(/^\/+/u, '').replace(/\/+$/u, '').toLowerCase();
   return /^[a-z0-9][a-z0-9_/-]{0,119}$/u.test(id) ? id : undefined;
 }

@@ -60,6 +60,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Support short links shared by the runtime and older bookmarks.
+      ...['/docs', '/docs/angular', '/docs/react'].map((source) => ({
+        source,
+        destination: `${source === '/docs' ? '/docs/angular' : source}/start/intro`,
+        statusCode: 301 as const,
+      })),
       // The migration guides moved to /docs/<sdk>/migrations in #579.
       ...['react', 'angular'].map((sdk) => ({
         source: `/docs/${sdk}/start/migration`,

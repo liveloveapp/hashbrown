@@ -242,3 +242,29 @@ export function listSymbolPages(): { pkg: string; symbol: string }[] {
   });
   return symbolPages;
 }
+
+/** Include qualified namespace members in the searchable index without enlarging the sidebar. */
+export function readApiIndex(): MinimizedApiReport {
+  const report = readApiReport();
+  const pages = listSymbolPages();
+  const packages = report.packageNames.map((packageName) => {
+    const topLevel = report.packages[packageName];
+    const symbols = { ...topLevel.symbols };
+    for (const { pkg, symbol } of pages) {
+      if (packageName !== `@hashbrownai/${pkg}` || !symbol.includes('.'))
+        continue;
+      const data = loadReferenceData(pkg, symbol);
+      if (!data) continue;
+      const { kind, canonicalReference, isDeprecated } = data;
+      symbols[symbol] = {
+        name: symbol,
+        kind,
+        canonicalReference,
+        isDeprecated,
+      };
+    }
+    const symbolNames = Object.keys(symbols).sort((a, b) => a.localeCompare(b));
+    return [packageName, { symbolNames, symbols }] as const;
+  });
+  return { ...report, packages: Object.fromEntries(packages) };
+}

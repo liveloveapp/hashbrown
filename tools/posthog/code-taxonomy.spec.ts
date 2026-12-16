@@ -13,11 +13,7 @@ const EVENTS_MODULE = join(
   'analytics',
   'events.ts',
 );
-const SCAN_ROOTS = [
-  'www/src',
-  'www/instrumentation-client.ts',
-  'www/src/middleware.ts',
-];
+const SCAN_ROOTS = ['www/src', 'www/instrumentation-client.ts'];
 
 /** Literal event names passed to a capture call, an `event:` field, or an `*_EVENT` constant. */
 const LITERAL_PATTERNS: RegExp[] = [

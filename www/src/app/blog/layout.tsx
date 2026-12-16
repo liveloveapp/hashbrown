@@ -9,7 +9,7 @@ export default function BlogLayout({ children }: { children: ReactNode }) {
     <div className={`${styles.shell} ${styles.blog}`}>
       <Header />
       <div className={styles.blogPanel}>
-        {children}
+        <main>{children}</main>
         <Footer />
       </div>
     </div>

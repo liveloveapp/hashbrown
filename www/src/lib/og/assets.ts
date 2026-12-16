@@ -14,10 +14,13 @@ export interface CardFont {
 /** The graphics a card can show: the two logos and the footer's stripe. */
 export type CardGraphic = 'hashbrown-wordmark' | 'lla-mark' | 'stripe';
 
-const GRAPHIC_FILES: Record<CardGraphic, string> = {
-  'hashbrown-wordmark': 'www/public/image/logo/word-mark.svg',
-  'lla-mark': 'www/src/lib/og/lla-mark.svg',
-  stripe: 'www/public/image/footer/stripe.svg',
+const readGraphic: Record<CardGraphic, () => Buffer> = {
+  'hashbrown-wordmark': () =>
+    readFileSync(join(repoRoot(), 'www/public/image/logo/word-mark.svg')),
+  'lla-mark': () =>
+    readFileSync(join(repoRoot(), 'www/src/lib/og/lla-mark.svg')),
+  stripe: () =>
+    readFileSync(join(repoRoot(), 'www/public/image/footer/stripe.svg')),
 };
 
 async function readFont(file: string): Promise<ArrayBuffer> {
@@ -51,6 +54,6 @@ export async function loadCardFonts(): Promise<CardFont[]> {
  * @param graphic - Which graphic to embed.
  */
 export function svgDataUri(graphic: CardGraphic): string {
-  const svg = readFileSync(join(repoRoot(), GRAPHIC_FILES[graphic]));
+  const svg = readGraphic[graphic]();
   return `data:image/svg+xml;base64,${svg.toString('base64')}`;
 }

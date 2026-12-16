@@ -223,6 +223,13 @@
   }
 }
 
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+  .logos .meta {
+    flex: 1;
+    flex-direction: column;
+  }
+}
+
 @media screen and (min-width: 1024px) {
   .cards {
     grid-template-columns: repeat(3, 1fr);

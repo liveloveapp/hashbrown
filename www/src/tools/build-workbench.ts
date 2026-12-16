@@ -3,6 +3,10 @@ import { guidedLessons } from '../../examples/quickstart/runtime/workbench-guide
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AngularIcon, ReactIcon } from '../components/menus/icons';
+import linker from '@angular/compiler-cli/linker/babel';
+import { needsLinking } from '@angular/compiler-cli/linker';
+import { createRequire } from 'node:module';
+import { externalizeQuickJsWasm } from './workbench-wasm';
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'vite';
@@ -11,6 +15,13 @@ import {
   splitWorkbenchSource,
 } from '../lib/workbench-source-files';
 import { build as bundle } from 'esbuild';
+
+// Resolve the compiler's own Babel version. Other workspace tools use Babel 7.
+const compilerRequire = createRequire(
+  import.meta.resolve('@angular/compiler-cli/linker/babel'),
+);
+const { transformSync }: typeof import('@babel/core') =
+  compilerRequire('@babel/core');
 
 const work = resolve('dist/docs-workbench');
 const compiled = resolve('dist/docs-quickstart/compiled');
@@ -61,7 +72,7 @@ for (const framework of ['react', 'angular'] as const) {
   const entry =
     framework === 'react'
       ? `import React from 'react';import {createRoot} from 'react-dom/client';import {HashbrownProvider} from '@hashbrownai/react';import {Workbench} from ${JSON.stringify(resolve(compiled, 'react/src/Workbench.js'))};createRoot(document.getElementById('root')).render(React.createElement(HashbrownProvider,{url:'/api/workbench/chat',telemetry:false},React.createElement(Workbench)));`
-      : `import '@angular/compiler';import{bootstrapApplication}from'@angular/platform-browser';import{provideZonelessChangeDetection}from'@angular/core';import{provideHashbrown}from'@hashbrownai/angular';import{Workbench}from${JSON.stringify(resolve(compiled, 'angular/src/app/workbench.js'))};bootstrapApplication(Workbench,{providers:[provideZonelessChangeDetection(),provideHashbrown({baseUrl:'/api/workbench/chat',telemetry:false})]}).catch(console.error);`;
+      : `import{bootstrapApplication}from'@angular/platform-browser';import{provideZonelessChangeDetection}from'@angular/core';import{provideHashbrown}from'@hashbrownai/angular';import{Workbench}from${JSON.stringify(resolve(compiled, 'angular/src/app/workbench.js'))};bootstrapApplication(Workbench,{providers:[provideZonelessChangeDetection(),provideHashbrown({baseUrl:'/api/workbench/chat',telemetry:false})]}).catch(console.error);`;
   writeFileSync(
     resolve(work, `${framework}-entry.js`),
     `import ${JSON.stringify(resolve('www/examples/quickstart/runtime/workbench.css'))};${entry}`,
@@ -73,6 +84,37 @@ for (const framework of ['react', 'angular'] as const) {
 }
 await build({
   configFile: false,
+  define: { ngDevMode: 'false', ngJitMode: 'false' },
+  plugins: [
+    {
+      name: 'workbench-runtime',
+      enforce: 'pre',
+      transform: {
+        filter: { id: /(?:@angular|packages\/angular|@jitl)\/.*\.m?js$/ },
+        handler(code, id) {
+          if (
+            id.includes(
+              '/@jitl/quickjs-singlefile-browser-release-asyncify/dist/emscripten-module.browser-',
+            )
+          ) {
+            return externalizeQuickJsWasm(code, (source) =>
+              this.emitFile({ type: 'asset', name: 'quickjs.wasm', source }),
+            );
+          }
+          // The lessons are AOT compiled by ngc. Link partially compiled libraries
+          // here too, so a learner's browser never needs the Angular compiler.
+          if (!id.endsWith('.mjs') || !needsLinking(id, code)) return;
+          const result = transformSync(code, {
+            filename: id,
+            configFile: false,
+            babelrc: false,
+            plugins: [linker],
+          });
+          return result?.code;
+        },
+      },
+    },
+  ],
   root: work,
   publicDir: resolve(work, 'public'),
   resolve: {
@@ -86,7 +128,18 @@ await build({
   build: {
     outDir: resolve(work, 'browser'),
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            {
+              name: 'workbench',
+              test: /dist\/docs-quickstart\/compiled\/runtime\//,
+            },
+          ],
+        },
+      },
       input: ['react', 'angular'].map((name) => resolve(work, `${name}.html`)),
     },
   },

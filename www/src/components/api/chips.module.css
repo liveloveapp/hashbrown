@@ -1,7 +1,7 @@
 /* Ports of SymbolChip.ts, KindChip.ts and DeprecatedChip.ts. The global
    `.kind.<Kind>` colors and `a.underline` rules live in globals.css. */
 .chip {
-  font-family: sans-serif;
+  font-family: var(--font-sans);
   display: flex;
   align-items: center;
   cursor: pointer;
@@ -16,6 +16,7 @@
 .kindChip {
   /* Less the border, so the badge sits a step in from the gutter like the
      symbol lists' badges below. */
+  min-height: var(--control-lg);
   padding: var(--space-2) calc(var(--space-4) - 1px);
   border: 1px solid transparent;
   border-radius: var(--radius-input);
@@ -32,6 +33,7 @@
 
 .initial {
   display: inline-block;
+  flex-shrink: 0;
   width: 1.5em;
   text-align: center;
   margin: 0 0.5em 0 0;
@@ -42,7 +44,7 @@
 
 .deprecated {
   display: flex;
-  width: 84px;
+  width: max-content;
   height: 24px;
   justify-content: center;
   align-items: center;
@@ -50,9 +52,9 @@
   flex-shrink: 0;
   font-family: var(--font-code);
   font-weight: 500;
-  font-size: 11px;
+  font-size: 12px;
   background-color: var(--sunset-orange-light);
-  color: var(--indian-red-dark);
+  color: var(--chocolate-brown);
   padding: 4px 8px;
   border-radius: var(--radius-pill);
 }

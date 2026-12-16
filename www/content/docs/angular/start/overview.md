@@ -21,7 +21,7 @@ New to Hashbrown? Build the two-step plan in the [Quickstart](/docs/angular/star
 | Render trusted components in a conversation        | @hashbrownai/angular!uiChatResource:function               | Earlier turns | [UI chatbot](/docs/angular/recipes/ui-chatbot)                        |
 | Build a text conversation                          | @hashbrownai/angular!chatResource:function                 | Earlier turns | [Messages and turns](/docs/angular/concept/ai-basics)                 |
 | Keep a conversation with typed data                | @hashbrownai/angular!structuredChatResource:function       | Earlier turns | [Structured output](/docs/angular/concept/structured-output)          |
-| Generate text from the current input               | @hashbrownai/angular!completionResource:function           | Current input | [Chat or completion](/docs/angular/start/overview#chat-or-completion) |
+| Generate text from the current input               | @hashbrownai/angular!completionResource:function           | Current input | [Chat or completion](/docs/angular/start/overview#chat-or-completion?) |
 | Generate typed data from the current input         | @hashbrownai/angular!structuredCompletionResource:function | Current input | [Predictive suggestions](/docs/angular/recipes/predictive-actions)    |
 | Generate trusted components from the current input | @hashbrownai/angular!uiCompletionResource:function         | Current input | [Exposing components](/docs/angular/concept/components)               |
 | Choose among named options                         | @hashbrownai/angular!decisionResource:function             | Current input | [Decisions](/docs/angular/concept/decisions)                          |

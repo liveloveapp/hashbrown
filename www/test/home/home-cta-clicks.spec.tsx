@@ -9,9 +9,15 @@ import { InstallCommand } from '../../src/components/home/InstallCommand';
 
 vi.mock('posthog-js', () => ({ default: { capture: vi.fn(), init: vi.fn() } }));
 vi.mock('next/link', () => ({
-  default: ({ href, ...props }: { href: string; children?: ReactNode }) => (
-    <a href={href} {...props} />
-  ),
+  default: ({
+    href,
+    prefetch,
+    ...props
+  }: {
+    prefetch?: boolean;
+    href: string;
+    children?: ReactNode;
+  }) => <a href={href} data-prefetch={prefetch} {...props} />,
 }));
 
 (

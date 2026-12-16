@@ -84,7 +84,7 @@ test('the sitemap lists every docs page of both SDKs with its frontmatter', () =
   );
 });
 
-test('API references list every symbol except namespaces', () => {
+test('API references include qualified names and namespace landing pages', () => {
   const entries = listApiReferenceEntries();
 
   expect(entries).toContainEqual({
@@ -93,8 +93,14 @@ test('API references list every symbol except namespaces', () => {
     kind: 'Function',
     package: '@hashbrownai/angular',
   });
-  expect(entries.some((entry) => entry.kind === 'Namespace')).toBe(false);
-  expect(entries.some((entry) => entry.url === '/api/core/s')).toBe(false);
+  expect(entries).toContainEqual(
+    expect.objectContaining({ url: '/api/core/s', kind: 'Namespace' }),
+  );
+  for (const symbol of ['s.string', 'Chat.Api.AssistantMessage']) {
+    expect(entries).toContainEqual(
+      expect.objectContaining({ url: `/api/core/${symbol}`, symbol }),
+    );
+  }
   expect(entries.length).toBeGreaterThan(150);
 });
 

@@ -72,3 +72,38 @@ test('the public reference excludes collection APIs and provider settings', () =
     providerSettings.some(({ name }) => name === 'url' || name === 'baseUrl'),
   ).toBe(true);
 });
+
+test.each([
+  ['react', 'useRuntime'],
+  ['angular', 'createRuntime'],
+])('%s signatures link to public core types', (pkg, name) => {
+  const runtime = readSymbol(pkg, name);
+
+  const references = runtime?.members.flatMap((member) =>
+    member.excerptTokens?.map((token) => token.canonicalReference),
+  );
+
+  expect(references).toContain('@hashbrownai/core!RuntimeRef:interface');
+});
+
+test.each(['react', 'angular'])(
+  '%s keeps public re-exports from core at their framework URLs',
+  (pkg) => {
+    const names = [
+      'Turn',
+      'SubagentRun',
+      'groupTurns',
+      'collectTurnAttributions',
+      'ELAPSED_TICK_MS',
+    ];
+
+    const pages = names.map((name) => readSymbol(pkg, name));
+
+    expect(pages.map((page) => page?.name)).toEqual(names);
+    for (const page of pages) {
+      expect(page?.canonicalReference).toContain('@hashbrownai/' + pkg + '!');
+      expect(page?.fileUrlPath).toContain('packages/core/src/');
+      expect(page?.members[0].formattedContent).toBeTruthy();
+    }
+  },
+);

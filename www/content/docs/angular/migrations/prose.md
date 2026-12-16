@@ -1,8 +1,8 @@
 ---
-title: 'Rename Markdown Rendering to Prose'
+title: 'Migrate from MagicText to Prose: Hashbrown Angular Docs'
 meta:
   - name: description
-    content: 'Migrate renderer imports, types, styles and workbench URLs to prose in Hashbrown 0.9.0.'
+    content: 'Update Angular templates, parser imports, CSS classes and workbench links for the move from MagicText to Prose in Hashbrown 0.9.0.'
 ---
 
 # Rename Markdown rendering to prose
