@@ -67,6 +67,20 @@ test('every known page survives the content id filter', () => {
   expect(Object.keys(catalog).sort()).toEqual([...expected].sort());
 });
 
+test('qualified API names have distinct content ids and keep non-API paths restricted', () => {
+  const pages = Object.keys(websiteContentCatalog()).filter((path) =>
+    path.startsWith('/api/'),
+  );
+
+  const ids = pages.map(contentIdFor);
+
+  expect(ids).toContain('api/core/s-string');
+  expect(ids).toContain('api/core/chat-api-assistantmessage');
+  expect(new Set(ids).size).toBe(pages.length);
+  expect(contentIdFor('/api/core/Chat.Api?query=1')).toBeUndefined();
+  expect(contentIdFor('/docs/react/Chat.Api')).toBeUndefined();
+});
+
 test('C# reference pages have bounded content ids and member search anchors are not pages', () => {
   const entries = listApiReferenceEntries().filter(
     (entry) => entry.package === 'Hashbrown.AspNetCore',

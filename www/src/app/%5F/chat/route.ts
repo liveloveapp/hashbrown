@@ -44,12 +44,7 @@ export async function POST(request: Request): Promise<Response> {
     model: getEnv('OPENAI_MODEL') ?? 'gpt-5-nano',
     input,
     signal: abortController.signal,
-    transformRequestOptions: (options) => {
-      return {
-        ...options,
-        reasoning_effort: 'low',
-      };
-    },
+    reasoning: { effort: 'low' },
   });
   const eventEncoder = new EventEncoder();
   const textEncoder = new TextEncoder();
