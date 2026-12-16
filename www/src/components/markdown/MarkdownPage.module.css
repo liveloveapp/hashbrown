@@ -134,6 +134,7 @@
 
 .article a:not([data-symbol-link]) {
   color: var(--color-accent);
+  overflow-wrap: anywhere;
   font-weight: 500;
   text-decoration: underline;
   text-decoration-thickness: 1px;

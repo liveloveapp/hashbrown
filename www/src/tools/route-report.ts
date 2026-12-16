@@ -177,6 +177,10 @@ for (const file of pages) {
     .slice(appDir.length, -'.html'.length)
     .replace(/^\/index$/, '/');
   const html = readFileSync(file, 'utf-8');
+  if (html.match(/<main\b/g)?.length !== 1) {
+    console.log(`  Expected one main landmark on ${route}`);
+    failed = true;
+  }
   anchors.set(
     route,
     new Set(Array.from(html.matchAll(/\sid="([^"]+)"/g), (m) => m[1])),

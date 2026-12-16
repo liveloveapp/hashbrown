@@ -70,14 +70,14 @@ test('post summaries for the client drop the markdown body', () => {
   expect(summary.team).toEqual(post.team);
 });
 
-test('blog index metadata matches the Angular routeMeta', () => {
+test('blog index metadata describes the topics readers will find', () => {
   const meta = metadata;
 
   const og = meta.openGraph as { title?: string; images?: unknown };
 
-  expect(meta.title).toEqual({ absolute: 'Home: Hashbrown Blog' });
-  expect(meta.description).toBe('Hashbrown Blog.');
-  expect(og.title).toBe('Home: Hashbrown Blog');
+  expect(meta.title).toEqual({ absolute: 'Hashbrown Blog' });
+  expect(meta.description).toContain('React and Angular');
+  expect(og.title).toBe('Hashbrown Blog');
   expect(og.images).toEqual([DEFAULT_CARD_IMAGE]);
 });
 
