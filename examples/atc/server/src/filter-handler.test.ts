@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { createFilterHandler, limitFilterRequest } from './filter-handler';
 import type { NodeHandler } from './http';
+import { readRunOptions } from './run-handler';
 
 async function listen(
   handler: NodeHandler,
@@ -76,11 +77,12 @@ test('filter handler pins the system prompt and the map filter schema', async ()
   const model = await startModel('{"kinds":["jet"]}');
   const wire = captureWireBodies(model.baseURL);
   const { url, server } = await listen(
-    createFilterHandler({
-      apiKey: 'test',
-      baseURL: model.baseURL,
-      model: 'gpt-5-mini',
-    }),
+    createFilterHandler(
+      readRunOptions({
+        OPENAI_API_KEY: 'test',
+        OPENAI_BASE_URL: model.baseURL,
+      }),
+    ),
   );
 
   const response = await fetch(url, {
@@ -92,6 +94,8 @@ test('filter handler pins the system prompt and the map filter schema', async ()
     messages: { role: string; content: string }[];
   };
   const wireBody = wire()[0] as {
+    model: string;
+    reasoning: { effort: string };
     max_output_tokens: number;
     text: { format: { schema: unknown } };
   };
@@ -106,6 +110,8 @@ test('filter handler pins the system prompt and the map filter schema', async ()
   expect(wireBody.text.format.schema).toEqual(
     JSON.parse(JSON.stringify(s.toJsonSchema(mapFilterSchema))),
   );
+  expect(wireBody.model).toBe('gpt-5.4-mini');
+  expect(wireBody.reasoning.effort).toBe('low');
   expect(wireBody.max_output_tokens).toBe(512);
   server.close();
   await model.stop();

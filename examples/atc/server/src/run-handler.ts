@@ -34,6 +34,9 @@ const REASONING_EFFORTS: Record<ReasoningEffort, true> = {
 
 const DEFAULT_REASONING_EFFORT: ReasoningEffort = 'low';
 
+/** Shared default for map filters and both ATC chat backends. */
+export const DEFAULT_ATC_MODEL = 'gpt-5.4-mini';
+
 /** Model settings for `/api/run`. The client never chooses the model. */
 export interface RunHandlerOptions {
   readonly apiKey: string;
@@ -44,7 +47,7 @@ export interface RunHandlerOptions {
 }
 
 /**
- * Reads `OPENAI_API_KEY`, `OPENAI_MODEL` (default `gpt-5-mini`),
+ * Reads `OPENAI_API_KEY`, `OPENAI_MODEL` (defaults to {@link DEFAULT_ATC_MODEL}),
  * `OPENAI_BASE_URL` and `OPENAI_REASONING_EFFORT` (default `low`; empty sends none).
  */
 export function readRunOptions(env: NodeJS.ProcessEnv): RunHandlerOptions {
@@ -55,7 +58,7 @@ export function readRunOptions(env: NodeJS.ProcessEnv): RunHandlerOptions {
 
   return {
     apiKey,
-    model: env['OPENAI_MODEL'] ?? 'gpt-5-mini',
+    model: env['OPENAI_MODEL'] ?? DEFAULT_ATC_MODEL,
     baseURL: env['OPENAI_BASE_URL'],
     reasoningEffort: parseReasoningEffort(env['OPENAI_REASONING_EFFORT']),
   };

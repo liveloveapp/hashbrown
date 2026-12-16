@@ -147,11 +147,19 @@ test('readRunOptions requires a key and defaults the model and reasoning effort'
 
   expect(options).toEqual({
     apiKey: 'k',
-    model: 'gpt-5-mini',
+    model: 'gpt-5.4-mini',
     baseURL: undefined,
     reasoningEffort: 'low',
   });
   expect(() => readRunOptions({})).toThrow('OPENAI_API_KEY is not set');
+});
+
+test('readRunOptions preserves an explicit model for chat and filtering', () => {
+  const env = { OPENAI_API_KEY: 'k', OPENAI_MODEL: 'custom-deployment' };
+
+  const options = readRunOptions(env);
+
+  expect(options.model).toBe(env.OPENAI_MODEL);
 });
 
 test('readRunOptions reads OPENAI_REASONING_EFFORT, and an empty value turns it off', () => {
