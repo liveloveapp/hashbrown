@@ -80,15 +80,15 @@ There is no switcher between the two apps; they're the same app, built twice.
 
 The server reads these variables, from `.env` or the environment:
 
-| Variable                  | Default      | Notes                                                                                                                                                 |
-| ------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ATC_CHAT_BACKEND`        | `openai`     | Select `openai` or `b4run`; unknown or empty values fail startup.                                                                                     |
-| `OPENAI_API_KEY`          | none         | Required. The server will not start without it, even though the map alone needs none.                                                                 |
-| `OPENAI_MODEL`            | `gpt-5-mini` | Any OpenAI model the Responses API serves.                                                                                                            |
-| `OPENAI_BASE_URL`         | OpenAI       | For an OpenAI-compatible endpoint.                                                                                                                    |
-| `OPENAI_REASONING_EFFORT` | `low`        | Sent to gpt-5 and o-series models only. Set it empty to send none. An unknown value stops the server at startup.                                      |
-| `TYPESAFE_API_KEY`        | none         | Optional. Enables `/api/decide` (TypeSafe Jev). Without it, `/api/decide` answers 503 and atc sends everything you type to the chat, with every card. |
-| `PORT`                    | `4340`       | The dev servers' `/api` proxy expects 4340.                                                                                                           |
+| Variable                  | Default        | Notes                                                                                                                                                 |
+| ------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ATC_CHAT_BACKEND`        | `openai`       | Select `openai` or `b4run`; unknown or empty values fail startup.                                                                                     |
+| `OPENAI_API_KEY`          | none           | Required. The server will not start without it, even though the map alone needs none.                                                                 |
+| `OPENAI_MODEL`            | `gpt-5.4-mini` | Used by map filters and both chat backends. Choose a Responses API model that supports structured outputs and tool calls.                             |
+| `OPENAI_BASE_URL`         | OpenAI         | For an OpenAI-compatible endpoint.                                                                                                                    |
+| `OPENAI_REASONING_EFFORT` | `low`          | Sent to gpt-5 and o-series models only. Set it empty to send none. An unknown value stops the server at startup.                                      |
+| `TYPESAFE_API_KEY`        | none           | Optional. Enables `/api/decide` (TypeSafe Jev). Without it, `/api/decide` answers 503 and atc sends everything you type to the chat, with every card. |
+| `PORT`                    | `4340`         | The dev servers' `/api` proxy expects 4340.                                                                                                           |
 
 ## Choose the chat backend
 
