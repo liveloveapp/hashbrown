@@ -75,9 +75,9 @@ test('blog index metadata describes the topics readers will find', () => {
 
   const og = meta.openGraph as { title?: string; images?: unknown };
 
-  expect(meta.title).toEqual({ absolute: 'Hashbrown Blog' });
+  expect(meta.title).toEqual({ absolute: 'Blog: Hashbrown' });
   expect(meta.description).toContain('React and Angular');
-  expect(og.title).toBe('Hashbrown Blog');
+  expect(og.title).toBe('Blog: Hashbrown');
   expect(og.images).toEqual([DEFAULT_CARD_IMAGE]);
 });
 

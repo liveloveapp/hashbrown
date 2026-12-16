@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type { ApiMember } from '../../lib/api-reference';
-import { MemberLink } from './MemberLink';
 import styles from './SymbolApi.module.css';
 import type { SymbolRenderContext } from './symbol-context';
 import {
@@ -55,9 +54,9 @@ export function SymbolApi({
         <div className={styles.members}>
           {bodyMembers(symbol).map((member) =>
             density === '0' && hasMemberPanel(member) ? (
-              <MemberLink
+              <a
                 key={member.canonicalReference}
-                id={member.name}
+                href={`#${member.name}`}
                 className={styles.memberLink}
               >
                 <SymbolExcerpt
@@ -66,7 +65,7 @@ export function SymbolApi({
                   deprecated={Boolean(member.docs.deprecated)}
                   linked={false}
                 />
-              </MemberLink>
+              </a>
             ) : (
               <SymbolExcerpt
                 key={member.canonicalReference}

@@ -5,7 +5,7 @@ import { listBlogPosts } from '../../lib/content';
 import { DEFAULT_CARD_IMAGE, pageMetadata } from '../../lib/site-metadata';
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Hashbrown Blog',
+  title: 'Blog: Hashbrown',
   description:
     'Read release notes, watch talks, and learn how teams build generative interfaces with Hashbrown for React and Angular.',
   image: DEFAULT_CARD_IMAGE,

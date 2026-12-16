@@ -229,7 +229,11 @@ test('named methods and properties link to panels and anonymous signatures stay 
     names.map((name) => renderSymbol(load('angular', name), 'angular')),
   );
 
+  const resume = pages[0].match(/<a [^>]*href="#resume"[^>]*>(.*?)<\/a>/s);
+
   expect(pages[0]).toContain('id="resume"');
+  expect(resume?.[1]).toContain('<pre');
+  expect(resume?.[1]).not.toMatch(/tabindex="0"/i);
   expect(pages[1]).toContain('id="caret"');
   expect(pages[2]).not.toContain('#undefined');
 });
