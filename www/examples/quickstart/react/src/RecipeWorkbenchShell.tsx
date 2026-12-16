@@ -14,11 +14,15 @@ import {
 
 /** Owns one recipe capture session and mounts its framework-managed conversation shell. */
 export function useRecipeWorkbench(
-  format: 'text' | 'predictions' | 'selection',
+  format: 'text' | 'predictions' | 'selection' | 'scripted',
   active: boolean,
   navigation: WorkbenchNavigation,
 ) {
-  const [store] = useState(() => createWorkbenchStore(format));
+  const [store] = useState(() =>
+    format === 'scripted'
+      ? createWorkbenchStore('text', { scripted: true })
+      : createWorkbenchStore(format),
+  );
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const host = useRef<HTMLDivElement>(null);
   const mounted = useRef<ReturnType<typeof mountWorkbench> | null>(null);

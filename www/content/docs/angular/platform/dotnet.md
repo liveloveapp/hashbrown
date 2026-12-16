@@ -10,7 +10,7 @@ meta:
 <hb-docs-demo demo="canonical-workbench-first-plan-angular">
 </hb-docs-demo>
 
-The teaser demonstrates the OpenAI-backed browser flow using the TypeScript server. It does not demonstrate ASP.NET Core, Microsoft Agent Framework, Azure authentication, or the .NET package.
+The client example uses OpenAI through a TypeScript server. Verify ASP.NET Core and Microsoft Agent Framework behavior with the .NET conformance checks.
 
 <hb-diagram diagram="dotnet-agent-boundary">
 </hb-diagram>
@@ -542,9 +542,7 @@ Azure API-key, Azure CLI, and managed-identity authentication configuration is i
 
 ## Explore it in the workbench
 
-Open the workbench below. Send a prompt and compare **Requests**, **JSON**, and **UI**. Follow the AG-UI response into resolved props and a trusted component; the preview does not change application state.
+The browser expects the same AG-UI lifecycle from a .NET endpoint. A valid response resolves `SummaryCard` props without writing application state. Test the selected provider, tool mode, approvals, and recovery separately against the deployed .NET package.
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>
-
-The bundled workbench uses a TypeScript server. It demonstrates the browser contract your .NET endpoint must satisfy, not qualification of the .NET library. Connect your application to the endpoint configured above and run the linked conformance checks for the selected provider, tool mode, confirmation, and recovery paths. Keep the tested package and SDK version boundaries on this page when doing so.

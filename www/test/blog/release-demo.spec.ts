@@ -1,6 +1,6 @@
 import { EventType } from '@ag-ui/core';
 import { expect, test } from 'vitest';
-import { createReleaseDemoTransport } from '../../src/components/elements/release-demo-transport';
+import { createReleaseDemoTransport } from '../../examples/quickstart/runtime/workbench-release';
 
 async function collect<T>(events: AsyncIterable<T>) {
   const result: T[] = [];
@@ -45,7 +45,7 @@ test('the retry demo sends the same run again after a 429 and streams a reply', 
   });
 });
 
-test('the subagents demo streams overlapping child runs with separately attributed replies', async () => {
+test('two calls to Returns finish in reverse order with replies attributed by ID', async () => {
   const transport = createReleaseDemoTransport('subagents', () => undefined);
 
   const response = await transport.send(request);
@@ -56,18 +56,28 @@ test('the subagents demo streams overlapping child runs with separately attribut
       type === EventType.SUBAGENT_STARTED ||
       type === EventType.SUBAGENT_FINISHED,
   );
-  expect(lifecycle.map(({ type }) => type)).toEqual([
-    EventType.SUBAGENT_STARTED,
-    EventType.SUBAGENT_STARTED,
-    EventType.SUBAGENT_FINISHED,
-    EventType.SUBAGENT_FINISHED,
+  const windowId = input.runId + '/window';
+  const receiptId = input.runId + '/receipt';
+  expect(lifecycle).toMatchObject([
+    {
+      type: EventType.SUBAGENT_STARTED,
+      name: 'Returns',
+      subagentRunId: windowId,
+    },
+    {
+      type: EventType.SUBAGENT_STARTED,
+      name: 'Returns',
+      subagentRunId: receiptId,
+    },
+    { type: EventType.SUBAGENT_FINISHED, subagentRunId: receiptId },
+    { type: EventType.SUBAGENT_FINISHED, subagentRunId: windowId },
   ]);
   const replies = events.filter(
     ({ type }) => type === EventType.TEXT_MESSAGE_START,
   );
   expect(replies).toEqual(
-    ['research', 'review'].map((name) =>
-      expect.objectContaining({ subagentRunId: input.runId + '-' + name }),
+    [receiptId, windowId].map((subagentRunId) =>
+      expect.objectContaining({ subagentRunId }),
     ),
   );
 });

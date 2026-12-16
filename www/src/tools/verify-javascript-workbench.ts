@@ -33,7 +33,7 @@ async function verifyPendingRuntime(options: {
     });
     try {
       await page.goto(
-        `${options.origin}/${options.framework}.html?lesson=javascript-runtime`,
+        `${options.origin}/${options.framework}.html?lesson=javascript-runtime&mode=debug`,
       );
       const root = page.locator('.wb:visible');
       await root.locator('[data-runtime-run]').click();
@@ -124,7 +124,7 @@ export async function verifyJavaScriptWorkbench(options: {
   const base = `${framework}-javascript-runtime-${options.live ? 'live' : 'fixture'}`;
   try {
     await page.goto(
-      `${options.origin}/${framework}.html?lesson=javascript-runtime`,
+      `${options.origin}/${framework}.html?lesson=javascript-runtime&mode=debug`,
     );
     const root = page.locator('.wb:visible');
     await expect(root.locator('[data-source]')).toHaveText(

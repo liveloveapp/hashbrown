@@ -10,7 +10,7 @@ meta:
 <hb-docs-demo demo="canonical-workbench-threadplane-react">
 </hb-docs-demo>
 
-The teaser shows the separately installed Threadplane client flow. Its provider output is scripted at the native Responses HTTP boundary; the UI and Hashbrown server adapter are real. It does not demonstrate every feature an existing chat screen may need.
+This migration example uses a scripted Responses endpoint. Verify provider access and storage migration separately.
 
 We can replace the transcript and composer in a Hashbrown chat screen while keeping `useChat` and the existing server. Let's make that change first, then check the features around it.
 
@@ -74,6 +74,4 @@ Keep the existing screen until the features your users rely on have equivalent b
 
 ## Explore it in the workbench
 
-The [Threadplane recipe](/docs/react/recipes/threadplane) runs a separate installed consumer with the canonical inspector and timeline. Follow its React installation and mounting instructions, send a shipping question, and continue with a follow-up. This is not a `?lesson=` route in the hosted workbench.
-
-Compare the first request, streamed reply, and follow-up history in **Requests**. **State** remains unchanged: this bounded text flow does not accept a plan or execute a business action. The scripted provider boundary makes the recorded exchange repeatable; it does not establish live provider access, storage migration, or support for the tool and generated-UI features listed above.
+The [Threadplane recipe](/docs/react/recipes/threadplane) uses a separately installed client. A follow-up carries the previous exchange in the request history. This text-only integration leaves application state unchanged.

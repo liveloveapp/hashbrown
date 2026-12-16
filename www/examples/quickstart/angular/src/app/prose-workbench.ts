@@ -19,6 +19,7 @@ import {
   Prose,
   type ProseCitationClickEvent,
 } from '@hashbrownai/angular';
+import { resultMessages } from '../../../runtime/workbench-result-steps';
 import { isCurrentWorkbenchError } from '../../../runtime/workbench';
 import { getWorkbenchLesson } from '../../../runtime/workbench-lessons';
 import { workbenchApplicationInput } from '../../../runtime/workbench-recipe-input';
@@ -39,10 +40,7 @@ import { createRecipeWorkbenchSession } from './recipe-workbench-session';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div #shell></div>
     <div #live>
-      @for (
-        message of session.snapshot().frame?.messages ?? [];
-        track message.id
-      ) {
+      @for (message of visibleMessages(); track message.id) {
         @if (message.role === 'user') {
           <p class="wb-user">{{ message.content }}</p>
         } @else {
@@ -86,10 +84,7 @@ import { createRecipeWorkbenchSession } from './recipe-workbench-session';
         (session.snapshot().frame?.status ?? session.snapshot().status) ===
         'cancelled'
       ) {
-        <p role="status">
-          Explanation stopped. Partial text is retained; send a message to
-          continue.
-        </p>
+        <p role="status">Response stopped. Partial text preserved.</p>
       }
     </div>`,
 })
@@ -109,6 +104,11 @@ export class ProseWorkbenchConversation implements AfterViewInit {
       stop: () => this.stop(),
       reset: () => this.reset(),
     },
+  );
+  protected readonly visibleMessages = computed(() =>
+    this.lesson.id === 'prose'
+      ? resultMessages(this.session.snapshot())
+      : (this.session.snapshot().frame?.messages ?? []),
   );
   private readonly shell = viewChild.required<ElementRef<HTMLElement>>('shell');
   private readonly live = viewChild.required<ElementRef<HTMLElement>>('live');

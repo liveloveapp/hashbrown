@@ -51,31 +51,12 @@ On Save, capture the loaded version and completed messages together. Adopt only 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+The [local server](/docs/react/start/workbench#run-the-example) keeps completed text for each thread in process memory. The messages survive a browser refresh. A server restart discards them, so production deployments need durable storage.
 
 <hb-workbench lesson="server-threads">
 </hb-workbench>
 
-Let's move our conversation to the server. We'll save Lighthouse, refresh the browser, and ask a follow-up using the saved messages. Then we'll let another client save first and see why the version matters.
-
-## Before we start
-
-Use the [canonical workbench](/docs/react/start/workbench) and run its checked React client. The server owns the session, thread records, and model configuration. The browser owns the visible chat and makes an explicit request to save it.
-
-This example stores completed user and assistant text. A saved conversation does not contain tool calls, generated components, shared agent state, or a paused agent checkpoint. Choose a broader persistence contract when your agent needs those values.
-
-## Follow the conversation
-
-1. Start a **local demo session**. The server provisions Lighthouse and Harbor for that session.
-2. Load Lighthouse before sending the first prompt. The SDK uses the loaded thread ID.
-3. Ask the model to name the plan Lighthouse. Wait for successful completion, then save the text against the loaded version.
-4. Refresh the page and explicitly load Lighthouse again. Loading text does not start a model request.
-5. Ask the follow-up. Inspect the request: it includes the saved exchange and a new run ID.
-6. Use the competing-client action to make an independent HTTP save. Our browser still remembers the earlier version.
-7. Save from our browser. The server returns **409** and the unsaved conversation stays visible.
-8. Reload the server snapshot explicitly to adopt the newer saved version.
-
-The replay uses real OpenAI responses. The demo server stores records in process memory: they survive a browser refresh, but not a server restart. Use database persistence for a deployed application.
+If two clients load Lighthouse at the same version, only the first save succeeds. The second receives HTTP `409` and keeps its unsaved conversation until the user decides whether to adopt the newer version. A saved text exchange cannot restore a paused agent checkpoint.
 
 ## Keep identity and history separate
 
@@ -114,13 +95,7 @@ The shared codec accepts at most 40 plain user/assistant messages, 2,000 charact
 
 Loading invalidates the previous generation's save eligibility. Complete another successful reply before saving again. There is no autosave in this example.
 
-## Inspect and replay
-
-The **Server** view pairs the last successfully loaded or saved snapshot with actual HTTP operations. **History** shows the SDK transcript and lifecycle. **Requests** shows generation input and decoded events.
-
-Replay follows captured operations and SDK messages without requests or writes. After a refresh, the timeline contains only events observed by the new page; it does not reconstruct the old stream from saved text.
-
-## Read the checked source
+## Implementation
 
 - [React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/ServerWorkbench.tsx) binds the real SDK to explicit application controls.
 - [Text codec](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-history.ts) validates the narrow saved-text format.

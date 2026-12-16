@@ -110,26 +110,12 @@ For **Save**, first require a current successful run with `lastRunFinishReason` 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+The [React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/HistoryWorkbench.tsx) stores two independent conversations, Lighthouse and Harbor. After a refresh, the in-memory chats are gone. Loading Lighthouse restores only the completed text about its [two-step plan](/docs/react/start/workbench), without a model request.
 
 <hb-workbench lesson="save-text-conversations">
 </hb-workbench>
 
-Let's keep our two-step plan after a refresh. We'll save a completed Lighthouse exchange, save a second conversation as **Harbor**, then refresh and load Lighthouse into a new chat. A follow-up will show which text actually reached the model.
-
-The saved-text selector chooses a browser slot. The left sidebar still chooses a live conversation. Selecting a saved slot does not load its messages or send a request. We make those actions explicit so you can see what each one changes.
-
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). The [checked React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/HistoryWorkbench.tsx) uses real Hashbrown requests and provider streaming.
-
-## Save Text Deliberately
-
-1. Complete the Lighthouse request and save it to the Lighthouse slot.
-2. Create a new live conversation from the sidebar. Select Harbor, name its plan Harbor, and save the completed reply there.
-3. Refresh the page. The live conversations and their old timeline are gone; the saved text remains.
-4. Select Lighthouse and load its text. Loading makes no model request.
-5. Send a follow-up, inspect the restored context in Requests, and save after the new reply succeeds.
-
-The replay shows three provider requests across independent live instances. The timeline after refresh contains this page's load and continuation. It does not reconstruct the old requests or their timings. Replay makes no requests and writes no storage.
+Selecting a storage slot changes the save destination. Loading replaces the SDK messages. Saving writes the completed exchange. Keeping these operations separate prevents an empty chat from overwriting a saved one.
 
 ## Define a Small Format
 
@@ -199,7 +185,7 @@ Reads happen after mounting, when selecting a slot, and before loading it. They 
 
 Browser storage can be blocked, full, or unavailable. Reads, writes, deletes, and even access to the storage getter can throw. The helper reports the failure while keeping the live conversation usable.
 
-An invalid or unknown document stays untouched. Clear the selected saved slot explicitly before replacing it. Each slot has its own namespaced key and one atomic write. Clearing Lighthouse leaves Harbor alone. The inspector shows the last-read document; it is not a live view of changes from another tab.
+An invalid or unknown document stays untouched. Clear the selected saved slot explicitly before replacing it. Each slot has its own namespaced key and one atomic write. Clearing Lighthouse leaves Harbor alone. Reads are snapshots. Another tab may have changed the document since the last read.
 
 ## Choose the Right Persistence Boundary
 

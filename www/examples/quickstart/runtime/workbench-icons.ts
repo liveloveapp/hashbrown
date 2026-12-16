@@ -19,8 +19,13 @@ export type WorkbenchIconName =
   | 'activity'
   | 'file-code'
   | 'branch'
+  | 'retry'
   | 'bug'
   | 'transform'
+  | 'model'
+  | 'browser'
+  | 'server'
+  | 'terminal'
   | 'wand'
   | 'lightbulb'
   | 'square-check'
@@ -121,6 +126,18 @@ const icons: Readonly<Record<WorkbenchIconName, readonly IconElement[]>> = {
     polyline('7 23 3 19 7 15'),
     path('M21 13v2a4 4 0 0 1-4 4H3'),
   ],
+  model: [
+    path(
+      'M12 2C13.5 9.5 14.5 10.5 22 12 14.5 13.5 13.5 14.5 12 22 10.5 14.5 9.5 13.5 2 12 9.5 10.5 10.5 9.5 12 2Z',
+    ),
+  ],
+  server: [
+    rect('3', '3', '18', '7', '2'),
+    rect('3', '14', '18', '7', '2'),
+    path('M7 6.5h.1M7 17.5h.1'),
+  ],
+  terminal: [polyline('4 5 11 12 4 19'), line('12', '19', '20', '19')],
+  browser: [rect('2.5', '4', '19', '16', '3'), path('M3 9h18M6 6.5h.1')],
   wand: [
     path(
       'M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M15 9h0M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5',
@@ -144,6 +161,7 @@ const icons: Readonly<Record<WorkbenchIconName, readonly IconElement[]>> = {
     path('M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z'),
     path('M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1'),
   ],
+  retry: [path('M3 11a9 9 0 1 1 2 7'), polyline('3 4 3 11 10 11')],
   scroll: [
     path('M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4'),
     path('M19 17V5a2 2 0 0 0-2-2H4'),
@@ -161,6 +179,7 @@ export const workbenchLessonIcons: Readonly<
   'ui-chatbot': 'messages',
   'generative-ui': 'layout',
   tools: 'wrench',
+  'tool-grouping': 'wrench',
   'structured-output': 'braces',
   streaming: 'activity',
   schemas: 'file-code',
@@ -175,6 +194,13 @@ export const workbenchLessonIcons: Readonly<
   'system-instructions': 'scroll',
   'shared-state': 'braces',
   activities: 'activity',
+  'schema-interop': 'braces',
+  'conversation-recovery': 'messages',
+  'expose-markdown': 'scroll',
+  'sources-attribution': 'file-code',
+  'provider-code-execution': 'terminal',
+  subagents: 'branch',
+  'http-retries': 'retry',
   interrupts: 'square-check',
   'agent-decisions': 'branch',
   'json-parser': 'braces',
@@ -212,4 +238,28 @@ export function workbenchIcon(name: WorkbenchIconName): SVGSVGElement {
     svg.appendChild(node);
   }
   return svg;
+}
+
+/** Decorative mark for the participant named beside a workbench step. */
+export function workbenchActorIcon(actor: string) {
+  if (actor === 'Model' || actor === 'Browser') {
+    const name = actor === 'Model' ? 'model' : 'browser';
+    const icon = workbenchIcon(name);
+    icon.dataset.icon = name;
+    return icon;
+  }
+  if (actor === 'Hashbrown' || actor === 'React' || actor === 'Angular') {
+    const logo = document.createElement('img');
+    logo.className = 'wb-icon';
+    logo.alt = '';
+    logo.src = '/' + actor.toLowerCase() + '.svg';
+    return logo;
+  }
+  return workbenchIcon(
+    actor === 'Server'
+      ? 'server'
+      : actor === 'QuickJS'
+        ? 'terminal'
+        : 'file-code',
+  );
 }

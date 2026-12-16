@@ -10,7 +10,7 @@ meta:
 <hb-docs-demo demo="canonical-workbench-tools-react">
 </hb-docs-demo>
 
-The teaser demonstrates browser tool calls in the OpenAI-backed client flow. It does not demonstrate a LangGraph server, the optional `/ui` helper, or durable graph restoration.
+The browser example uses an OpenAI-backed endpoint. LangGraph checkpoint restoration and the optional `/ui` helper require a separate LangGraph server.
 
 Connect a plain LangGraph agent to Hashbrown through a standard AG-UI endpoint. Your graph runs on the server; Hashbrown renders headless conversation state in the browser. You do not need a B4 agent, CLI, route or runtime. The optional Node helper supplies tool-step descriptions; your AG-UI bridge still owns tool lifecycle events.
 
@@ -223,9 +223,7 @@ Keep client tools in `toolCalls` through the normal framework tool API. Do not r
 
 ## Explore it in the workbench
 
-Open the workbench below. Ask for a plan, then inspect the `readContext` call, its result, and the continuation in **Requests**. The tool reads application context without accepting the proposal.
+The browser handles `readContext` and sends its result in a continuation. In a LangGraph application, `serverToolCalls` describe work the server already owns. Rendering that progress must never dispatch a second call in the browser.
 
 <hb-workbench-launcher lesson="tools">
 </hb-workbench-launcher>
-
-This is a browser-tool exercise. It gives us a client flow to compare with the server-owned `serverToolCalls` above, but it does not run LangGraph, test the optional helper's release availability, or restore a graph checkpoint. Verify those separately with the linked plain-agent and Python recipes. Keep the difference visible in your UI: a displayed server step must never dispatch a browser handler.

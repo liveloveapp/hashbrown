@@ -21,17 +21,21 @@ test.each(SDKS)(
   '%s concept lessons share the canonical plan and teach before their inline workbench',
   (sdk) => {
     const lessons = [
-      ['components', 'ui'],
-      ['functions', 'tools'],
-      ['structured-output', 'structured'],
-      ['streaming', 'streaming'],
-      ['schema', 'schemas'],
-      ['decisions', 'decisions'],
-      ['debugging', 'debugging'],
-      ['transform-request-options', 'request-transformation'],
+      ['components', 'ui', /SummaryCard/],
+      ['functions', 'tools', /readContext/],
+      ['structured-output', 'structured', /application chooses the layout/],
+      ['streaming', 'streaming', /partial values/],
+      ['schema', 'schemas', /Skillet schema/],
+      ['decisions', 'decisions', /confidence/],
+      ['debugging', 'debugging', /HTTP 403/],
+      [
+        'transform-request-options',
+        'request-transformation',
+        /transformRequestOptions/,
+      ],
     ] as const;
 
-    for (const [slug, lesson] of lessons) {
+    for (const [slug, lesson, behavior] of lessons) {
       const body = readDoc(sdk, ['concept', slug])?.body ?? '';
       const video = `<hb-docs-demo demo="canonical-workbench-${lesson}-${sdk}">`;
 
@@ -41,9 +45,10 @@ test.each(SDKS)(
         `<hb-workbench lesson="${slug === 'components' ? 'generative-ui' : slug === 'functions' ? 'tools' : slug === 'schema' ? 'schemas' : slug === 'transform-request-options' ? 'request-transformation' : slug}">`,
       );
       expect(body).toContain(`/docs/${sdk}/start/workbench`);
-      expect(body).toContain(
-        lesson === 'decisions' ? 'Use suggestion' : 'Accept plan',
-      );
+      const explanation = body
+        .split('## Explore it in the workbench')[1]
+        ?.split('<hb-workbench ')[0];
+      expect(explanation, slug).toMatch(behavior);
       expect(body).not.toMatch(/shopping-list|MarkdownComponent|fetchUser/);
     }
   },

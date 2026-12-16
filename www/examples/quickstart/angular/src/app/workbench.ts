@@ -1,3 +1,11 @@
+import { SchemaInteropWorkbenchConversation } from './schema-interop-workbench';
+import { ConversationRecoveryWorkbenchConversation } from './conversation-recovery-workbench';
+import { ExposeMarkdownWorkbenchConversation } from './expose-markdown-workbench';
+import { SourcesAttributionWorkbenchConversation } from './sources-attribution-workbench';
+import { ProviderCodeExecutionWorkbenchConversation } from './provider-code-execution-workbench';
+import { ReleaseWorkbenchConversation } from './release-workbench';
+import { RecordedWorkbench } from './recorded-workbench';
+import { isRecordedSession } from '../../../runtime/workbench-guided-lessons';
 import { ProductionWorkbenchConversation } from './production-workbench';
 import { LocalModelsWorkbenchConversation } from './local-models-workbench';
 import { RuntimeWorkbenchConversation } from './runtime-workbench';
@@ -6,6 +14,7 @@ import { AuthoringWorkbenchConversation } from './authoring-workbench';
 import { ServerWorkbenchConversation } from './server-workbench';
 import { HistoryWorkbenchConversation } from './history-workbench';
 import { WorkflowWorkbenchConversation } from './workflow-workbench';
+import { resultPlan } from '../../../runtime/workbench-result-steps';
 import { PlanCard } from './plan-card';
 import { firstPlanComponents } from './first-plan-app';
 import { workbenchFirstPlanSystem } from '../../../runtime/workbench-onboarding';
@@ -276,11 +285,14 @@ const components = [
 /** Runs the same captured workbench with Angular's real Hashbrown UI resource. */
 @Component({
   selector: 'app-workbench-conversation',
-  imports: [WorkbenchAnswer],
+  imports: [WorkbenchAnswer, PlanCard],
   providers: [WorkbenchSession],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div #shell></div>
     <div #live>
+      @if (replayPlan(); as plan) {
+        <app-plan-card [title]="plan.title" [steps]="plan.steps" />
+      }
       @for (
         message of session.messages();
         track message.role === 'error' ? 'error-' + $index : message.id
@@ -316,6 +328,11 @@ export class WorkbenchConversation implements AfterViewInit {
     });
   }
   protected readonly session = inject(WorkbenchSession);
+  private readonly tools =
+    getWorkbenchLesson(window.location.search).id === 'tools';
+  protected readonly replayPlan = computed(() =>
+    this.tools ? resultPlan(this.session.snapshot()) : null,
+  );
   protected readonly unknownOrigin: ProposalOrigin = { turn: -1, revision: -1 };
   private readonly shell = viewChild.required<ElementRef<HTMLElement>>('shell');
   private readonly live = viewChild.required<ElementRef<HTMLElement>>('live');
@@ -343,6 +360,13 @@ export class WorkbenchConversation implements AfterViewInit {
 @Component({
   selector: 'app-workbench',
   imports: [
+    RecordedWorkbench,
+    SchemaInteropWorkbenchConversation,
+    ConversationRecoveryWorkbenchConversation,
+    ExposeMarkdownWorkbenchConversation,
+    SourcesAttributionWorkbenchConversation,
+    ProviderCodeExecutionWorkbenchConversation,
+    ReleaseWorkbenchConversation,
     WorkbenchConversation,
     RuntimeWorkbenchConversation,
     UiKitWorkbenchConversation,
@@ -360,7 +384,49 @@ export class WorkbenchConversation implements AfterViewInit {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@for (conversation of conversations(); track conversation.id) {
-    @if (production) {
+    @if (recorded(conversation.id)) {
+      <app-recorded-workbench
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'schema-interop') {
+      <app-schema-interop-workbench-conversation
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'conversation-recovery') {
+      <app-conversation-recovery-workbench-conversation
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'expose-markdown') {
+      <app-expose-markdown-workbench-conversation
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'sources-attribution') {
+      <app-sources-attribution-workbench-conversation
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'provider-code-execution') {
+      <app-provider-code-execution-workbench-conversation
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (scripted) {
+      <app-release-workbench-conversation
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (production) {
       <app-production-workbench-conversation
         [hidden]="conversation.id !== activeId()"
         [active]="conversation.id === activeId()"
@@ -448,6 +514,17 @@ export class WorkbenchConversation implements AfterViewInit {
   }`,
 })
 export class Workbench {
+  protected recorded(id: string) {
+    const lesson = getWorkbenchLesson(window.location.search).id;
+    return (
+      lesson !== 'tools' &&
+      lesson !== 'prose' &&
+      isRecordedSession(window.location.search, id)
+    );
+  }
+  protected readonly lessonId = getWorkbenchLesson(window.location.search).id;
+  protected readonly scripted =
+    getWorkbenchLesson(window.location.search).protocol === 'scripted';
   readonly production =
     getWorkbenchLesson(window.location.search).id === 'production-recovery';
   protected readonly javascriptRuntime =
@@ -470,12 +547,23 @@ export class Workbench {
   protected readonly structured =
     getWorkbenchLesson(window.location.search).format === 'structured';
   protected readonly conversations = signal([
-    { id: '1', label: 'Two-step plan' },
+    {
+      id: '1',
+      label:
+        getWorkbenchLesson(window.location.search).id === 'tool-grouping'
+          ? 'Order lookup'
+          : this.scripted
+            ? 'Returns'
+            : 'Two-step plan',
+    },
   ]);
+  private readonly workspace = {};
   protected readonly activeId = signal('1');
   protected navigation(id: string): WorkbenchNavigation {
     return {
       currentId: id,
+      activeId: this.activeId(),
+      workspace: this.workspace,
       conversations: this.conversations(),
       select: (value) => this.activeId.set(value),
       create: () => this.create(),

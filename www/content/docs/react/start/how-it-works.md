@@ -9,8 +9,6 @@ meta:
 
 A Hashbrown application has two cooperating parts. The client owns the interface and conversation state. Your server owns the provider connection and required policy. They exchange run input and AG-UI events so the interface can update while a response arrives.
 
-Let's look at that flow independently of any particular demo. A support assistant, a form helper, and a planning app can use the same boundaries.
-
 <hb-diagram diagram="request-boundary"> </hb-diagram>
 
 ## Follow the application flow
@@ -44,12 +42,10 @@ Use the [Quickstart](/docs/react/start/quick) for the complete HTTP handler and 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+The model supplies `SummaryCard` and its props. Hashbrown resolves the streamed values against the registered schema, and React renders the application’s component.
 
 <hb-workbench lesson="first-plan">
 </hb-workbench>
-
-Now follow those boundaries in a concrete implementation. The replay uses the real React client and OpenAI adapter. Its `first-plan` lesson renders `SummaryCard`; the inspector and timeline record what happened without becoming part of the component API.
 
 ### Follow the request
 
@@ -59,8 +55,6 @@ Now follow those boundaries in a concrete implementation. The replay uses the re
 4. **Hashbrown parses the streamed values.** The schema describes a title and an array of steps. Streaming fields become available as the response arrives, so we can render a preview before the entire response is complete.
 5. **Our component renders.** `message.ui` resolves `SummaryCard` to the application component we exposed. Its props come from the generated response. Its markup and behavior come from our code.
 
-In the **Replay** tab above, step through the bottom timeline, drag it anywhere, and compare **Requests**, **JSON**, and **UI**. They describe the same run at the selected moment.
-
 ### What goes to the model?
 
 The request includes the conversation and the generated output contract: component names, descriptions, and prop schemas. Our component implementation stays in the application.
@@ -69,14 +63,14 @@ The model can select an exposed component and supply its values. It does not pro
 
 ### What changed in our application?
 
-In this first lesson, nothing was saved. The card is a generated preview. The **State** view remains unchanged while the title and steps stream into the UI.
+The card is a preview. The application has no saved plan until an explicit write succeeds.
 
-In [Exposing components](/docs/react/concept/components), we'll add an explicit **Accept plan** action. In [Tool calling](/docs/react/concept/functions), we'll expose a handler that reads the current application plan. A tool call can add a result and another provider request within the same user turn; the first-plan lesson has no tools.
+In [Exposing components](/docs/react/concept/components), we'll add an explicit acceptance action. In [Tool calling](/docs/react/concept/functions), we'll expose a handler that reads the current application plan. A tool call can add a result and another provider request within the same user turn; the first-plan lesson has no tools.
 
 ### A conversation is more than one request
 
 AG-UI identifies the conversation with a `threadId` and each run with a `runId`. A follow-up can retain the earlier messages while starting a new run. These identifiers do not load a saved conversation or write it to a database.
 
-The workbench timeline captures observations for inspection. Replaying them does not call the provider or repeat an application action. Saving and restoring a conversation is a separate application concern covered in [Message history](/docs/react/concept/message-history).
+Persistence across sessions requires a separate [message history](/docs/react/concept/message-history) strategy.
 
 Next, follow two requests in [Messages and turns](/docs/react/concept/ai-basics).

@@ -84,11 +84,9 @@ Review the feature with keyboard and screen-reader navigation, small viewports, 
 
 ## Explore it in the workbench
 
-Open the **Natural language forms** lesson in the workbench below. Its **Replay** tab shows an actual generated plan, an editable form, and an explicit **Apply** action.
+A second model response can overwrite a correction the user made to the first draft. Keep generated values separate from reviewed fields and require a fresh confirmation before replacing the saved plan.
 
 <hb-workbench-launcher lesson="natural-forms">
 </hb-workbench-launcher>
 
-Watch the distinction between the model's draft, the user's edited form, and the accepted application state in **State**. The replay retains a model overwrite and an explicit correction; it does not replace that outcome with an ideal response. Scrub the timeline to compare those moments. Replay cannot apply the plan or send another request.
-
-This is a small example of an interaction boundary, not a complete policy for your product. Continue with [Natural language forms](/docs/angular/recipes/natural-language-to-structured-data), [Public endpoints](/docs/angular/recipes/public-endpoint), and the [production recovery reference](/docs/angular/platform/b4run) for the corresponding implementation details.
+See [Natural language forms](/docs/angular/recipes/natural-language-to-structured-data) for draft validation, [Public endpoints](/docs/angular/recipes/public-endpoint) for authorization, and the [production recovery reference](/docs/angular/platform/b4run) for pending approvals.

@@ -106,18 +106,12 @@ The start button sends an ordinary request through this same chat instance. The 
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+The [local AG-UI agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts) requests two approvals before explaining the [two-step plan](/docs/angular/start/workbench). The [Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/workflow-workbench.ts) submits both decisions in a single continuation of the original turn. Approval authorizes the explanation only. Neither step runs.
 
 <hb-workbench lesson="interrupts">
 </hb-workbench>
 
-Let's explain the same two-step plan, pause for two approvals, and continue once both answers are ready. The chat keeps the original user turn. Resume sends decisions; it does not add a pretend user message.
-
-Approval in this example permits another explanation. It does not execute either plan step, record a video, or write a file. A later user turn creates a fresh approval batch with fresh form choices.
-
-Use the panel above, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). The replay uses the [checked Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/workflow-workbench.ts) and [local agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts).
-
-The client makes real Hashbrown requests. The local AG-UI agent explicitly maps shared state into model instructions and wraps the provider's streamed text with workflow events. Direct provider adapters do not create these events or approval decisions automatically.
+The agent maps shared state into model instructions and emits workflow events around the streamed reply. A direct provider adapter does not create those events automatically.
 
 ### Read the Whole Pending Batch
 
@@ -137,8 +131,6 @@ A pending batch has an opaque local `id` and an immutable `interrupts` array. Ea
 Hashbrown preserves `responseSchema` as data. Your form must validate answers; the server must validate them again. Hashbrown checks JSON compatibility and batch ownership rather than compiling a JSON Schema validator.
 
 ### Submit Every Answer Together
-
-The paired inspector shows the SDK batch beside the application form and request outcome. Raw retains the full selected SDK observation.
 
 Keep form drafts attached to the original displayed `batchId`. Do not replace it with a newer batch ID when submitting an old form. One unanswered question holds up the whole batch.
 
@@ -164,13 +156,13 @@ The workbench builds a complete `resume` argument from the original batch:
 
 </hb-code-example>
 
-A resolved answer with `{ approved: false }` is a denial. A cancelled entry has `status: 'cancelled'` and no payload. **Cancel approvals** submits cancellation for the whole batch; **Stop** aborts a running request. They have different meanings.
+A resolved answer with `{ approved: false }` is a denial. A cancelled entry has `status: 'cancelled'` and no payload. Cancelling the batch submits a decision for each pending item. Stopping a running request aborts it.
 
 The SDK rejects missing, partial, duplicate, stale, or foreign local batch entries synchronously. The local batch token is not sent over the wire: the endpoint receives the protocol interrupt IDs and decisions. The server independently checks IDs, expiry, payloads, and whether decisions were consumed.
 
 ### Resume the Same Turn
 
-Call `resume` once with the complete batch. The SDK claims it synchronously and locks state before scheduling the request. `isResuming` distinguishes this continuation from an ordinary send. The workbench records resume intent before invoking the SDK, so even an immediate request stays in the original turn.
+Call `resume` once with the complete batch. The SDK claims it synchronously and locks state before scheduling the request. `isResuming` distinguishes this continuation from an ordinary send.
 
 Our server claims the decisions atomically before delegating. If both answers approve, it asks the model for another brief explanation. A denial or cancellation finishes without another provider call. A later ordinary user message starts a new run and creates a fresh approval batch.
 
@@ -178,13 +170,9 @@ Our server claims the decisions atomically before delegating. If both answers ap
 
 Before a matching `RUN_STARTED` acknowledges resume, a failed attempt can release its claim and leave the batch available to retry. A synchronous validation error also leaves the pending form intact.
 
-After acknowledgement, an error or cancellation can require a new thread. Respect the SDK recovery state and offer **New conversation**. Clearing messages or reusing the same thread ID does not reset an acknowledged failure.
+After acknowledgement, an error or cancellation can require a new thread. Clearing messages or reusing the same thread ID does not reset an acknowledged failure.
 
 Pending batches and form drafts are local runtime state, not durable persisted checkpoints. The example's server approval store is bounded, expires after five minutes, and exists only in that process. Production agents need authenticated ownership, durable checkpoints, and their own policy for retries and protected work. This example does not promise exactly-once execution.
-
-### Replay Without Resubmitting
-
-Select the paused frame to inspect its original batch and the form choices captured at that moment. The controls are disabled during replay. Return to Live to continue with the current batch; replay never submits another decision.
 
 Continue with [Shared Agent State](/docs/angular/concept/shared-agent-state) and [Message History](/docs/angular/concept/message-history).
 
@@ -229,9 +217,15 @@ Native requests retain cancellation text but strip private runtime provenance. A
 
 ### Settle recovered browser work
 
-Hashbrown 0.9.0 adds client support for this workflow. You also need a compatible server. The published .NET package `0.1.0-preview.1` does not support it. The .NET bridge is planned for `0.1.0-preview.2`. A compatible V2 native recovery read can provide an inert `chat.pendingConversationRecovery()` batch. Its `id` is fresh local ownership; `serverRevision` is the durable revision captured by the lookup, separate from `chat.recovery().revision` used to guard restoration.
+The browser closes after a carrier creates a return label for order #1041. Calling the tool again could create a second label. The application checks the original call ID and order against the carrier’s records, then supplies the existing label to Hashbrown.
 
-Collect one explicit known result or unavailable choice for every original browser call, plus one decision for every genuine protected interrupt. Submit them together through `resumeConversationRecovery({ batchId, outcomes, entries })`. Do not invoke original browser handlers or call ordinary `resume` to bypass this batch. Incomplete local input leaves the batch unchanged. Start new form choices when the local pending ID changes.
+See [Conversation recovery](/docs/angular/concept/conversation-recovery) for the label lookup and the unavailable outcome.
+
+With a compatible server, `restoreConversation` exposes the unresolved calls in `chat.pendingConversationRecovery()` without running their handlers. The batch `id` belongs to this restoration. Its `serverRevision` identifies the saved server state. The local `chat.recovery().revision` guards against replacing newer client state.
+
+Supply one outcome per browser call and one decision per protected interrupt in `resumeConversationRecovery({ batchId, outcomes, entries })`. Use `status: 'result'` with the verified value or `status: 'unavailable'` when the carrier cannot confirm the outcome. Never reissue the original call or bypass the batch with ordinary `resume`. Incomplete input leaves the batch unchanged. Reset any choices when the batch ID changes.
+
+Hashbrown 0.9.0 includes client support. The published .NET package `0.1.0-preview.1` lacks the required bridge, which is planned for `0.1.0-preview.2`.
 
 The first cold continuation has one logical transport attempt. Timeout, disconnect, cancellation, malformed acknowledgement, unknown network failure or a revision conflict requires an explicit authoritative refresh. Do not resend the old batch or generate a replacement request. The refreshed state may be Pending, Busy, Completed or UnknownEffect; a new thread is an explicit separate action.
 

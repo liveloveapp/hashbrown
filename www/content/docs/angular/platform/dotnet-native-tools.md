@@ -10,7 +10,7 @@ meta:
 <hb-docs-demo demo="canonical-workbench-interrupts-angular">
 </hb-docs-demo>
 
-The teaser shows the workbench's client interrupt controls and explicit continuation. It does not demonstrate .NET native mixed tools, Microsoft Agent Framework approvals, or PostgreSQL session ownership. Those need the separate server configuration and verification below.
+The client example uses a local AG-UI agent. Native .NET tool dispatch and Microsoft Agent Framework approvals require a separate integration test.
 
 <hb-diagram diagram="dotnet-agent-boundary">
 </hb-diagram>
@@ -255,6 +255,8 @@ Capture `chat.recovery().revision` before the asynchronous read. Pass that **loc
 
 Only a valid `Pending` snapshot with `pendingBrowserRecovery` enables this path. Busy, UnknownEffect, Expired, Unavailable, unsupported, corrupt or unbound states grant no settlement capability. Restoration is inert: it performs no network, model, native executor or original browser-handler work. It installs `chat.pendingConversationRecovery()` with a fresh local `id`, the captured `serverRevision`, original `toolCalls` and genuine protected `interrupts`. The local ID is neither a server lease nor a durable lookup key.
 
+The [return label example](/docs/angular/concept/interrupt-and-resume#settle-recovered-browser-work) shows how the application matches a carrier receipt to the original call before continuing the conversation.
+
 ### Submit every explicit observation together
 
 Start a fresh form for each local pending ID. Collect one choice for every original browser call and every genuine protected interrupt before enabling its single Submit action:
@@ -366,9 +368,7 @@ The compiled documentation check is configured to compare identical framework C#
 
 ## Explore it in the workbench
 
-Open the workbench below. Send the initial prompt, inspect the pending batch, and submit a complete explicit decision. Follow the continuation within that user turn and check that a new turn receives a fresh batch.
+The client submits the complete pending batch and continues the same user turn. Native .NET approvals require the matching Microsoft Agent Framework contract. Verify dispatch across workers with the installed package and PostgreSQL configuration.
 
 <hb-workbench-launcher lesson="interrupts">
 </hb-workbench-launcher>
-
-The lesson uses the checked local AG-UI agent around text chat; it does not run the native .NET composition or prove dispatch fencing across workers. Use the installed package, PostgreSQL configuration, and conformance reference above to verify native approvals and mixed calls. A generic client decision payload is not interchangeable with a MAF approval contract.

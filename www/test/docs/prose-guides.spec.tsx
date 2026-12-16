@@ -4,20 +4,18 @@ import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import { readDoc, SDKS } from '../../src/lib/content';
 
-test.each(SDKS)(
-  '%s prose guide teaches before its inline workbench',
-  (sdk) => {
-    const body = readDoc(sdk, ['recipes', 'prose'])?.body ?? '';
-    expectConceptFirstWorkbench(body, sdk, 'prose');
-    expect(body).not.toContain(
-      `/video/docs/canonical-workbench-prose-${sdk}-result.png`,
-    );
-    expect(body).toContain('<hb-workbench lesson="prose">');
-    expect(body).toContain(`/docs/${sdk}/start/workbench`);
-    expect(body).toContain('two-step plan');
-    expect(body).not.toMatch(/packing|shopping|Apples|Passport/);
-  },
-);
+test.each(SDKS)('%s prose guide teaches before its inline workbench', (sdk) => {
+  const body = readDoc(sdk, ['recipes', 'prose'])?.body ?? '';
+  expectConceptFirstWorkbench(body, sdk, 'prose');
+  expect(body).not.toContain(
+    `/video/docs/canonical-workbench-prose-${sdk}-result.png`,
+  );
+  expect(body).toContain('<hb-workbench lesson="prose">');
+  expect(body).toContain(`/docs/${sdk}/start/workbench`);
+  expect(body).toContain('ORD-1041');
+  expect(body).toContain('https://example.com/returns');
+  expect(body).not.toMatch(/packing|shopping|Apples|Passport/);
+});
 
 test.each(SDKS)(
   '%s prose guide preserves its API and outcome boundaries',

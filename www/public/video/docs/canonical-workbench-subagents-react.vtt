@@ -1,0 +1,7 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:09.476
+Two calls to Returns start in parallel.
+
+00:00:09.476 --> 00:00:17.800
+The second call finishes first. Each reply keeps its run ID.

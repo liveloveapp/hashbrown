@@ -13,6 +13,7 @@ import {
 import type { Sdk } from '@/lib/content';
 // Type-only: the runtime capture module imports @hashbrownai/core.
 import type { WorkbenchCapture } from '../../../examples/quickstart/runtime/workbench-capture';
+import type { SourceFocus } from '../../../examples/quickstart/runtime/workbench-source-focus';
 import type { WorkbenchChildMessage } from '../../../examples/quickstart/runtime/workbench-messages';
 import { SEE_IT_RUN_EVENT, type SeeItRunDetail } from '../SeeItRunButton';
 import { createEmbedClient, type EmbedClient } from './embed-client';
@@ -24,6 +25,9 @@ import type {
   WorkbenchSourceHtml,
 } from './workbench-lessons';
 import styles from './WorkbenchPanel.module.css';
+import { DropdownMenu } from '../menus/DropdownMenu';
+import { AngularIcon, ReactIcon } from '../menus/icons';
+import { ChevronDownIcon } from '../icons';
 import {
   type WorkbenchSourceLoad,
   type WorkbenchSourceSelect,
@@ -35,6 +39,10 @@ import {
  * `WorkbenchPanel` so the client bundle carries no lesson tables or catalog.
  */
 export interface WorkbenchPanelClientProps {
+  /** Blog-only counterpart, with matching capture, source and media. */
+  readonly alternate?: WorkbenchPanelClientProps;
+  /** Blog recordings opt in. Live and docs always require an explicit action. */
+  readonly autoplay?: boolean;
   readonly lesson: WorkbenchLessonId;
   readonly sdk: Sdk;
   /** The workbench origin frames load from and messages must come from. */
@@ -116,6 +124,62 @@ function readyFor(
   );
 }
 
+function resizeReplay(frame: HTMLIFrameElement, height: number) {
+  if (Number.isFinite(height) && height >= 160 && height <= 2400)
+    frame.style.height = height + 'px';
+}
+
+// A one-pixel target still reaches 100% on screens shorter than the player.
+// Preloading uses a separate observer and must never start playback.
+function observeBlogReplay(
+  edge: HTMLElement,
+  frame: HTMLIFrameElement,
+  client: EmbedClient,
+  manual: () => boolean,
+) {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  if (reduced?.matches) return () => undefined;
+  let started = false;
+  let finished = false;
+  let visible = false;
+  const request = (active: boolean) =>
+    client.post({ type: 'hb-workbench:autoplay', version: 1, active });
+  const stop = () => {
+    if (finished) return;
+    finished = true;
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', sync);
+    reduced?.removeEventListener('change', sync);
+    if (started) request(false);
+  };
+  function sync() {
+    if (finished) return;
+    if (reduced?.matches || (started && document.hidden)) return stop();
+    if (started || document.hidden || !visible) return;
+    if (manual()) return stop();
+    started = true;
+    observer.unobserve(edge);
+    request(true);
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.target === frame && !entry.isIntersecting && started)
+          return stop();
+        if (entry.target === edge)
+          visible = entry.isIntersecting && entry.intersectionRatio >= 1;
+      }
+      sync();
+    },
+    { threshold: [0, 1] },
+  );
+  observer.observe(edge);
+  observer.observe(frame);
+  document.addEventListener('visibilitychange', sync);
+  reduced?.addEventListener('change', sync);
+  return stop;
+}
+
 // Scroll the panel into view and mark the snippet the reader jumped from,
 // clearing any earlier mark. Returns the snippet's element, if there is one.
 function revealSnippet(
@@ -148,38 +212,79 @@ function useSeeItRun(onRun: (detail: SeeItRunDetail) => void) {
  * The server cannot know the viewport, so its markup holds both the narrow
  * video panel and the tabbed panel, and CSS media queries show one: a phone
  * never loads the desktop poster. Once hydrated, pages with source keep the
- * same tabbed panel across resizes; phones use video and Source without
- * mounting replay frames or observers.
+ * same tabbed panel across resizes. Tools and Prose keep their interactive
+ * steps on phones. Other lessons use video on narrow screens.
  */
-export function WorkbenchPanelClient(props: WorkbenchPanelClientProps) {
+export function WorkbenchPanelClient(initial: WorkbenchPanelClientProps) {
+  const [selected, setSelected] = useState(initial.sdk);
+  const [autoplay, setAutoplay] = useState(initial.autoplay);
+  const props =
+    initial.alternate?.sdk === selected ? initial.alternate : initial;
   const hydrated = useHydrated();
   const narrow = useNarrow();
   const openLink = props.openHref && (
-    <a
-      className={styles.open}
-      href={props.openHref}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Open full workbench <span aria-hidden="true">↗</span>
-    </a>
+    <div className={styles.panelActions}>
+      {initial.alternate && (
+        <DropdownMenu
+          triggerClassName={styles.sdkTrigger}
+          menuLabel={props.title + ' framework'}
+          offsetY={6}
+          label={
+            <>
+              <SdkLabel sdk={props.sdk} />
+              <span className={styles.hidden}>
+                {' '}
+                framework for {props.title}
+              </span>
+              <ChevronDownIcon width="15px" height="15px" aria-hidden="true" />
+            </>
+          }
+        >
+          <div className={styles.sdkMenu}>
+            {(['react', 'angular'] as const).map((sdk) => (
+              <button
+                type="button"
+                key={sdk}
+                role="menuitemradio"
+                aria-checked={sdk === props.sdk}
+                onClick={() => {
+                  setAutoplay(false);
+                  setSelected(sdk);
+                }}
+              >
+                <SdkLabel sdk={sdk} />
+              </button>
+            ))}
+          </div>
+        </DropdownMenu>
+      )}
+      <a
+        className={styles.open}
+        aria-label="Open full workbench"
+        href={props.openHref}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span>Open full workbench</span> <span aria-hidden="true">↗</span>
+      </a>
+    </div>
   );
   return (
     <>
-      {(!hydrated || (narrow && !props.source)) && (
+      {!hydrated && (
         <NarrowPanel title={props.title}>
           {props.fallback}
           {openLink}
         </NarrowPanel>
       )}
-      {(!hydrated || props.source || !narrow) && (
-        <TabbedPanel
-          {...props}
-          hydrated={hydrated}
-          narrow={narrow}
-          openLink={openLink}
-        />
-      )}
+      <TabbedPanel
+        key={props.sdk}
+        {...props}
+        autoplay={autoplay}
+        hydrated={hydrated}
+        narrow={narrow}
+        openLink={openLink}
+      />
     </>
   );
 }
@@ -225,6 +330,16 @@ function NarrowPanel({
   );
 }
 
+function SdkLabel({ sdk }: { sdk: Sdk }) {
+  const Logo = sdk === 'react' ? ReactIcon : AngularIcon;
+  return (
+    <>
+      <Logo height="17" width="17" fill="#774625" aria-hidden="true" />
+      {sdk === 'react' ? 'React' : 'Angular'}
+    </>
+  );
+}
+
 function TabbedPanel({
   lesson,
   sdk,
@@ -235,6 +350,7 @@ function TabbedPanel({
   height,
   hasCapture,
   partialCapture,
+  autoplay,
   availability,
   openHref,
   fallback,
@@ -249,11 +365,20 @@ function TabbedPanel({
 }) {
   const id = useId();
   const tabs: readonly Tab[] = narrow
-    ? ['replay', 'source']
+    ? source
+      ? ['replay', 'source']
+      : ['replay']
     : source
       ? ['replay', 'live', 'source']
       : ['replay', 'live'];
   const [selectedTab, setTab] = useState<Tab>('replay');
+  const [replayFocus, setReplayFocus] = useState<SourceFocus>();
+  const [liveFocus, setLiveFocus] = useState<SourceFocus>('prompt');
+  const [inlineReplay, setInlineReplay] = useState<HTMLIFrameElement | null>(
+    null,
+  );
+  const [inlineLive, setInlineLive] = useState<HTMLIFrameElement | null>(null);
+  const [sourceRun, setSourceRun] = useState<'live' | 'replay'>('replay');
   const tab = narrow && selectedTab === 'live' ? 'replay' : selectedTab;
   const [liveMounted, setLiveMounted] = useState(false);
   const [near, setNear] = useState(false);
@@ -263,12 +388,18 @@ function TabbedPanel({
   const [liveAttempt, setLiveAttempt] = useState(0);
   const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
   const [liveFrame, setLiveFrame] = useState<HTMLIFrameElement | null>(null);
+  const sourceFrame = sourceRun === 'live' && !narrow ? liveFrame : frame;
+  const inlineSource =
+    sourceFrame !== null &&
+    sourceFrame ===
+      (sourceRun === 'live' && !narrow ? inlineLive : inlineReplay);
   const [sourceLoad, setSourceLoad] = useState<WorkbenchSourceLoad>({
     status: 'idle',
   });
   const [snippetFile, setSnippetFile] = useState<WorkbenchSourceSelect | null>(
     null,
   );
+  const sentSnippet = useRef<WorkbenchSourceSelect | null>(null);
   const sourceRequested = useRef(false);
   const sourceFetch = useRef<{
     controller: AbortController;
@@ -278,6 +409,8 @@ function TabbedPanel({
   const isLoaded = useRef(false);
   const lastMoment = useRef<string | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const edge = useRef<HTMLSpanElement>(null);
+  const manual = useRef(false);
   const tabRefs = useRef(new Map<Tab, HTMLButtonElement>());
 
   // Abandon any Source fetch still running when the launcher unmounts.
@@ -291,11 +424,10 @@ function TabbedPanel({
     [],
   );
 
-  // Mount the replay frame only as the panel nears the viewport. The
-  // hydration pass renders this panel on phones too: never observe there.
+  // Only observe panels that can mount a replay at the current width.
   useEffect(() => {
     const element = panel.current;
-    if (narrow || near || !hasCapture || !element || isNarrow()) return;
+    if (near || !hasCapture || !element) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -306,7 +438,7 @@ function TabbedPanel({
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [narrow, near, hasCapture]);
+  }, [near, hasCapture]);
 
   // A mobile replay or failed desktop replay uses the deferred video poster.
   useEffect(() => {
@@ -352,13 +484,21 @@ function TabbedPanel({
     // seek made after the first load.
     let generation = 0;
     isLoaded.current = false;
+    let stopWatching: (() => void) | undefined;
     const embed = createEmbedClient(frame, origin, {
+      sourceClosed: () =>
+        setTab((previous) => (previous === 'source' ? 'replay' : previous)),
+      focus: ({ focus }) => setReplayFocus(focus),
+      size: ({ height }) => {
+        resizeReplay(frame, height);
+      },
       // StrictMode and reloads can say ready twice; load again each time.
       ready: (message) => {
         clearTimeout(timer);
         isLoaded.current = false;
         const current = ++generation;
         if (!readyFor(message, 'replay', lesson, sdk)) return fail();
+        setInlineReplay(message.inlineSource === true ? frame : null);
         capture ??= fetchCapture();
         capture.then((value) => {
           if (disposed || current !== generation) return;
@@ -374,6 +514,14 @@ function TabbedPanel({
       loaded: () => {
         clearTimeout(timer);
         isLoaded.current = true;
+        if (edge.current && !stopWatching && !manual.current) {
+          stopWatching = observeBlogReplay(
+            edge.current,
+            frame,
+            embed,
+            () => manual.current,
+          );
+        }
         // Every load starts the replay over, so seek back to the last See it
         // run, including one that came before the replay loaded.
         const moment = lastMoment.current;
@@ -400,6 +548,7 @@ function TabbedPanel({
       clearTimeout(timer);
       clearTimeout(fetchTimer);
       controller.abort();
+      stopWatching?.();
       embed.dispose();
     };
   }, [frame, origin, mediaId, lesson, sdk]);
@@ -411,7 +560,8 @@ function TabbedPanel({
     useCallback(
       (detail) => {
         // Before hydration both panels listen; only the one showing acts.
-        if (isNarrow() && (!source || !hydrated)) return;
+        if (isNarrow() && !hydrated) return;
+        manual.current = true;
         const snippet = revealSnippet(panel.current, detail);
         setTab('replay');
         // The reader jumped away from the button: carry focus to the Replay.
@@ -423,7 +573,7 @@ function TabbedPanel({
             seq: (last?.seq ?? 0) + 1,
             lines: detail.lines,
           }));
-        if (isNarrow() || !hasCapture || failed) return;
+        if (!hasCapture || failed) return;
         lastMoment.current = detail.moment;
         setNear(true);
         // Before the replay loads, `loaded` seeks to it instead.
@@ -435,7 +585,7 @@ function TabbedPanel({
           });
         }
       },
-      [hasCapture, failed, source, hydrated],
+      [hasCapture, failed, hydrated],
     ),
   );
 
@@ -449,9 +599,19 @@ function TabbedPanel({
     };
     const timer = setTimeout(fail, LOAD_TIMEOUT_MS);
     const client = createEmbedClient(liveFrame, origin, {
+      sourceClosed: () =>
+        setTab((previous) => (previous === 'source' ? 'live' : previous)),
+      focus: ({ focus }) => setLiveFocus(focus),
+      size: ({ height }) => {
+        resizeReplay(liveFrame, height);
+      },
       ready: (message) => {
         clearTimeout(timer);
         if (!readyFor(message, 'live', lesson, sdk)) fail();
+        else {
+          setInlineLive(message.inlineSource === true ? liveFrame : null);
+          client.post({ type: 'hb-workbench:measure', version: 1 });
+        }
       },
       loaded: () => undefined,
       rejected: () => undefined,
@@ -464,10 +624,41 @@ function TabbedPanel({
     };
   }, [liveFrame, origin, lesson, sdk]);
 
-  // The highlighted source loads the first time the reader opens the Source
-  // tab, never before, and only once.
-  const openSource = () => {
-    if (sourceRequested.current) return;
+  // New frames display code in their existing details slot. Older or unavailable
+  // frames retain the site's file browser and the docs' snippet links.
+  useEffect(() => {
+    if (!inlineSource || !sourceFrame || tab !== 'source') return;
+    const opened = sourceFrame.contentWindow;
+    const snippet =
+      sourceFrame === frame &&
+      snippetFile?.lines &&
+      snippetFile !== sentSnippet.current
+        ? { path: snippetFile.path, ...snippetFile.lines }
+        : undefined;
+    if (snippet) sentSnippet.current = snippetFile;
+    opened?.postMessage(
+      {
+        type: 'hb-workbench:source',
+        version: 1,
+        open: true,
+        ...(snippet ? { snippet } : {}),
+      },
+      origin,
+    );
+    return () => {
+      if (sourceFrame.isConnected) {
+        opened?.postMessage(
+          { type: 'hb-workbench:source', version: 1, open: false },
+          origin,
+        );
+      }
+    };
+  }, [sourceFrame, inlineSource, tab, origin, frame, snippetFile]);
+
+  // A capture can fail after its frame advertised inline Source. Load the
+  // fallback whenever the open tab loses its frame, as well as on selection.
+  useEffect(() => {
+    if (tab !== 'source' || inlineSource || sourceRequested.current) return;
     sourceRequested.current = true;
     setSourceLoad({ status: 'loading' });
     const controller = new AbortController();
@@ -487,14 +678,15 @@ function TabbedPanel({
         clearTimeout(timer);
         sourceFetch.current = null;
       });
-  };
+  }, [inlineSource, lesson, sdk, tab]);
   // Focus and selection move freely; only an explicit activation (a click,
   // Enter, or Space through the button's own click) mounts the live frame and
   // so spends anything. Showing Source by any means loads it, so its panel is
   // never blank.
   const select = (next: Tab) => {
+    manual.current = true;
+    if (next === 'source' && tab !== 'source') setSourceRun(tab);
     setTab(next);
-    if (next === 'source') openSource();
   };
   const activate = (next: Tab) => {
     select(next);
@@ -527,18 +719,23 @@ function TabbedPanel({
     select(next);
     tabRefs.current.get(next)?.focus();
   };
+  const sourcePanel = inlineSource ? (narrow ? 'replay' : sourceRun) : 'source';
   const panelProps = (name: Tab) => ({
     role: 'tabpanel',
     id: `${id}-${name}-panel`,
-    'aria-labelledby': `${id}-${name}-tab`,
-    hidden: tab !== name,
+    'aria-labelledby': `${id}-${tab === 'source' && name === sourcePanel ? 'source' : name}-tab`,
+    hidden:
+      tab !== name &&
+      !(tab === 'source' && name === (narrow ? 'replay' : sourceRun)),
     className: styles.view,
   });
 
   return (
     <div
-      className={`${styles.panel} ${!hydrated || !source ? styles.wide : ''}`}
+      className={`${styles.panel} ${!hydrated ? styles.wide : ''}`}
       data-component="workbench-panel"
+      role="region"
+      aria-label={title + ' workbench'}
       ref={panel}
     >
       <div className={styles.bar}>
@@ -559,7 +756,7 @@ function TabbedPanel({
               role="tab"
               id={`${id}-${name}-tab`}
               aria-selected={tab === name}
-              aria-controls={`${id}-${name}-panel`}
+              aria-controls={`${id}-${name === 'source' ? sourcePanel : name}-panel`}
               tabIndex={tab === name ? 0 : -1}
               className={styles.tab}
               onClick={() => activate(name)}
@@ -571,17 +768,25 @@ function TabbedPanel({
         {openLink}
       </div>
       <div {...panelProps('replay')}>
-        {narrow || !hasCapture || failed ? (
+        {!hasCapture || failed ? (
           fallback
         ) : near ? (
           <>
             <iframe
               ref={setFrame}
               className={styles.frame}
-              style={{ aspectRatio: FRAME_RATIO }}
+              style={{ height: 520 }}
               src={`${origin}/${sdk}.html?lesson=${lesson}&embed=replay`}
               title={`Hashbrown workbench replay: ${title}`}
             />
+            {autoplay && (
+              <span
+                ref={edge}
+                className={styles.replayEdge}
+                data-replay-edge=""
+                aria-hidden="true"
+              />
+            )}
             {partialCapture && (
               <p className={styles.note}>
                 This replay starts after the page reload; the video shows the
@@ -592,7 +797,7 @@ function TabbedPanel({
         ) : (
           <img
             className={styles.frame}
-            style={{ aspectRatio: FRAME_RATIO }}
+            style={{ height: 520 }}
             src={`/video/docs/${mediaId}-poster.png`}
             width={width}
             height={height}
@@ -637,7 +842,7 @@ function TabbedPanel({
             key={liveAttempt}
             ref={setLiveFrame}
             className={styles.frame}
-            style={{ aspectRatio: FRAME_RATIO }}
+            style={{ height: 520 }}
             src={`${origin}/${sdk}.html?lesson=${lesson}&embed=live`}
             title={`Hashbrown workbench live: ${title}`}
             allow="language-model; clipboard-write"
@@ -654,7 +859,7 @@ function TabbedPanel({
           </p>
         )}
       </div>
-      {source && (
+      {source && !inlineSource && (
         <div
           {...panelProps('source')}
           // Hold the Replay frame's box while loading, so opening Source
@@ -670,6 +875,7 @@ function TabbedPanel({
             load={sourceLoad}
             visible={tab === 'source'}
             select={snippetFile}
+            focus={sourceRun === 'live' && !narrow ? liveFocus : replayFocus}
           />
         </div>
       )}

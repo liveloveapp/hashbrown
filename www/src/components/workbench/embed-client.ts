@@ -1,3 +1,4 @@
+import { isSourceFocus } from '../../../examples/quickstart/runtime/workbench-source-focus';
 // Type-only: the runtime protocol module imports @hashbrownai/core.
 import type {
   WorkbenchChildMessage,
@@ -11,6 +12,9 @@ type ChildMessageOf<T extends WorkbenchChildMessage['type']> = Extract<
 
 /** Callbacks for each message an embedded workbench sends. */
 export interface EmbedClientHandlers {
+  sourceClosed?(): void;
+  focus?(message: ChildMessageOf<'hb-workbench:focus'>): void;
+  size?(message: ChildMessageOf<'hb-workbench:size'>): void;
   ready(message: ChildMessageOf<'hb-workbench:ready'>): void;
   loaded(message: ChildMessageOf<'hb-workbench:loaded'>): void;
   /**
@@ -29,6 +33,9 @@ export interface EmbedClient {
 }
 
 const handlerNames = {
+  'hb-workbench:source-closed': 'sourceClosed',
+  'hb-workbench:focus': 'focus',
+  'hb-workbench:size': 'size',
   'hb-workbench:ready': 'ready',
   'hb-workbench:loaded': 'loaded',
   'hb-workbench:rejected': 'rejected',
@@ -55,10 +62,15 @@ export function createEmbedClient(
     const { type, version } = data as { type?: unknown; version?: unknown };
     if (version !== 1 || typeof type !== 'string') return;
     if (!Object.hasOwn(handlerNames, type)) return;
+    if (
+      type === 'hb-workbench:focus' &&
+      (!('focus' in data) || !isSourceFocus(data.focus))
+    )
+      return;
     const name = handlerNames[type as keyof typeof handlerNames];
-    (handlers[name] as (message: WorkbenchChildMessage) => void)(
-      data as WorkbenchChildMessage,
-    );
+    (
+      handlers[name] as ((message: WorkbenchChildMessage) => void) | undefined
+    )?.(data as WorkbenchChildMessage);
   };
   window.addEventListener('message', onMessage);
   return {

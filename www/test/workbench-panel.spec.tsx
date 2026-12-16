@@ -639,7 +639,9 @@ test('Source groups filenames in collapsible real directories', async () => {
       ?.textContent,
   ).toContain('Workbench.tsx');
   expect(
-    document.querySelector('[role="region"]')?.getAttribute('aria-label'),
+    document
+      .querySelector('[role="region"][aria-label$=" source"]')
+      ?.getAttribute('aria-label'),
   ).toBe('runtime/workbench.ts source');
 });
 
@@ -691,7 +693,9 @@ test('mobile Source opens a collapsed file picker and closes it after selection'
   expect(toggle.textContent).toContain('workbench.ts');
   expect(document.activeElement).toBe(toggle);
   expect(
-    document.querySelector('[role="region"]')?.getAttribute('aria-label'),
+    document
+      .querySelector('[role="region"][aria-label$=" source"]')
+      ?.getAttribute('aria-label'),
   ).toBe('runtime/workbench.ts source');
   expect(document.querySelector('iframe')).toBeNull();
 });
@@ -712,13 +716,17 @@ test('Source selection and loaded files survive desktop to mobile resizing', asy
   );
 
   resize(true);
-  const mobileRegion = document.querySelector('[role="region"]');
+  const mobileRegion = document.querySelector(
+    '[role="region"][aria-label$=" source"]',
+  );
   resize(false);
 
   expect(mobileRegion?.getAttribute('aria-label')).toBe(
     'runtime/workbench.ts source',
   );
-  expect(document.querySelector('[role="region"]')).toBe(mobileRegion);
+  expect(document.querySelector('[role="region"][aria-label$=" source"]')).toBe(
+    mobileRegion,
+  );
   expect(
     document.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
   ).toBe('Source');
@@ -870,16 +878,15 @@ test('every lesson is either live on the hosted workbench or links to a local ru
   ).toEqual(['server-threads', 'public-endpoint']);
 });
 
-test('narrow viewports get the video and an open link', () => {
-  setup({ narrow: true });
+test('narrow viewports get a lazy guided player and an open link', () => {
+  const { intersect } = setup({ narrow: true });
   render(<WorkbenchPanel lesson="structured-output" sdk="react" />);
 
-  const video = document.querySelector('video');
-
   expect(document.querySelector('iframe')).toBeNull();
-  expect(video?.getAttribute('poster')).toBe(
-    '/video/docs/canonical-workbench-structured-react-poster.png',
-  );
+  intersect();
+
+  expect(document.querySelector('video')).toBeNull();
+  expect(replayFrame()?.src).toContain('lesson=structured-output&embed=replay');
   expect(
     document.querySelector(
       `a[href="${origin}/react.html?lesson=structured-output"]`,
@@ -1356,17 +1363,16 @@ test('See it run moves focus to the Replay tab without scrolling again', () => {
   focus.mockRestore();
 });
 
-test('See it run on a narrow screen moves focus to the panel', () => {
+test('See it run on a narrow screen moves focus to the Replay tab', () => {
   setup({ narrow: true });
   vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(vi.fn());
   addSnippet();
-  render(<WorkbenchPanel lesson="tools" sdk="react" />);
+  render(<WorkbenchPanel lesson="streaming" sdk="react" />);
 
   seeItRun();
 
-  expect(document.activeElement?.getAttribute('data-component')).toBe(
-    'workbench-panel',
-  );
+  expect(document.activeElement?.getAttribute('role')).toBe('tab');
+  expect(document.activeElement?.textContent).toBe('Replay');
 });
 
 function seeks(post: ReturnType<typeof spyOnFrame>) {
@@ -1482,12 +1488,12 @@ test('an unknown moment after See it run keeps the replay and the open link', as
 
 test('the narrow panel is a region named for the lesson', () => {
   setup({ narrow: true });
-  render(<WorkbenchPanel lesson="tools" sdk="react" />);
+  render(<WorkbenchPanel lesson="streaming" sdk="react" />);
 
   const panel = document.querySelector('[data-component="workbench-panel"]');
 
   expect(panel?.getAttribute('role')).toBe('region');
-  expect(panel?.getAttribute('aria-label')).toBe('Tools workbench');
+  expect(panel?.getAttribute('aria-label')).toBe('Streaming workbench');
 });
 
 test('Source holds the replay frame box while it loads', async () => {
@@ -1622,11 +1628,11 @@ test('the server render has the narrow video and the tabbed panel, each shown by
   );
 });
 
-test('a phone hydrates the server render into the video alone, with no observer or frame', async () => {
+test('a phone hydrates into one lazy guided replay without loading its frame early', async () => {
   setup({ narrow: true });
   const host = document.createElement('div');
   host.innerHTML = renderToString(
-    <WorkbenchPanel lesson="tools" sdk="react" />,
+    <WorkbenchPanel lesson="streaming" sdk="react" />,
   );
   document.body.append(host);
   onTestFinished(() => host.remove());
@@ -1635,7 +1641,7 @@ test('a phone hydrates the server render into the video alone, with no observer 
   await act(async () => {
     const root = hydrateRoot(
       host,
-      <WorkbenchPanel lesson="tools" sdk="react" />,
+      <WorkbenchPanel lesson="streaming" sdk="react" />,
     );
     onTestFinished(() => root.unmount());
   });
@@ -1643,16 +1649,17 @@ test('a phone hydrates the server render into the video alone, with no observer 
   const panels = host.querySelectorAll('[data-component="workbench-panel"]');
   expect(errors).not.toHaveBeenCalled();
   expect(panels).toHaveLength(1);
-  expect(panels[0].querySelector('video')).not.toBeNull();
-  expect(host.querySelector('[role="tablist"]')).toBeNull();
-  expect(vi.mocked(IntersectionObserver)).not.toHaveBeenCalled();
+  expect(panels[0].querySelector('video')).toBeNull();
+  expect(host.querySelector('iframe')).toBeNull();
+  expect(host.querySelector('[role="tablist"]')).not.toBeNull();
+  expect(vi.mocked(IntersectionObserver)).toHaveBeenCalled();
 });
 
 test('a phone hydrates Source without hiding it or starting replay work', async () => {
   setup({ narrow: true });
   const host = document.createElement('div');
   host.innerHTML = renderToString(
-    <WorkbenchPanel lesson="tools" sdk="react" source={pageSource} />,
+    <WorkbenchPanel lesson="streaming" sdk="react" source={pageSource} />,
   );
   document.body.append(host);
   onTestFinished(() => host.remove());
@@ -1661,7 +1668,7 @@ test('a phone hydrates Source without hiding it or starting replay work', async 
   await act(async () => {
     const root = hydrateRoot(
       host,
-      <WorkbenchPanel lesson="tools" sdk="react" source={pageSource} />,
+      <WorkbenchPanel lesson="streaming" sdk="react" source={pageSource} />,
     );
     onTestFinished(() => root.unmount());
   });
@@ -1673,9 +1680,282 @@ test('a phone hydrates Source without hiding it or starting replay work', async 
   expect(
     [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent),
   ).toEqual(['Replay', 'Source']);
-  expect(host.querySelector('video')?.getAttribute('poster')).toBe(
-    '/video/docs/canonical-workbench-tools-react-poster.png',
-  );
+  expect(host.querySelector('video')).toBeNull();
   expect(host.querySelector('iframe')).toBeNull();
-  expect(vi.mocked(IntersectionObserver)).not.toHaveBeenCalled();
+  expect(vi.mocked(IntersectionObserver)).toHaveBeenCalled();
+});
+
+test('Tools and Prose keep the guided replay interactive on narrow screens', () => {
+  const { intersect } = setup({ narrow: true });
+  render(
+    <>
+      <WorkbenchPanel lesson="tools" sdk="react" />
+      <WorkbenchPanel lesson="prose" sdk="angular" />
+    </>,
+  );
+
+  intersect();
+
+  expect(
+    [...document.querySelectorAll('iframe')].map((frame) => frame.src),
+  ).toEqual([
+    origin + '/react.html?lesson=tools&embed=replay',
+    origin + '/angular.html?lesson=prose&embed=replay',
+  ]);
+  expect(document.querySelector('video')).toBeNull();
+});
+
+test('a replay resizes only for a valid height sent by its own frame', async () => {
+  const { intersect } = setup();
+  render(<WorkbenchPanel lesson="tools" sdk="react" />);
+  intersect();
+  const frame = replayFrame() as HTMLIFrameElement;
+  const size = { type: 'hb-workbench:size', version: 1, height: 628 };
+
+  await fromFrame(frame, size, { origin: 'https://example.org' });
+  const before = frame.style.height;
+  await fromFrame(frame, size);
+  await fromFrame(frame, { ...size, height: -10 });
+
+  expect(before).toBe('520px');
+  expect(frame.style.height).toBe('628px');
+});
+
+test('blog panels switch the capture, frame and source together', () => {
+  const { intersect } = setup();
+  const { getByRole } = render(
+    <WorkbenchPanel lesson="tools" sdk="react" alternateSource={pageSource} />,
+  );
+  intersect();
+
+  const trigger = getByRole('button', { name: 'React framework for Tools' });
+  expect(trigger.querySelector('svg')).toBeTruthy();
+  getByRole('menu').hidePopover = vi.fn();
+  fireEvent.click(trigger);
+  fireEvent.click(getByRole('menuitemradio', { name: 'Angular' }));
+  intersect();
+
+  expect(replayFrame()?.getAttribute('src')).toBe(
+    origin + '/angular.html?lesson=tools&embed=replay',
+  );
+  expect(getByRole('tab', { name: 'Source' })).toBeTruthy();
+});
+
+test('guided Source keeps the selected live frame in the workspace', async () => {
+  const { intersect, fetchMock } = setup();
+  fetchMock.mockResolvedValue({ ok: true, json: async () => sourceJson });
+  render(<WorkbenchPanel lesson="tools" sdk="react" source={pageSource} />);
+  intersect();
+  fireEvent.click(liveTab());
+  const live = document.querySelector<HTMLIFrameElement>(
+    'iframe[src*="embed=live"]',
+  ) as HTMLIFrameElement;
+
+  await fromFrame(live, { type: 'hb-workbench:size', version: 1, height: 652 });
+  fireEvent.click(sourceTab());
+  await settle();
+
+  expect(live.style.height).toBe('652px');
+  expect(live.closest('[hidden]')).toBeNull();
+  expect(replayFrame()?.closest('[hidden]')).toBeTruthy();
+});
+
+test('embedded Source follows only known step messages from its own frame', async () => {
+  const { intersect, fetchMock } = setup();
+  fetchMock.mockImplementation(async () => ({
+    ok: true,
+    json: async () => ({
+      files: [
+        {
+          ...sourceJson.files[0],
+          ranges: { call: { start: 1, end: 1 }, handler: { start: 3, end: 4 } },
+        },
+      ],
+    }),
+  }));
+  render(<WorkbenchPanel lesson="tools" sdk="react" source={pageSource} />);
+  intersect();
+  const frame = replayFrame() as HTMLIFrameElement;
+  const message = { type: 'hb-workbench:focus', version: 1, focus: 'call' };
+  fireEvent.click(sourceTab());
+  await settle();
+
+  await fromFrame(frame, message);
+  const first = document
+    .querySelector('.wb-source-hit')
+    ?.getAttribute('data-line');
+  await fromFrame(frame, { ...message, focus: 'handler' });
+  await fromFrame(frame, message, { origin: 'https://untrusted.example' });
+  await fromFrame(frame, { ...message, focus: 'constructor' });
+
+  expect(first).toBe('1');
+  expect(
+    [...document.querySelectorAll('.wb-source-hit')].map((el) =>
+      el.getAttribute('data-line'),
+    ),
+  ).toEqual(['3', '4']);
+});
+
+test('inline source shares a stable panel with the run and follows the frame back to steps', async () => {
+  const { intersect } = setup();
+  render(<WorkbenchPanel lesson="tools" sdk="react" source={pageSource} />);
+  intersect();
+  const frame = replayFrame() as HTMLIFrameElement;
+  const post = spyOnFrame(frame);
+  await fromFrame(frame, { ...ready, inlineSource: true });
+  await fromFrame(frame, loaded);
+  const id = frame.closest('[role=tabpanel]')?.id;
+
+  fireEvent.click(sourceTab());
+  const controlled = sourceTab().getAttribute('aria-controls');
+  await fromFrame(frame, { type: 'hb-workbench:source-closed', version: 1 });
+
+  expect(controlled).toBe(id);
+  expect(post).toHaveBeenCalledWith(
+    { type: 'hb-workbench:source', version: 1, open: true },
+    origin,
+  );
+  expect(sourceTab().getAttribute('aria-selected')).toBe('false');
+  expect(replayFrame()).toBe(frame);
+});
+
+test('blog autoplay waits for the recording and bottom edge, runs once and pauses offscreen', async () => {
+  const { intersect } = setup();
+  render(
+    <WorkbenchPanel lesson="tools" sdk="react" source={pageSource} autoplay />,
+  );
+  intersect();
+  const frame = replayFrame() as HTMLIFrameElement;
+  const post = spyOnFrame(frame);
+  await fromFrame(frame, ready);
+  const autoplay = (active: boolean) => ({
+    type: 'hb-workbench:autoplay',
+    version: 1,
+    active,
+  });
+  expect(post).not.toHaveBeenCalledWith(autoplay(true), origin);
+  await fromFrame(frame, loaded);
+  const [notify, options] = vi.mocked(IntersectionObserver).mock.calls[1];
+  const edge = document.querySelector('[data-replay-edge]') as HTMLElement;
+  const visibility = (target: Element, ratio: number) =>
+    act(() =>
+      notify(
+        [
+          {
+            target,
+            isIntersecting: ratio > 0,
+            intersectionRatio: ratio,
+          } as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      ),
+    );
+
+  visibility(frame, 0.9);
+  visibility(edge, 0.5);
+  expect(post).not.toHaveBeenCalledWith(autoplay(true), origin);
+  visibility(edge, 1);
+  visibility(frame, 0);
+  visibility(edge, 1);
+
+  expect(options?.threshold).toContain(1);
+  expect(edge).toBeTruthy();
+  expect(
+    post.mock.calls.filter(([m]) => m.type === 'hb-workbench:autoplay'),
+  ).toEqual([
+    [autoplay(true), origin],
+    [autoplay(false), origin],
+  ]);
+});
+
+test('docs leave replay manual even when the entire frame is visible', async () => {
+  const { intersect } = setup();
+  render(<WorkbenchPanel lesson="tools" sdk="react" source={pageSource} />);
+  intersect();
+  const frame = replayFrame() as HTMLIFrameElement;
+  const post = spyOnFrame(frame);
+
+  await fromFrame(frame, ready);
+  await fromFrame(frame, loaded);
+  intersect();
+
+  expect(document.querySelector('[data-replay-edge]')).toBeNull();
+  expect(
+    post.mock.calls.some(([m]) => m.type === 'hb-workbench:autoplay'),
+  ).toBe(false);
+});
+
+test('See it run passes the clicked snippet to inline Source only once', async () => {
+  const { intersect } = setup();
+  addSnippet();
+  render(<WorkbenchPanel lesson="tools" sdk="react" source={pageSource} />);
+  intersect();
+  const frame = replayFrame() as HTMLIFrameElement;
+  const post = spyOnFrame(frame);
+  await fromFrame(frame, { ...ready, inlineSource: true });
+  await fromFrame(frame, loaded);
+
+  seeItRun('tool-call', 'code-example-0', { start: 3, end: 4 });
+  fireEvent.click(sourceTab());
+  await fromFrame(frame, { type: 'hb-workbench:source-closed', version: 1 });
+  fireEvent.click(sourceTab());
+
+  const openings = post.mock.calls
+    .map(([message]) => message)
+    .filter((m) => m.type === 'hb-workbench:source' && m.open);
+  expect(openings).toEqual([
+    {
+      type: 'hb-workbench:source',
+      version: 1,
+      open: true,
+      snippet: { path: 'react/src/Workbench.tsx', start: 3, end: 4 },
+    },
+    { type: 'hb-workbench:source', version: 1, open: true },
+  ]);
+});
+
+test('an open inline Source falls back to highlighted files if the replay rejects its capture', async () => {
+  const { intersect, fetchMock } = setup();
+  render(<WorkbenchPanel lesson="tools" sdk="react" source={pageSource} />);
+  intersect();
+  const frame = replayFrame() as HTMLIFrameElement;
+  spyOnFrame(frame);
+  await fromFrame(frame, { ...ready, inlineSource: true });
+  fetchMock.mockResolvedValue({ ok: true, json: async () => sourceJson });
+
+  fireEvent.click(sourceTab());
+  const before = fetchMock.mock.calls.length;
+  await fromFrame(frame, {
+    type: 'hb-workbench:rejected',
+    version: 1,
+    reason: 'malformed',
+  });
+  await settle();
+
+  expect(before).toBe(1);
+  expect(replayFrame()).toBeNull();
+  expect(fetchMock).toHaveBeenCalledWith(
+    '/workbench-source/react/tools',
+    expect.anything(),
+  );
+  expect(document.querySelector('[data-highlighted]')).toBeTruthy();
+});
+
+test('blog image spacing leaves the workbench poster at the player height', () => {
+  const css = readFileSync(
+    join(import.meta.dirname, '../src/components/blog/BlogPostView.module.css'),
+    'utf8',
+  );
+  const article = document.createElement('div');
+  article.className = 'markdown';
+  article.innerHTML =
+    '<img><div data-component="workbench-panel"><div><img></div></div>';
+  const [illustration, poster] = article.querySelectorAll('img');
+
+  const selector =
+    css.match(/(\.markdown img[^{}]+)\{\s*margin: 32px 0;/)?.[1].trim() ??
+    'never';
+
+  expect(illustration.matches(selector)).toBe(true);
+  expect(poster.matches(selector)).toBe(false);
 });

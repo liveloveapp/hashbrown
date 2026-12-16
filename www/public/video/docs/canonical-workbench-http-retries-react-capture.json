@@ -1,0 +1,508 @@
+{
+  "version": 1,
+  "lesson": "http-retries",
+  "framework": "react",
+  "commit": "ea5ac18b57f587a6408a5983b4c28a489f3f71b5",
+  "recordedAt": "2026-12-16T06:26:02.435Z",
+  "events": [
+    {
+      "sequence": 1,
+      "turn": 1,
+      "kind": "user",
+      "payload": {
+        "id": "workbench-0-1",
+        "role": "user",
+        "content": "Explain the returns policy."
+      },
+      "source": "Application",
+      "elapsedMs": 0,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 2,
+      "turn": 1,
+      "kind": "request",
+      "payload": {
+        "url": "/api/chat",
+        "requestId": "8e303fed-5950-412a-93f6-3ca688037de1",
+        "attempt": 1,
+        "source": "scripted",
+        "input": {
+          "threadId": "e45b1c12-c7a2-4daf-afe8-75d2671fbf5d",
+          "runId": "8e303fed-5950-412a-93f6-3ca688037de1",
+          "messages": [
+            {
+              "id": "823dd048-badb-4411-8252-4835cac7d180",
+              "role": "system",
+              "content": "Demonstrate the returns policy."
+            },
+            {
+              "id": "workbench-0-1",
+              "role": "user",
+              "content": "Explain the returns policy."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 49,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 3,
+      "turn": 1,
+      "kind": "source",
+      "payload": { "source": "scripted" },
+      "source": "Application",
+      "elapsedMs": 50,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 4,
+      "turn": 1,
+      "kind": "response",
+      "payload": {
+        "source": "scripted",
+        "requestId": "8e303fed-5950-412a-93f6-3ca688037de1",
+        "url": "/api/chat",
+        "attempt": 1,
+        "status": 429
+      },
+      "source": "Application",
+      "elapsedMs": 51,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429],
+        "retryAfter": 1,
+        "reply": ""
+      },
+      "sequence": 5,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "http-retries",
+        "statuses": [429],
+        "retryAfter": 1,
+        "reply": ""
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 51,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429],
+        "retryAfter": 1,
+        "reply": ""
+      },
+      "sequence": 6,
+      "turn": 1,
+      "kind": "request",
+      "payload": {
+        "source": "scripted",
+        "requestId": "8e303fed-5950-412a-93f6-3ca688037de1",
+        "url": "/api/chat",
+        "attempt": 2,
+        "input": {
+          "threadId": "e45b1c12-c7a2-4daf-afe8-75d2671fbf5d",
+          "runId": "8e303fed-5950-412a-93f6-3ca688037de1",
+          "messages": [
+            {
+              "id": "823dd048-badb-4411-8252-4835cac7d180",
+              "role": "system",
+              "content": "Demonstrate the returns policy."
+            },
+            {
+              "id": "workbench-0-1",
+              "role": "user",
+              "content": "Explain the returns policy."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1056,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429],
+        "retryAfter": 1,
+        "reply": ""
+      },
+      "sequence": 7,
+      "turn": 1,
+      "kind": "response",
+      "payload": {
+        "source": "scripted",
+        "requestId": "8e303fed-5950-412a-93f6-3ca688037de1",
+        "url": "/api/chat",
+        "attempt": 2,
+        "status": 200
+      },
+      "source": "Application",
+      "elapsedMs": 1057,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429, 200],
+        "retryAfter": 1,
+        "reply": ""
+      },
+      "sequence": 8,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "http-retries",
+        "statuses": [429, 200],
+        "retryAfter": 1,
+        "reply": ""
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1058,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429, 200],
+        "retryAfter": 1,
+        "reply": ""
+      },
+      "sequence": 9,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "RUN_STARTED",
+        "threadId": "e45b1c12-c7a2-4daf-afe8-75d2671fbf5d",
+        "runId": "8e303fed-5950-412a-93f6-3ca688037de1"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1412,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429, 200],
+        "retryAfter": 1,
+        "reply": ""
+      },
+      "sequence": 10,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_START",
+        "messageId": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
+        "role": "assistant"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1765,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429, 200],
+        "retryAfter": 1,
+        "reply": ""
+      },
+      "sequence": 11,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_CONTENT",
+        "messageId": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
+        "delta": "Returns are accepted within 30 days with a receipt."
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1767,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
+          "role": "assistant",
+          "content": "Returns are accepted within 30 days with a receipt."
+        }
+      ],
+      "json": "Returns are accepted within 30 days with a receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429, 200],
+        "retryAfter": 1,
+        "reply": "Returns are accepted within 30 days with a receipt."
+      },
+      "sequence": 12,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "http-retries",
+        "statuses": [429, 200],
+        "retryAfter": 1,
+        "reply": "Returns are accepted within 30 days with a receipt."
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1768,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
+          "role": "assistant",
+          "content": "Returns are accepted within 30 days with a receipt."
+        }
+      ],
+      "json": "Returns are accepted within 30 days with a receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429, 200],
+        "retryAfter": 1,
+        "reply": "Returns are accepted within 30 days with a receipt."
+      },
+      "sequence": 13,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_END",
+        "messageId": "8e303fed-5950-412a-93f6-3ca688037de1-reply"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1768,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
+          "role": "assistant",
+          "content": "Returns are accepted within 30 days with a receipt."
+        }
+      ],
+      "json": "Returns are accepted within 30 days with a receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429, 200],
+        "retryAfter": 1,
+        "reply": "Returns are accepted within 30 days with a receipt."
+      },
+      "sequence": 14,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "RUN_FINISHED",
+        "metadata": { "hashbrown": { "finishReason": "stop" } },
+        "threadId": "e45b1c12-c7a2-4daf-afe8-75d2671fbf5d",
+        "runId": "8e303fed-5950-412a-93f6-3ca688037de1"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 2117,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
+          "role": "assistant",
+          "content": "Returns are accepted within 30 days with a receipt."
+        }
+      ],
+      "json": "Returns are accepted within 30 days with a receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "http-retries",
+        "statuses": [429, 200],
+        "retryAfter": 1,
+        "reply": "Returns are accepted within 30 days with a receipt."
+      },
+      "sequence": 15,
+      "turn": 1,
+      "kind": "complete",
+      "payload": { "status": "complete", "finishReason": "stop" },
+      "source": "Application",
+      "elapsedMs": 2119,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "8e303fed-5950-412a-93f6-3ca688037de1-reply",
+          "role": "assistant",
+          "content": "Returns are accepted within 30 days with a receipt."
+        }
+      ],
+      "json": "Returns are accepted within 30 days with a receipt.",
+      "props": null,
+      "status": "complete"
+    }
+  ],
+  "milestones": [
+    { "id": "prompt-1", "index": 0, "label": "Prompt" },
+    { "id": "request-1", "index": 1, "label": "Request" },
+    { "id": "http-429-1", "index": 3, "label": "HTTP 429" },
+    { "id": "request-1-2", "index": 5, "label": "Request" },
+    { "id": "streaming-text-1", "index": 10, "label": "Streaming text" },
+    { "id": "parsed-output-1", "index": 11, "label": "Parsed output" },
+    { "id": "complete-1", "index": 14, "label": "Complete" }
+  ]
+}

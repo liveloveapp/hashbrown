@@ -165,7 +165,7 @@ async function verifyEmbedCase(
       route.fulfill({
         contentType: 'text/html',
         body: harnessHtml(
-          `${options.origin}/react.html?lesson=${lesson}&embed=replay`,
+          `${options.origin}/react.html?lesson=${lesson}&embed=replay${lesson === 'tools' ? '' : '&mode=debug'}`,
           options.origin,
           capture,
         ),
@@ -252,11 +252,17 @@ async function verifyEmbedCase(
     await expect(
       frame.locator('.wb:visible .wb-chat .wb-panel-head [role="status"]'),
     ).toHaveText(/^(?:[0-9a-f]{7}|Recorded)$/);
-    // A docs column is under the workbench's 800px phone breakpoint; the embed
-    // must still fit the frame with the inspector beside the chat.
-    await expect(frame.locator('.wb:visible .wb-playback')).toBeInViewport({
-      ratio: 1,
-    });
+    if (lesson === 'tools') {
+      await expect(
+        frame.getByRole('button', { name: /Browser Returns/ }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await frame.getByRole('button', { name: 'Inspect', exact: true }).click();
+      await frame
+        .getByRole('button', { name: 'Raw events and inspector' })
+        .click();
+    }
+    const playback = frame.locator('.wb:visible .wb-playback');
+    await expect(playback).toBeInViewport({ ratio: 1 });
     const inspector = await frame
       .locator('.wb:visible .wb-inspector')
       .boundingBox();

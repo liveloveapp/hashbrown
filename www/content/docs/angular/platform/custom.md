@@ -12,7 +12,7 @@ meta:
 
 A custom provider connects your model SDK to Hashbrown's existing client contract. We write the translation on the server: AG-UI input goes in, canonical events come out, and the HTTP route handles SSE. This is useful when an official adapter does not cover the backend you need.
 
-The teaser demonstrates the existing OpenAI-backed client flow. It does not demonstrate a new provider.
+The client example uses OpenAI. Test your own adapter’s event ordering, tool continuations, cancellation, and schema handling against this client contract.
 
 <hb-diagram diagram="direct-provider-request-boundary">
 </hb-diagram>
@@ -227,9 +227,7 @@ Use the [OpenAI provider](https://github.com/liveloveapp/hashbrown/tree/main/pac
 
 ## Explore it in the workbench
 
-Open the workbench below. Send one prompt and inspect **Requests**, **JSON**, and **UI**. Follow a single run from its input to the text events and resolved component props.
+The [example server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) maps an OpenAI response to AG-UI events. Hashbrown resolves the streamed props against the exposed schema, and Angular renders `SummaryCard`. Rendering the preview leaves the saved plan unchanged.
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>
-
-Use this as a client-side comparison for your own adapter's contract tests. The checked [workbench server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) calls the official OpenAI adapter; it does not call the custom provider you are writing. Verify your provider's lifecycle, cancellation, tool continuations, and schema handling with the tests above before connecting it to your application.

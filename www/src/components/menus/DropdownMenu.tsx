@@ -36,6 +36,7 @@ export function DropdownMenu({
   label,
   children,
   triggerClassName,
+  menuLabel,
   offsetY = 4,
 }: {
   /** Contents of the trigger button. */
@@ -43,6 +44,8 @@ export function DropdownMenu({
   /** Contents of the panel. */
   children: ReactNode;
   triggerClassName?: string;
+  /** Accessible name for the popover when multiple menus share a page. */
+  menuLabel?: string;
   offsetY?: number;
 }) {
   const menuId = useId();
@@ -83,6 +86,7 @@ export function DropdownMenu({
         id={menuId}
         popover="auto"
         role="menu"
+        aria-label={menuLabel}
         tabIndex={-1}
         className={styles.panel}
         onBeforeToggle={(event: ToggleEvent<HTMLDivElement>) => {

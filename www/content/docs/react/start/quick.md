@@ -9,7 +9,7 @@ meta:
 
 Let's build a two-step plan. We'll write the card, expose its props, and ask the model to render it. One request is enough to see how generative UI works.
 
-Generative UI means the model selects a component you expose and supplies schema-shaped values for its props. It does not write the component implementation. We'll build the complete application before looking at how the workbench records the same interaction.
+Generative UI means the model selects a component you expose and supplies schema-shaped values for its props. It does not write the component implementation.
 
 <hb-diagram diagram="request-boundary"> </hb-diagram>
 
@@ -288,17 +288,11 @@ After fixing the cause, send again. Continue with [Debugging](/docs/react/concep
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+The [two-step plan](/docs/react/start/workbench) uses the same `PlanCard` registered as `SummaryCard`. The model supplies the title and steps. Rendering the preview calls no tools and saves no application data.
 
 <hb-workbench lesson="first-plan">
 </hb-workbench>
 
-Now we have a standalone app, let's inspect a second implementation of the same component contract. The workbench above uses `PlanCard`, registered as `SummaryCard`, inside the [conversation workbench](/docs/react/start/workbench). Its endpoint and capturing transport are specific to that teaching app; your standalone endpoint remains `/api/chat`.
-
-To inspect the same interaction, use the **Replay** tab above. Its **UI** view shows the registered component and resolved values. **State** stays unchanged: this is a preview, with no tools or acceptance action.
-
-Compare the declared schema with the resolved props, then scrub the bottom timeline back to the first response values. The workbench captures these observations for inspection. Replaying them sends no provider request and does not write application state.
-
 ## Keep the conversation going
 
-Next, follow a second request in [Messages and turns](/docs/react/concept/ai-basics). Then use [Exposing components](/docs/react/concept/components) to add an explicit **Accept plan** action and [Tool calling](/docs/react/concept/functions) to read application state.
+Next, follow a second request in [Messages and turns](/docs/react/concept/ai-basics). Then use [Exposing components](/docs/react/concept/components) to add an explicit acceptance action and [Tool calling](/docs/react/concept/functions) to read application state.

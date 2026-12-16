@@ -143,13 +143,19 @@ function visibleText(node: Element): string {
     .join('');
 }
 
-test('the header keeps only the logo and framework', () => {
+test('the guided header lets readers switch frameworks', () => {
   const { host } = mountEmbedded({});
 
   const header = host.querySelector('.wb-header');
   assert(header);
 
-  expect(visibleText(header)).toBe('HashbrownReact');
+  expect(visibleText(header)).toBe('HashbrownReactAngular');
+  expect(header.querySelector('.wb-sdk [aria-current]')?.textContent).toBe(
+    'React',
+  );
+  expect(
+    header.querySelector('.wb-sdk a[href]')?.getAttribute('href'),
+  ).toContain('angular.html?lesson=tools');
   expect(
     header
       .querySelector('[data-source]')
@@ -170,12 +176,16 @@ test('the chat head shows the lesson title and hides the status visually', () =>
   ).toBe(true);
 });
 
-test('the prompt is named by a hidden label and a placeholder', () => {
-  const { host } = mountEmbedded({});
+test('the prompt has a hidden label and switches to a follow-up after the first turn', () => {
+  const { host, store } = mountEmbedded({});
 
   const prompt = host.querySelector('textarea');
   assert(prompt);
 
+  const initial = prompt.placeholder;
+  store.send('Plan a demo');
+
+  expect(initial).toBe('Write a prompt');
   expect(prompt.labels?.[0]?.classList.contains('wb-visually-hidden')).toBe(
     true,
   );

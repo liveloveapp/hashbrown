@@ -27,6 +27,7 @@ const PAGES = [
   '/',
   '/blog',
   '/blog/2026-10-10-building-atc',
+  '/blog/2026-12-15-hashbrown-v-0-9-0',
   '/brand',
   '/privacy',
   '/unstuck',
@@ -42,6 +43,8 @@ const PAGES = [
   '/docs/angular/platform/dotnet-starter',
   '/docs/react/migrations/v0-7',
   '/docs/react/concept/components',
+  '/docs/react/concept/functions',
+  '/docs/angular/recipes/prose',
   '/docs/angular/start/quick',
   '/docs/angular/concept/structured-output',
 ];

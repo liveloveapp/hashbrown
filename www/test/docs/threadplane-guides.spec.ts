@@ -168,7 +168,7 @@ test.each(SDKS)(
   },
 );
 
-test('React Stop instructions match the observed Hashbrown 0.8.0 cancellation behavior', () => {
+test('React cancellation details match the observed Hashbrown 0.8.0 cancellation behavior', () => {
   const recipe = readDoc('react', ['recipes', 'threadplane'])?.body ?? '';
   const migration = readDoc('react', ['migrations', 'threadplane'])?.body ?? '';
 
@@ -180,10 +180,10 @@ test('React Stop instructions match the observed Hashbrown 0.8.0 cancellation be
   }
 });
 
-test('Angular Stop instructions match the observed Threadplane 0.3.3 retention behavior', () => {
+test('Angular cancellation details match the observed Threadplane 0.3.3 retention behavior', () => {
   const recipe = readDoc('angular', ['recipes', 'threadplane'])?.body ?? '';
 
   expect(recipe).toContain('0.3.3');
-  expect(recipe).toContain('Stop generating');
+  expect(recipe).toContain('cancellation aborts the active request');
   expect(recipe).toContain('Text already received stays in the conversation');
 });

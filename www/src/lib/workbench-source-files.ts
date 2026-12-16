@@ -1,3 +1,5 @@
+import { workbenchExcerpts } from './workbench-source-excerpts';
+import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -59,6 +61,11 @@ const text = (runtime: string) =>
     [angular('prose-workbench.ts')],
     ['server/workbench-app.ts', runtime],
   );
+const release = lesson(
+  [react('ReleaseWorkbench.tsx')],
+  [angular('release-workbench.ts')],
+  ['runtime/workbench-release.ts'],
+);
 const uiKit = lesson(
   [react('UiKitWorkbench.tsx')],
   [angular('ui-kit-workbench.ts')],
@@ -71,12 +78,20 @@ const uiKit = lesson(
 const server = lesson(
   [react('ServerWorkbench.tsx')],
   [angular('server-workbench.ts')],
-  ['server/workbench-threads.ts', 'runtime/workbench-server-history.ts'],
+  [
+    'server/workbench-threads.ts',
+    'runtime/workbench-server-history.ts',
+    'server/thread-app.ts',
+  ],
 );
 const authoring = lesson(
   [react('AuthoringWorkbench.tsx')],
   [angular('authoring-workbench.ts')],
-  ['server/workbench-app.ts', 'runtime/workbench-authoring.ts'],
+  [
+    'server/workbench-app.ts',
+    'runtime/workbench-authoring.ts',
+    'runtime/workbench-authoring-controls.ts',
+  ],
 );
 const history = lesson(
   [react('HistoryWorkbench.tsx')],
@@ -116,10 +131,81 @@ export const WORKBENCH_LESSON_FILES: Readonly<
 > = {
   'generative-ui': chat,
   tools: chat,
+  'schema-interop': lesson(
+    [react('SchemaInteropWorkbench.tsx')],
+    [angular('schema-interop-workbench.ts')],
+    [
+      'runtime/workbench-schema-interop.ts',
+      'runtime/workbench-scripted-run.ts',
+      'runtime/workbench-local-script-results.ts',
+    ],
+  ),
+  'conversation-recovery': lesson(
+    [react('ConversationRecoveryWorkbench.tsx')],
+    [angular('conversation-recovery-workbench.ts')],
+    [
+      'runtime/workbench-conversation-recovery.ts',
+      'runtime/workbench-conversation-recovery-session.ts',
+    ],
+  ),
+  'expose-markdown': lesson(
+    [react('ExposeMarkdownWorkbench.tsx')],
+    [angular('expose-markdown-workbench.ts')],
+    [
+      'runtime/workbench-expose-markdown.ts',
+      'runtime/workbench-scripted-run.ts',
+      'runtime/workbench-local-script-results.ts',
+    ],
+  ),
+  'sources-attribution': lesson(
+    [
+      react('SourcesAttributionWorkbench.tsx'),
+      react('SourcesAttributionResultView.tsx'),
+      react('useEvidenceChat.ts'),
+    ],
+    [
+      angular('sources-attribution-workbench.ts'),
+      angular('sources-attribution-result-view.ts'),
+      angular('evidence-chat.ts'),
+    ],
+    [
+      'runtime/workbench-sources-attribution.ts',
+      'runtime/workbench-evidence-chat.ts',
+      'runtime/workbench-evidence-result.ts',
+    ],
+  ),
+  'provider-code-execution': lesson(
+    [
+      react('ProviderCodeExecutionWorkbench.tsx'),
+      react('ProviderCodeExecutionResultView.tsx'),
+      react('useEvidenceChat.ts'),
+    ],
+    [
+      angular('provider-code-execution-workbench.ts'),
+      angular('provider-code-execution-result-view.ts'),
+      angular('evidence-chat.ts'),
+    ],
+    [
+      'runtime/workbench-provider-code-execution.ts',
+      'runtime/workbench-evidence-chat.ts',
+      'runtime/workbench-evidence-result.ts',
+    ],
+  ),
+  subagents: release,
+  'tool-grouping': lesson(
+    [react('ReleaseWorkbench.tsx'), react('OrderRows.tsx')],
+    [angular('release-workbench.ts'), angular('order-rows.ts')],
+    ['runtime/workbench-release.ts'],
+  ),
+  'http-retries': release,
   debugging: lesson(
     [react('Workbench.tsx')],
     [angular('workbench.ts')],
-    ['server/workbench-app.ts', 'runtime/workbench-requests.ts'],
+    [
+      'server/workbench-app.ts',
+      'runtime/workbench-requests.ts',
+      'runtime/workbench-transport.ts',
+    ],
   ),
   'request-transformation': lesson(
     [react('Workbench.tsx')],
@@ -145,7 +231,7 @@ export const WORKBENCH_LESSON_FILES: Readonly<
   ),
   conversation: text('runtime/workbench-onboarding.ts'),
   'system-instructions': text('runtime/workbench-onboarding.ts'),
-  'prose': text('runtime/workbench-recipes.ts'),
+  prose: text('runtime/workbench-recipes.ts'),
   predictions: recipe('PredictionsWorkbench.tsx', 'predictions-workbench.ts'),
   'ui-selection': recipe('SelectionWorkbench.tsx', 'selection-workbench.ts'),
   'javascript-runtime': lesson(
@@ -161,7 +247,11 @@ export const WORKBENCH_LESSON_FILES: Readonly<
   'local-models': lesson(
     [react('LocalModelsWorkbench.tsx'), react('LocalModels.tsx')],
     [angular('local-models-workbench.ts'), angular('local-models.ts')],
-    ['runtime/workbench-local-models.ts', 'runtime/local-models.ts'],
+    [
+      'runtime/workbench-local-models.ts',
+      'runtime/local-models.ts',
+      'runtime/workbench-local-controls.ts',
+    ],
   ),
   'ui-kits': uiKit,
   'ui-chatbot': uiKit,
@@ -170,7 +260,11 @@ export const WORKBENCH_LESSON_FILES: Readonly<
   'agent-decisions': lesson(
     [react('AuthoringWorkbench.tsx')],
     [angular('authoring-workbench.ts')],
-    ['server/workbench-agent.ts', 'runtime/workbench-agent.ts'],
+    [
+      'server/workbench-agent.ts',
+      'runtime/workbench-agent.ts',
+      'runtime/workbench-authoring-controls.ts',
+    ],
   ),
   'json-parser': authoring,
   'natural-forms': authoring,
@@ -182,7 +276,11 @@ export const WORKBENCH_LESSON_FILES: Readonly<
   'production-recovery': lesson(
     [react('ProductionWorkbench.tsx')],
     [angular('production-workbench.ts')],
-    ['server/production/route.ts', 'runtime/workbench-production.ts'],
+    [
+      'server/production/route.ts',
+      'runtime/workbench-production.ts',
+      'runtime/workbench-production-client.ts',
+    ],
   ),
 };
 
@@ -435,8 +533,9 @@ const isWorkbenchHeader = (header: unknown): header is string =>
  * @param sdk - The SDK whose docs are rendering (blog posts use `react`).
  * @param page - Names the page in errors, for example
  *   `react/concept/functions`.
- * @returns The page data, or `undefined` for a page without a workbench.
- * @throws When the page has more than one lesson, a snippet fails
+ * @returns The shared source data, or `undefined` when no page-wide lesson applies.
+ * Blog posts can embed independent lessons without page-wide snippets.
+ * @throws When a docs page or a page with snippets has multiple lessons, a snippet fails
  *   {@link buildWorkbenchSource}, or a `moment` is not in the capture; the
  *   message starts with the page label.
  */
@@ -446,13 +545,17 @@ export function workbenchPageData(
   page: string,
 ): WorkbenchPageData | undefined {
   try {
-    return pageData(tree, sdk);
+    return pageData(tree, sdk, page.startsWith('blog/'));
   } catch (error) {
     throw new Error(`${page}: ${(error as Error).message}`, { cause: error });
   }
 }
 
-function pageData(tree: Root, sdk: string): WorkbenchPageData | undefined {
+function pageData(
+  tree: Root,
+  sdk: string,
+  blog: boolean,
+): WorkbenchPageData | undefined {
   const all = elements(tree);
   const lessons = [
     ...new Set(
@@ -487,6 +590,19 @@ function pageData(tree: Root, sdk: string): WorkbenchPageData | undefined {
     return undefined;
   }
   if (lessons.length > 1) {
+    // Each blog panel builds its own source for both frameworks. Inline
+    // workbench snippets still need an unambiguous page-wide lesson.
+    if (
+      blog &&
+      !all.some(
+        (node) =>
+          node.tagName === 'hb-code-example' &&
+          isWorkbenchHeader(node.properties['header']),
+      )
+    ) {
+      lessons.forEach(assertWorkbenchLesson);
+      return undefined;
+    }
     throw new Error(
       `A docs page shows one workbench lesson per page; found ${lessons.join(', ')}`,
     );
@@ -561,13 +677,62 @@ export async function highlightWorkbenchSource(
   lesson: WorkbenchLessonId,
   sdk: Sdk,
 ): Promise<WorkbenchSourceHtml> {
+  const files = WORKBENCH_LESSON_FILES[lesson][sdk];
+  const ranges = workbenchExcerpts(lesson, files, (path) =>
+    readFileSync(quickstartPath(path), 'utf8'),
+  );
   return {
     commit: workbenchSourceCommit(),
     files: await Promise.all(
-      WORKBENCH_LESSON_FILES[lesson][sdk].map(async (path) => ({
+      files.map(async (path) => ({
         path,
+        ...(ranges.has(path) ? { ranges: ranges.get(path) } : {}),
         html: await highlightFile(path),
       })),
     ),
   };
+}
+
+/**
+ * Pack the lines needed for all replay steps into one small index. Full files
+ * are separate content-addressed assets, shared across lessons and SDKs.
+ * The website's complete source route keeps its original response format.
+ */
+export function splitWorkbenchSource(source: WorkbenchSourceHtml) {
+  const assets = new Map<string, string>();
+  const files = source.files.map(({ path, html, ranges }, index) => {
+    const asset = createHash('sha256').update(html).digest('hex');
+    assets.set(asset, html);
+    return {
+      path,
+      ranges,
+      asset,
+      ...(index !== 0 && ranges
+        ? { excerpts: excerptLines(source.files[index]) }
+        : {}),
+    };
+  });
+  const excerpts = excerptLines(source.files[0]);
+  return { index: { commit: source.commit, files, excerpts }, assets };
+}
+
+function excerptLines(primary: WorkbenchSourceHtml['files'][number]) {
+  // Shiki emits one numbered span per source line. Keep its original markup
+  // so excerpts and full files have identical tokens and line numbers.
+  const lines = primary.html.split('\n');
+  const selected = new Set<number>();
+  for (const range of Object.values(primary.ranges ?? {})) {
+    if (!range?.excerpt) continue;
+    for (let i = range.excerpt.start; i <= range.excerpt.end; i++) {
+      if (!lines[i - 1]?.includes('data-line="' + i + '"'))
+        throw new Error(
+          'Missing highlighted line ' + i + ' in ' + primary.path,
+        );
+      selected.add(i);
+    }
+  }
+  const excerpts = lines
+    .filter((_, index) => selected.has(index + 1))
+    .join('\n');
+  return excerpts;
 }

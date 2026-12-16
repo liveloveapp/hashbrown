@@ -8,6 +8,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { chatResource } from '@hashbrownai/angular';
@@ -103,6 +104,16 @@ export class ProductionWorkbenchConversation implements AfterViewInit {
         mounted.pause();
       }
     });
+    // Returning to Live changes client.mutable() without emitting a store event.
+    effect((onCleanup) => {
+      const mounted = this.mounted();
+      if (!mounted || !this.active()) return;
+      onCleanup(
+        untracked(() =>
+          mountProductionControls(mounted.live, this.store, this.client),
+        ),
+      );
+    });
   }
   private stop() {
     stopWorkbench(this.store, {
@@ -141,15 +152,9 @@ export class ProductionWorkbenchConversation implements AfterViewInit {
       reset: () => this.navigation().create(),
     });
     this.mounted.set(mounted);
-    const dispose = mountProductionControls(
-      mounted.live,
-      this.store,
-      this.client,
-    );
     this.destroyRef.onDestroy(() => {
       this.client.dispose();
       this.stop();
-      dispose();
       mounted.dispose();
     });
   }

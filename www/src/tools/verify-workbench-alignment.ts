@@ -39,7 +39,7 @@ export async function verifyWorkbenchAlignment(options: {
         route.fulfill({
           contentType: 'text/html',
           body: harnessHtml(
-            `${options.origin}/react.html?lesson=generative-ui&embed=replay`,
+            `${options.origin}/react.html?lesson=generative-ui&embed=replay&mode=debug`,
             options.origin,
             capture,
             frame,

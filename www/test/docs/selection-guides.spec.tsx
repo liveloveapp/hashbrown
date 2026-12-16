@@ -31,7 +31,7 @@ test.each(SDKS)(
     expect(body).toContain('confidence');
     expect(body).toContain('manual');
     expect(body).toContain('authorization');
-    expect(body).toContain('Use view');
+    expect(body).toContain('Neither action rewrites the plan');
     expect(body).toContain('/api/workbench/ui-selection');
   },
 );

@@ -73,20 +73,10 @@ For incomplete input, define an explicit clarification branch with `s.anyOf` rat
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+For the same [two-step plan](/docs/react/start/workbench), `useStructuredChat()` returns a title and steps. The application chooses the layout. With [generative UI](/docs/react/concept/components), the model also selects an exposed component such as `SummaryCard`.
 
 <hb-workbench lesson="structured-output">
 </hb-workbench>
-
-Let’s use the same two-step plan, this time as typed data. The model returns a title and two steps. Hashbrown parses the response as it streams, and our application renders those values.
-
-I like keeping the example familiar. In [Generative UI](/docs/react/concept/components), the model selects `SummaryCard` from a catalog. Here, `useStructuredChat()` returns plan data and the application chooses how to display it.
-
-### Run the same conversation
-
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example).
-
-The replay uses this checked React client with real provider requests. The local server keeps credentials, instructions, tools, and response schema on the server. Refresh clears the in-memory conversations and accepted plan.
 
 ### Describe the plan
 
@@ -132,17 +122,11 @@ The latest assistant message exposes its parsed plan in `content`. The applicati
 
 [Read the checked React implementation](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/StructuredWorkbench.tsx). It includes the rendered card, captured origins, cancellation, and explicit acceptance.
 
-### Watch the preview become a result
+### Accepting a completed plan
 
-Send the first prompt. Keep **JSON** selected to see response text arrive beside the plan. The **Typed plan** section beside it shows values resolved by the SDK. Select **State** before accepting: the application still has revision `0` and no accepted plan.
+The preview can contain both steps while the application still has no saved plan. After successful completion, the acceptance handler rechecks the document, current turn, and revision before copying validated fields into application state.
 
-### Accept a completed plan
-
-Select **Accept plan** after the successful response completes. The handler rechecks the plan at the action boundary, copies only validated fields, and advances the application revision. Then send “Make the second step shorter.” The tool reads the accepted plan and the response proposes a revision.
-
-A partial response is a preview. A failed, cancelled, truncated, stale, or already accepted result cannot be applied. A failed follow-up keeps the accepted plan. Selecting a historical timeline moment cannot change live application state.
-
-This example stores the accepted plan in browser memory. Enforce authorization and validation separately for any server write.
+A follow-up reads the accepted plan through `readContext`. The revised proposal requires its own approval.
 
 ### Check library-specific rules
 

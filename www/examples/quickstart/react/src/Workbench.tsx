@@ -1,3 +1,11 @@
+import { SchemaInteropWorkbenchConversation } from './SchemaInteropWorkbench';
+import { ConversationRecoveryWorkbenchConversation } from './ConversationRecoveryWorkbench';
+import { ExposeMarkdownWorkbenchConversation } from './ExposeMarkdownWorkbench';
+import { SourcesAttributionWorkbenchConversation } from './SourcesAttributionWorkbench';
+import { ProviderCodeExecutionWorkbenchConversation } from './ProviderCodeExecutionWorkbench';
+import { ReleaseWorkbenchConversation } from './ReleaseWorkbench';
+import { RecordedWorkbench } from './RecordedWorkbench';
+import { isRecordedSession } from '../../runtime/workbench-guided-lessons';
 import { ProductionWorkbenchConversation } from './ProductionWorkbench';
 import { LocalModelsWorkbenchConversation } from './LocalModelsWorkbench';
 import { RuntimeWorkbenchConversation } from './RuntimeWorkbench';
@@ -6,6 +14,7 @@ import { AuthoringWorkbenchConversation } from './AuthoringWorkbench';
 import { ServerWorkbenchConversation } from './ServerWorkbench';
 import { HistoryWorkbenchConversation } from './HistoryWorkbench';
 import { WorkflowWorkbenchConversation } from './WorkflowWorkbench';
+import { resultPlan } from '../../runtime/workbench-result-steps';
 import { PlanCard } from './PlanCard';
 import { firstPlanComponents } from './FirstPlanApp';
 import { workbenchFirstPlanSystem } from '../../runtime/workbench-onboarding';
@@ -44,6 +53,13 @@ import {
   type WorkbenchNavigation,
 } from '../../runtime/workbench-view';
 
+function RecordedPlan({ store }: { readonly store: WorkbenchStore }) {
+  const plan = resultPlan(
+    useSyncExternalStore(store.subscribe, store.getSnapshot),
+  );
+  return plan && <PlanCard {...plan} />;
+}
+
 /** Session shared by generated and application-rendered plan cards. */
 export const Session = createContext<WorkbenchStore | null>(null);
 /** Immutable assistant-message provenance for revision-checked acceptance. */
@@ -63,10 +79,7 @@ export function SummaryCard(props: {
   const [used, setUsed] = useState(false);
   const allowed = canAcceptSummary(snapshot, origin, props, used);
   return (
-    <PlanCard
-      title={props.title}
-      steps={props.steps}
-    >
+    <PlanCard title={props.title} steps={props.steps}>
       <button
         type="button"
         className="wb-primary"
@@ -266,6 +279,7 @@ function WorkbenchConversation({
       {live &&
         createPortal(
           <Fragment>
+            {lesson.id === 'tools' && <RecordedPlan store={store} />}
             {chat.messages.map((message, index) =>
               message.role === 'user' ? (
                 <p key={message.id} className="wb-user">
@@ -293,48 +307,21 @@ function WorkbenchConversation({
 
 /** Retains independent SDK conversations and their captured application histories. */
 export function Workbench() {
-  const Conversation =
-    getWorkbenchLesson(window.location.search).id === 'production-recovery'
-      ? ProductionWorkbenchConversation
-      : getWorkbenchLesson(window.location.search).id === 'local-models'
-        ? LocalModelsWorkbenchConversation
-        : getWorkbenchLesson(window.location.search).id === 'javascript-runtime'
-          ? RuntimeWorkbenchConversation
-          : ['ui-kits', 'ui-chatbot'].includes(
-                getWorkbenchLesson(window.location.search).id,
-              )
-            ? UiKitWorkbenchConversation
-            : getWorkbenchLesson(window.location.search).host === 'loopback'
-              ? ServerWorkbenchConversation
-              : ['agent-decisions', 'json-parser', 'natural-forms'].includes(
-                    getWorkbenchLesson(window.location.search).id,
-                  )
-                ? AuthoringWorkbenchConversation
-                : getWorkbenchLesson(window.location.search).format ===
-                    'history'
-                  ? HistoryWorkbenchConversation
-                  : getWorkbenchLesson(window.location.search).format ===
-                      'workflow'
-                    ? WorkflowWorkbenchConversation
-                    : getWorkbenchLesson(window.location.search).format ===
-                        'text'
-                      ? ProseWorkbenchConversation
-                      : getWorkbenchLesson(window.location.search).format ===
-                          'predictions'
-                        ? PredictionsWorkbenchConversation
-                        : getWorkbenchLesson(window.location.search).format ===
-                            'selection'
-                          ? SelectionWorkbenchConversation
-                          : getWorkbenchLesson(window.location.search)
-                                .format === 'decision'
-                            ? DecisionWorkbenchConversation
-                            : getWorkbenchLesson(window.location.search)
-                                  .format === 'structured'
-                              ? StructuredWorkbenchConversation
-                              : WorkbenchConversation;
+  const search = window.location.search;
+  const lesson = getWorkbenchLesson(search);
+  const LiveConversation = liveClient(lesson);
   const [conversations, setConversations] = useState([
-    { id: '1', label: 'Two-step plan' },
+    {
+      id: '1',
+      label:
+        lesson.id === 'tool-grouping'
+          ? 'Order lookup'
+          : lesson.protocol === 'scripted'
+            ? 'Returns'
+            : 'Two-step plan',
+    },
   ]);
+  const [workspace] = useState(() => ({}));
   const [activeId, setActiveId] = useState('1');
   function create() {
     const id = String(conversations.length + 1);
@@ -346,19 +333,77 @@ export function Workbench() {
   }
   return (
     <>
-      {conversations.map((conversation) => (
-        <div key={conversation.id} hidden={conversation.id !== activeId}>
-          <Conversation
-            active={conversation.id === activeId}
-            navigation={{
-              currentId: conversation.id,
-              conversations,
-              select: setActiveId,
-              create,
-            }}
-          />
-        </div>
-      ))}
+      {conversations.map((conversation) => {
+        const Conversation =
+          lesson.id !== 'tools' &&
+          lesson.id !== 'prose' &&
+          isRecordedSession(search, conversation.id)
+            ? RecordedWorkbench
+            : LiveConversation;
+        return (
+          <div key={conversation.id} hidden={conversation.id !== activeId}>
+            <Conversation
+              active={conversation.id === activeId}
+              navigation={{
+                currentId: conversation.id,
+                workspace,
+                activeId,
+                conversations,
+                select: setActiveId,
+                create,
+              }}
+            />
+          </div>
+        );
+      })}
     </>
   );
+}
+
+/** Select the stateful client once per render, including lesson-specific hosts. */
+function liveClient({
+  id,
+  host,
+  format,
+}: ReturnType<typeof getWorkbenchLesson>) {
+  if (host === 'loopback') return ServerWorkbenchConversation;
+  switch (id) {
+    case 'schema-interop':
+      return SchemaInteropWorkbenchConversation;
+    case 'conversation-recovery':
+      return ConversationRecoveryWorkbenchConversation;
+    case 'expose-markdown':
+      return ExposeMarkdownWorkbenchConversation;
+    case 'sources-attribution':
+      return SourcesAttributionWorkbenchConversation;
+    case 'provider-code-execution':
+      return ProviderCodeExecutionWorkbenchConversation;
+    case 'subagents':
+    case 'tool-grouping':
+    case 'http-retries':
+      return ReleaseWorkbenchConversation;
+    case 'production-recovery':
+      return ProductionWorkbenchConversation;
+    case 'local-models':
+      return LocalModelsWorkbenchConversation;
+    case 'javascript-runtime':
+      return RuntimeWorkbenchConversation;
+    case 'ui-kits':
+    case 'ui-chatbot':
+      return UiKitWorkbenchConversation;
+    case 'agent-decisions':
+    case 'json-parser':
+    case 'natural-forms':
+      return AuthoringWorkbenchConversation;
+  }
+  return {
+    ui: WorkbenchConversation,
+    workflow: WorkflowWorkbenchConversation,
+    history: HistoryWorkbenchConversation,
+    text: ProseWorkbenchConversation,
+    predictions: PredictionsWorkbenchConversation,
+    selection: SelectionWorkbenchConversation,
+    decision: DecisionWorkbenchConversation,
+    structured: StructuredWorkbenchConversation,
+  }[format];
 }

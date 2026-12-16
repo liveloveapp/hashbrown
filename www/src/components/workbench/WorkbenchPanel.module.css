@@ -78,6 +78,19 @@
   font-size: 14px;
 }
 
+.view:has(.replayEdge) {
+  position: relative;
+}
+
+.replayEdge {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
 .view[hidden] {
   display: none;
 }
@@ -232,7 +245,8 @@
   user-select: none;
 }
 
-.code [data-highlighted] {
+.code:not([data-following]) [data-highlighted],
+.code :global(.wb-source-hit) {
   border-left-color: var(--color-accent);
   background: color-mix(in srgb, var(--sunshine-yellow) 20%, transparent);
 }
@@ -423,4 +437,116 @@
   clip-path: inset(50%);
   white-space: nowrap;
   user-select: none;
+}
+
+.panelActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.panelActions .sdkTrigger,
+.sdkMenu button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 12px;
+  min-height: 36px;
+  font: 600 14px/20px var(--font-sans);
+  cursor: pointer;
+  background: var(--source-panel);
+  color: var(--source-ink);
+}
+.panelActions .sdkTrigger {
+  width: 126px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--source-line);
+}
+.sdkTrigger svg:last-child {
+  margin-left: auto;
+  color: var(--source-muted);
+}
+.panelActions .sdkTrigger:is(:hover, [aria-expanded='true']) {
+  border-color: var(--color-rule-strong);
+}
+.sdkMenu {
+  min-width: 134px;
+  padding: 4px;
+  background: var(--source-panel);
+  border: 1px solid var(--source-line);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #41342718;
+}
+.sdkMenu button {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+}
+.sdkMenu button:hover {
+  background: var(--source-hover);
+}
+.sdkMenu [aria-checked='true'] {
+  background: var(--color-highlight);
+}
+.sdkMenu [aria-checked='true']::after {
+  content: '✓';
+  margin-left: auto;
+  color: var(--color-accent);
+}
+.panelActions .open {
+  align-items: center;
+  gap: 5px;
+}
+@container workbench (max-width:570px) {
+  .panelActions .open span:first-child {
+    display: none;
+  }
+  .panelActions {
+    gap: 6px;
+  }
+  .panelActions .open {
+    width: 44px;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .panelActions .sdkTrigger {
+    width: 114px;
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .bar {
+    gap: 4px;
+  }
+  .tab {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}
+@container workbench (max-width:355px) {
+  .panelActions .sdkTrigger {
+    width: 100px;
+    font-size: 13px;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .tab {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 767px) {
+  .panelActions .sdkTrigger,
+  .sdkMenu button,
+  .open,
+  .tab {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .code :global(.line) {
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease;
+  }
 }

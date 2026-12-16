@@ -1,0 +1,9 @@
+ANGULAR · provider-code-execution
+
+Scripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.
+
+Code Interpreter calculates a refund.
+
+The answer cites the CSV file.
+
+Scripted provider events show a $42.00 refund and metadata for refund-1041.csv. The browser never executes the Python code.

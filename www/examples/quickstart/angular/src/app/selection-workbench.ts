@@ -23,7 +23,10 @@ import {
   workbenchApplicationInput,
   workbenchSelectionConfidence,
 } from '../../../runtime/workbench-recipe-input';
-import { canUseWorkbenchRecipe } from '../../../runtime/workbench-recipe-view';
+import {
+  canUseWorkbenchRecipe,
+  selectionPresentation,
+} from '../../../runtime/workbench-recipe-view';
 import {
   workbenchSelectionMinConfidence,
   workbenchSelectionOptions,
@@ -165,13 +168,25 @@ export class WorkbenchSelectionRun {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div #shell></div>
     <div #live>
-      <app-workbench-plan-summary [title]="plan.title" [steps]="plan.steps" />
+      @if (presentation().plan === 'summary') {
+        <app-workbench-plan-summary [title]="plan.title" [steps]="plan.steps" />
+      } @else if (presentation().plan === 'steps') {
+        <app-workbench-plan-steps [title]="plan.title" [steps]="plan.steps" />
+      }
       @for (
         message of session.snapshot().frame?.messages ?? [];
         track message.id
       ) {
         @if (message.role === 'user') {
           <p class="wb-user">{{ message.content }}</p>
+        } @else if (
+          message.recipe?.kind === 'selection' &&
+          message.id !== presentation().previewId
+        ) {
+          <article class="wb-muted" aria-label="UI selection result">
+            {{ message.recipe.selected[0] ?? 'No suggestion' }} ·
+            {{ percent(message.recipe.confidence) }}% confidence
+          </article>
         } @else if (message.recipe?.kind === 'selection') {
           <article class="wb-summary" aria-label="UI selection result">
             <span class="wb-muted">UI decision · trusted candidates</span>
@@ -245,9 +260,6 @@ export class WorkbenchSelectionRun {
           Show steps
         </button>
       </div>
-      @if (session.snapshot().frame?.application?.selectedView === 'steps') {
-        <app-workbench-plan-steps [title]="plan.title" [steps]="plan.steps" />
-      }
       @if (useSdk()) {
         @for (request of requests(); track request.requestId) {
           <app-workbench-selection-run
@@ -274,6 +286,9 @@ export class SelectionWorkbenchConversation implements AfterViewInit {
   );
   protected readonly requests = signal<readonly Request[]>([]);
   protected readonly plan = workbenchDecisionPlan;
+  protected readonly presentation = computed(() =>
+    selectionPresentation(this.session.snapshot()),
+  );
   protected readonly canUse = canUseWorkbenchRecipe;
   protected readonly runPreview = viewChild(WorkbenchSelectionRun);
   private readonly shell = viewChild.required<ElementRef<HTMLElement>>('shell');

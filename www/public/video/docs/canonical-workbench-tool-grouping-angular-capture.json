@@ -1,0 +1,976 @@
+{
+  "version": 1,
+  "lesson": "tool-grouping",
+  "framework": "angular",
+  "commit": "e6d40b863b627cd1b8d4555862cc1adaf4ddef7b",
+  "recordedAt": "2026-12-16T06:01:46.578Z",
+  "events": [
+    {
+      "sequence": 1,
+      "turn": 1,
+      "kind": "user",
+      "payload": {
+        "id": "workbench-0-1",
+        "role": "user",
+        "content": "Check my last three orders."
+      },
+      "source": "Application",
+      "elapsedMs": 0,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 2,
+      "turn": 1,
+      "kind": "request",
+      "payload": {
+        "url": "/api/chat",
+        "requestId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce",
+        "attempt": 1,
+        "source": "scripted",
+        "input": {
+          "threadId": "11aaf5c3-6ba0-44c9-a984-e01b91d34467",
+          "runId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce",
+          "messages": [
+            {
+              "id": "8b93ab0f-f964-43e7-97f9-a83166989f76",
+              "role": "system",
+              "content": "Check the order history."
+            },
+            {
+              "id": "workbench-0-1",
+              "role": "user",
+              "content": "Check my last three orders."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 155,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 3,
+      "turn": 1,
+      "kind": "source",
+      "payload": { "source": "scripted" },
+      "source": "Application",
+      "elapsedMs": 156,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 4,
+      "turn": 1,
+      "kind": "response",
+      "payload": {
+        "source": "scripted",
+        "requestId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce",
+        "url": "/api/chat",
+        "attempt": 1,
+        "status": 200
+      },
+      "source": "Application",
+      "elapsedMs": 157,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 5,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "RUN_STARTED",
+        "threadId": "11aaf5c3-6ba0-44c9-a984-e01b91d34467",
+        "runId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 510,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 6,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_START",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+        "toolCallName": "lookupOrder",
+        "parentMessageId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-orders"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 863,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 7,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_ARGS",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+        "delta": "{\"orderId\":1041}"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 865,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 8,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_END",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 866,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 9,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "CUSTOM",
+        "name": "b4.step",
+        "value": {
+          "v": 1,
+          "kind": "server",
+          "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+          "status": "completed",
+          "label": "Order #1041 found"
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 867,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 10,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_RESULT",
+        "messageId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041-result",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+        "content": "{\"orderId\":1041}",
+        "role": "tool"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 868,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "Order #1041 found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 11,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "Order #1041 found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              }
+            ]
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 869,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "Order #1041 found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 12,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_START",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+        "toolCallName": "lookupOrder",
+        "parentMessageId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-orders"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1214,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "Order #1041 found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 13,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_ARGS",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+        "delta": "{\"orderId\":1042}"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1215,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "Order #1041 found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 14,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_END",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1216,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "Order #1041 found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 15,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "CUSTOM",
+        "name": "b4.step",
+        "value": {
+          "v": 1,
+          "kind": "server",
+          "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+          "status": "completed",
+          "label": "Order #1042 found"
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1216,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "Order #1041 found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 16,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_RESULT",
+        "messageId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042-result",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+        "content": "{\"orderId\":1042}",
+        "role": "tool"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1217,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 17,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1218,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 18,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_START",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1043",
+        "toolCallName": "lookupOrder",
+        "parentMessageId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-orders"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1566,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 19,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_ARGS",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1043",
+        "delta": "{\"orderId\":1043}"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1567,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 20,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_END",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1043"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1568,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 21,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "CUSTOM",
+        "name": "b4.step",
+        "value": {
+          "v": 1,
+          "kind": "server",
+          "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1043",
+          "status": "failed",
+          "label": "Order #1043 failed",
+          "error": { "message": "Order service timed out.", "code": "TIMEOUT" }
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1568,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": 22,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TOOL_CALL_RESULT",
+        "messageId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1043-result",
+        "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1043",
+        "content": "{\"message\":\"Order service timed out.\",\"code\":\"TIMEOUT\"}",
+        "role": "tool"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1568,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          },
+          {
+            "label": "Order #1043 failed",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1043",
+                "label": "Order #1043 failed"
+              }
+            ],
+            "error": "Order service timed out."
+          }
+        ]
+      },
+      "sequence": 23,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          },
+          {
+            "label": "Order #1043 failed",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1043",
+                "label": "Order #1043 failed"
+              }
+            ],
+            "error": "Order service timed out."
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1569,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          },
+          {
+            "label": "Order #1043 failed",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1043",
+                "label": "Order #1043 failed"
+              }
+            ],
+            "error": "Order service timed out."
+          }
+        ]
+      },
+      "sequence": 24,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "RUN_FINISHED",
+        "metadata": { "hashbrown": { "finishReason": "stop" } },
+        "threadId": "11aaf5c3-6ba0-44c9-a984-e01b91d34467",
+        "runId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1919,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "tool-grouping",
+        "rows": [
+          {
+            "label": "2 orders found",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1041",
+                "label": "Order #1041 found"
+              },
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1042",
+                "label": "Order #1042 found"
+              }
+            ]
+          },
+          {
+            "label": "Order #1043 failed",
+            "calls": [
+              {
+                "toolCallId": "7c20be8a-082d-4751-a7e4-d20484b4e8ce-1043",
+                "label": "Order #1043 failed"
+              }
+            ],
+            "error": "Order service timed out."
+          }
+        ]
+      },
+      "sequence": 25,
+      "turn": 1,
+      "kind": "complete",
+      "payload": { "status": "complete", "finishReason": "stop" },
+      "source": "Application",
+      "elapsedMs": 1921,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Check my last three orders."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "complete"
+    }
+  ],
+  "milestones": [
+    { "id": "prompt-1", "index": 0, "label": "Prompt" },
+    { "id": "request-1", "index": 1, "label": "Request" },
+    { "id": "parsed-output-1", "index": 22, "label": "Parsed output" },
+    { "id": "complete-1", "index": 24, "label": "Complete" }
+  ]
+}

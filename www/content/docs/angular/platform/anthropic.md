@@ -12,7 +12,7 @@ meta:
 
 Connect an AG-UI endpoint to Anthropic's Messages API when your application uses Claude. The adapter translates conversation history, tools, structured-output contracts, and reasoning into the provider's native request. The server owns credentials and model selection; the browser continues to use the same Hashbrown conversation API.
 
-The teaser demonstrates the OpenAI-backed client flow. It does not demonstrate a Claude request, extended thinking, or Anthropic built-in tools.
+The client example uses OpenAI. Verify extended thinking and built-in tools against your Anthropic deployment.
 
 <hb-diagram diagram="request-boundary">
 </hb-diagram>
@@ -383,9 +383,7 @@ const stream = HashbrownAnthropic.stream.text({
 
 ## Explore it in the workbench
 
-Open the workbench below and ask for a two-step plan. In **Requests**, compare the AG-UI input with the streamed response; in **UI**, follow the resolved props into the trusted card. **State** stays unchanged because this lesson previews a plan without accepting it.
+The [example server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) maps an OpenAI response to AG-UI events. Hashbrown resolves the streamed props against the exposed schema, and Angular renders `SummaryCard`. Rendering the preview leaves the saved plan unchanged.
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>
-
-The workbench's [server route](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) adds bounded lesson policy around an OpenAI adapter. Compare that route with the `Anthropic` route above: the client contract stays AG-UI, while authentication, native request options, and capability support belong to the selected provider. This exercise does not call Anthropic or verify its provider-specific behavior.

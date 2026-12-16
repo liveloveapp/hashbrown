@@ -50,7 +50,9 @@ export async function verifyLocalWorkbench(options: {
   };
   const base = `${framework}-local-models-${live ? 'live' : 'fixture'}`;
   try {
-    await page.goto(`${options.origin}/${framework}.html?lesson=local-models`);
+    await page.goto(
+      `${options.origin}/${framework}.html?lesson=local-models&mode=debug`,
+    );
     const root = page.locator('.wb:visible');
     await expectWorkbenchDefaultLayout(page);
     const prepare = root.locator('[data-local-prepare]');
@@ -316,7 +318,7 @@ async function verifyLocalFailures(
   await page.waitForTimeout(600);
   await expect(send).toBeDisabled();
   expect(await root.locator('.wb-summary').count()).toBe(0);
-  await page.goto(`${origin}/${framework}.html?lesson=local-models`);
+  await page.goto(`${origin}/${framework}.html?lesson=local-models&mode=debug`);
   await page.evaluate(() =>
     Object.defineProperty(globalThis, 'LanguageModel', {
       configurable: true,

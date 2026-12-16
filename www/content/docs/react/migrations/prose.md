@@ -7,11 +7,6 @@ meta:
 
 # Rename Markdown rendering to prose
 
-<hb-docs-demo demo="canonical-workbench-prose-react">
-</hb-docs-demo>
-
-The replay shows the current prose renderer using an existing OpenAI capture. It does not run the earlier APIs in the table below.
-
 Hashbrown 0.9.0 renames Magic Text to **Prose**. The old exports have no aliases. Rendering, streaming, parser completion and citations work as before. See [Upgrade to v0.9](/docs/react/migrations/v0-9) for package requirements and the other breaking changes.
 
 ## Update imports and templates
@@ -22,7 +17,12 @@ Hashbrown 0.9.0 renames Magic Text to **Prose**. The old exports have no aliases
 | `createMagicTextNodeRenderers` | `createProseNodeRenderers` |
 | `MagicText*` types             | `Prose*` types             |
 
-Keep using `exposeMarkdown` with the same configuration. Its renderer-related type signatures now use the `Prose*` types. The underlying Markdown parser still comes from `@cacheplane/partial-markdown`.
+## Explore it in the workbench
+
+`exposeMarkdown` keeps its configuration and uses the renamed `Prose*` types. The model supplies only `children`. React derives the completion state from the streamed node. Your application controls the caret, styles and citation behavior.
+
+<hb-workbench lesson="expose-markdown">
+</hb-workbench>
 
 ## Update styles and links
 

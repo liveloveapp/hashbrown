@@ -38,24 +38,16 @@ export function workbenchRecipeRecordingCues(
           [
             0,
             complete,
-            'Real text chat streams Markdown. Prose renders headings, emphasis and list items as the reply arrives.',
+            'Prose renders the return policy as Markdown streams in.',
           ],
-          [
-            complete,
-            followup,
-            'Open citation. A reference is not verification.',
-          ],
+          [complete, followup, 'A footnote definition resolves the citation.'],
           [
             followup,
             replay,
-            'A follow-up shortens the same conversation. Explaining the plan does not change application state.',
+            'Stopping the checklist preserves the partial Markdown.',
           ],
-          [
-            replay,
-            live,
-            'Replay shows Markdown and state. No requests or writes.',
-          ],
-          [live, end, 'Back live. The plan remains at revision 0.'],
+          [replay, live, 'The first reply keeps its citation.'],
+          [live, end, 'The checklist stays cancelled.'],
         ]
       : report.lesson === 'predictions'
         ? [

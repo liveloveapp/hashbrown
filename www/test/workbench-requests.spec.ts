@@ -317,3 +317,20 @@ test('does not fail the previous turn when a request-less turn settles to error'
   expect(turn.turn).toBe(1);
   expect(turn.exchanges[0].status).not.toBe('error');
 });
+
+test('scripted retries identify the simulated request and its second attempt', () => {
+  const store = createWorkbenchStore();
+  store.send('Explain the returns policy.');
+  store.record('request', request('r', { source: 'scripted' }));
+  store.record('response', { status: 429 });
+  store.record('request', request('r', { source: 'scripted', attempt: 2 }));
+  store.record('response', { status: 200 });
+  store.record('event', { type: 'RUN_FINISHED' });
+
+  const [turn] = workbenchExchanges(store.getSnapshot().events, {});
+
+  expect(turn.exchanges.map(({ name, status }) => [name, status])).toEqual([
+    ['Scripted request', 'error'],
+    ['Retry', 'ok'],
+  ]);
+});

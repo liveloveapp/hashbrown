@@ -68,7 +68,9 @@ export async function verifyOnboardingWorkbench(options: {
   const count = () => options.requests.length - start;
   let succeeded = false;
   try {
-    await page.goto(`${options.origin}/${framework}.html?lesson=${lesson}`);
+    await page.goto(
+      `${options.origin}/${framework}.html?lesson=${lesson}&mode=debug`,
+    );
     const root = page.locator('.wb:visible');
     const send = root.locator('[data-send]');
     await expect(send).toBeEnabled();

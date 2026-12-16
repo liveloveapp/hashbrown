@@ -2,15 +2,19 @@
 
 ## Canonical conversation workbench
 
-The checked React `Workbench.tsx` and Angular `workbench.ts` are the shared documentation demo. Both use real Hashbrown UI chat, the `readContext` browser tool, a trusted streaming `SummaryCard`, and explicit revision-checked plan acceptance. The LLA shell is shared; SDK rendering stays framework-owned.
+The React `Workbench.tsx` and Angular `workbench.ts` entry points share a player. Each framework renders its own results. The default Generative UI lesson uses Hashbrown UI chat, the `readContext` browser tool, a trusted streaming `SummaryCard` and explicit revision-checked plan acceptance.
 
-Set `OPENAI_API_KEY` and `OPENAI_MODEL` in the server environment, then run:
+The local server requires `OPENAI_API_KEY` and `OPENAI_MODEL` at startup. The eight scripted lessons use fixed inputs and run in the browser without sending any requests to a provider. Their browser tests and recordings can run without credentials.
 
 ```sh
 npx nx workbench-serve www
 ```
 
 Open `http://127.0.0.1:4370/react.html` or `/angular.html`. The loopback server pins the system instruction, tool catalog, native UI response schema and output limit. It keeps credentials server-side. This development host is separate from the public website and does not expose an unrestricted hosted model endpoint.
+
+For a custom prompt, open `/react.html?lesson=tools&mode=live` or `/angular.html?lesson=prose&mode=live`. Both lessons work with either framework. Replace the sample prompt and press Send. Tools proposes a two-step plan. Prose streams Markdown and can cite a URL you supply. Example and Replay use local recordings. Live sends the conversation and demo context to the configured model and may incur provider charges. Set `WORKBENCH_PORT` to change the local port.
+
+The [guided lesson checklist](GUIDED-LESSONS.md) covers the six rollout waves in both frameworks. In a blog post, each guided recording starts once when its lower edge enters the viewport. Manual interaction or reduced motion keeps playback under reader control. Docs and standalone examples wait for Replay.
 
 The bottom player captures actual requests, decoded AG-UI events, tool results, SDK-resolved props, completion and application snapshots. Playback reads those immutable frames; it never calls a tool, contacts the server or accepts a plan. Conversation sessions retain their own SDK history and application state in memory. Hiding a session cancels active generation and pauses playback. Refresh clears sessions.
 
@@ -20,7 +24,7 @@ npx nx workbench-e2e www
 WORKBENCH_LIVE=1 npx nx workbench-e2e www
 ```
 
-The default browser check runs both real SDKs against explicitly labelled deterministic HTTP fixtures. Live mode requires the server credentials and model and uses the actual OpenAI adapter. The workbench displays `Test fixture` or `Live model` from the response header; reports and screenshots go to ignored `dist/docs-workbench/verification`. `WORKBENCH_RECORD=1` also captures browser video. A fixture recording must retain its fixture label.
+The default browser check runs both SDKs with deterministic fixtures. For provider-backed chat, Live mode needs server credentials and uses the OpenAI adapter. The workbench displays `Test fixture` or `Live model` from the response header; reports and screenshots go to ignored `dist/docs-workbench/verification`. `WORKBENCH_RECORD=1` also captures browser video. A fixture recording must retain its fixture label.
 
 `workbench-build` strictly compiles both framework sources, builds browser assets and bundles the Node server and verifier. The normal docs route-report target also runs the deterministic workbench checks. It never needs provider credentials in CI. Run recording/build targets sequentially because the checked examples share `dist/docs-quickstart/compiled`.
 
@@ -83,9 +87,17 @@ memory and reset on refresh. No real device is controlled.
 
 ## Canonical workbench lessons
 
-The workbench now has twenty-eight allowlisted lessons in both framework hosts:
+Both frameworks offer 36 lessons on the shared host. Production recovery is the 37th lesson and uses a dedicated TypeScript/Postgres server for Live.
 
 - `?lesson=generative-ui`: real UI-chat, trusted SummaryCard, streamed props.
+- `?lesson=tool-grouping` groups successful server lookups and keeps the failed order visible with its error.
+- `?lesson=sources-attribution` deduplicates sources by ID and retains every provider attribution with its answer.
+- `?lesson=subagents` associates two Returns calls with their replies by run ID even when the second finishes first.
+- `?lesson=http-retries` honors a one-second Retry-After response on HTTP 429. A six-second wait exceeds the retry budget in the alternate Live scenario.
+- `?lesson=schema-interop` compares Skillet validation of imported Draft 7 with a Zod order ownership check.
+- `?lesson=conversation-recovery` resolves a pending browser tool call from a carrier record without issuing a second label.
+- `?lesson=expose-markdown` streams a Markdown prop into an application-controlled renderer.
+- `?lesson=provider-code-execution` displays a scripted Code Interpreter call, its output and CSV metadata without running Python.
 - `?lesson=tools`: the same conversation, initially focused on requests and readContext.
 - `?lesson=structured-output`: real structured-chat, plain title/steps data, application-owned rendering.
 - `?lesson=streaming`: partial title text and resolved step values.
@@ -93,7 +105,7 @@ The workbench now has twenty-eight allowlisted lessons in both framework hosts:
 - `?lesson=decisions`: complete typed next-action choices and confidence.
 - `?lesson=debugging`: deliberate local HTTP 403, same-conversation retry, captured response evidence.
 - `?lesson=request-transformation`: actual mapped provider options, public workspace policy, and sanitized callback traces.
-- `?lesson=prose`: streaming Markdown and actual citation inspection.
+- `?lesson=prose` resolves a citation in the first response and retains partial Markdown when the follow-up stops.
 - `?lesson=predictions`: fresh context snapshots, catalogue proposals, explicit acceptance/dismissal.
 - `?lesson=ui-selection`: whole candidate decisions, app-owned views and manual control.
 - `?lesson=first-plan`: one tool-free UI request and a trusted preview, without an application write.
@@ -104,10 +116,25 @@ The workbench now has twenty-eight allowlisted lessons in both framework hosts:
 - `?lesson=interrupts`: whole approval batches and same-turn resume.
 - `?lesson=message-history`: keep completed text, clear/restore actual SDK messages, inspect follow-up context.
 - `?lesson=save-text-conversations`: explicit two-slot saves, refresh, load validated text into a new runtime.
+- `?lesson=ui-kits` shows the registered components and two accepted revisions.
+- `?lesson=ui-chatbot` follows a proposal with a read of the accepted plan.
+- `?lesson=agent-decisions` follows routing decisions to their handlers.
+- `?lesson=json-parser` tracks incremental parsing and final validation.
+- `?lesson=natural-forms` separates reviewing a draft from applying it.
+- `?lesson=javascript-runtime` follows QuickJS calls, failures and recovery.
+- `?lesson=local-models` shows explicit preparation and on-device inference.
+- `?lesson=public-endpoint` and `?lesson=server-threads` use the loopback server for Live.
+- `?lesson=production-recovery` opens the separate recovery example.
 
-The sidebar collapses, the chat and inspector resize, and the inspector pairs each captured frame with what the SDK or app made of it. The player shows compact milestones; Raw events puts every frame on the scrubber. Selecting a lesson navigates to a fresh page without sending a model request. Existing conversations remain in memory only within their current page.
+Every turn opens on step one. **Inspect** replaces the steps with evidence for the current frame. **Source** follows the same frame in a short excerpt of the checked implementation. Choose **Full file** for the surrounding code. Selecting a lesson opens a fresh page without sending a model request. The recorder and diagnostic checks use `&mode=debug` for direct access to the raw event timeline.
 
-Run `npx nx workbench-demo www` with server-only `OPENAI_API_KEY` and `OPENAI_MODEL` to verify and record the selected paths, encode MP4/WebM with ffmpeg, and publish local media, posters, result screenshots, measured captions and transcripts. It refuses to publish fixture footage. `WORKBENCH_LESSONS=generative-ui,tools,structured-output` optionally selects a subset and rejects unknown values. Run sequentially with other compilation/recording targets. Footage uses half-speed timing for readable streaming; reports include captured phase times and provider provenance. Each recording run preserves its original captures and report under a unique `dist/docs-workbench/captures/<run-id>` directory. The Generative UI recording also refreshes the workbench overview media.
+The recorder verifies each selected lesson in both frameworks, then encodes MP4/WebM with ffmpeg and publishes the captures, posters, result screenshots, measured captions and transcripts. Each recording retains its source and phase times in `dist/docs-workbench/captures/<run-id>`. Run recording and compilation targets sequentially.
+
+For example, this subset uses scripted browser events and requires no provider credentials.
+
+```sh
+WORKBENCH_LESSONS=sources-attribution,provider-code-execution npx nx workbench-demo www
+```
 
 ## Streaming, schemas and decisions in the workbench
 
@@ -166,7 +193,7 @@ The same workbench also hosts three recipe lessons in each framework:
 
 | Lesson                 | Query                  | Actual API and boundary                                                                                    |
 | ---------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Prose             | `?lesson=prose`   | Text chat and the real SDK Markdown renderer; reference inspection does not change the plan.               |
+| Prose                  | `?lesson=prose`        | Text chat and the real SDK Markdown renderer; reference inspection does not change the plan.               |
 | Predictive suggestions | `?lesson=predictions`  | Structured completion for a fresh context snapshot; only explicit acceptance applies a known action.       |
 | UI selection           | `?lesson=ui-selection` | UI decision candidates over TypeSafe; app-owned views and props, confidence threshold and manual fallback. |
 
@@ -177,7 +204,7 @@ completion events may be paced only for filming; TypeSafe decisions arrive whole
 Replay reads immutable frames, never repeats a request or action, and disables
 handlers while rendering the captured Markdown or trusted view registry.
 
-All twenty-eight lessons (56 framework paths) are covered by `npx nx workbench-e2e www`.
+All 36 hosted lessons (72 framework paths) are covered by `npx nx workbench-e2e www`.
 The optional selected-lesson filter is also available for local verification.
 
 ### Canonical onboarding
@@ -192,8 +219,7 @@ contracts in its inspector and capture timeline.
 
 Plain-text onboarding uses no tools or UI schema. The Instructions view compares
 captured browser configuration with the fixed public policy observed from actual
-mapped provider input. It is not an authorization mechanism. Nineteen lessons
-produce 38 Angular/React verification paths; recording only these three uses
+mapped provider input. It is not an authorization mechanism. Recording only these three uses
 `WORKBENCH_LESSONS=first-plan,conversation,system-instructions npx nx workbench-demo www`.
 The six new canonical media IDs each have MP4/WebM, poster, result image, measured
 captions and walkthrough. Preserve unique capture reports; no SDK release.

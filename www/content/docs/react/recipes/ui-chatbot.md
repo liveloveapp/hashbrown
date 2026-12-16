@@ -74,23 +74,10 @@ Send a follow-up through the same chat instance to retain the exchange. If a lat
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+The model proposes a [two-step plan](/docs/react/start/workbench) through `SummaryCard`. Acceptance advances the application revision to `1`. On the next turn, `readContext` returns the saved plan and revision. The model reports them through a read-only `PlanReading` component.
 
 <hb-workbench lesson="ui-chatbot">
 </hb-workbench>
-
-Let's give our conversation something to work with. The assistant will propose a two-step plan. We'll accept it, then ask the assistant to read the plan we accepted. One turn proposes a change; the next reports application state.
-
-## Follow both turns
-
-1. Open **UI chatbot** in the [canonical workbench](/docs/react/start/workbench).
-2. Send the first prompt. `readContext` returns the current application plan and revision without changing them.
-3. Review the generated `SummaryCard`. Its appearance does not accept the proposal.
-4. Select **Accept plan** after successful completion and validation. **State** now shows the accepted plan at revision one.
-5. Send the follow-up asking for the plan you accepted. Inspect the next tool result: it contains that actual plan and revision.
-6. Read the generated `PlanReading`. It has no Accept action and leaves the revision unchanged.
-
-Both React turns use real Hashbrown UI chat, browser tools, trusted component rendering, and OpenAI responses. The recorded model output is not supplied by a local fixture.
 
 ## Keep the responsibilities clear
 
@@ -101,9 +88,9 @@ Both React turns use real Hashbrown UI chat, browser tools, trusted component re
 | `SummaryCard`       | Presents a proposal with an explicit, guarded application action.             |
 | Accept handler      | Validates the current completed response and advances application state once. |
 | `PlanReading`       | Displays a read-only model report.                                            |
-| **State** inspector | Shows authoritative application values.                                       |
+| Application state   | Holds the accepted plan and its revision.                                       |
 
-A tool result gives the model context. It does not guarantee that the model will report every value correctly. Compare the reading with **State** when debugging. A read-only component must remain read-only even if a response arrives late or an old turn is selected.
+A tool result gives the model context. It does not guarantee that the model will report every value correctly. Use the stored plan as the source of truth. A read-only component must remain read-only even if a response arrives late or an old turn is selected.
 
 ## Use one kit for the conversation
 
@@ -129,19 +116,13 @@ The server fixes the instructions, output schema, and read-only tool catalog. It
 
 The application owns acceptance. The handler requires a current successful source, a valid original document, matching props and component, the current turn and revision, and an unused proposal. Replay, stopped or failed requests, stale cards, and `PlanReading` cannot apply a plan.
 
-## Inspect and replay
-
-Use **Requests** to compare the two tool calls. Use **Kit** and **Schema** to inspect what the model can render. **UI** follows the selected component; **State** follows the accepted plan.
-
-The bottom timeline keeps captured requests, JSON, components, and state together. Replay makes no provider requests or application writes. These local captures clear on refresh; this example does not save an agent checkpoint.
-
 ## Require the context step
 
 An instruction alone does not guarantee that a model will call a tool. In this example, the server requires `readContext` before allowing a UI response. Once a successful context result belongs to the current turn, it disables further tool calls for that response.
 
 This is the example's server policy, implemented through the OpenAI adapter. It is not automatic behavior supplied by a kit or a chat hook.
 
-## Read the checked source
+## Implementation
 
 - [Server-enforced context sequence](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-ui-policy.ts).
 - [React conversation, trusted components, and lifecycle](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/UiKitWorkbench.tsx).

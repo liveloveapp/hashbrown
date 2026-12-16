@@ -166,32 +166,24 @@ No Threadplane server or extra browser endpoint is needed.
 
 `useChat` owns this conversation's runtime and history. `TextTranscript` receives rows; `ChatInput` receives callbacks. They don't create another agent session. Keep the hook's owner mounted while you want to retain its in-memory conversation.
 
-## Send, stop, and try again
+## Conversation history and cancellation
 
-Send **Create a two-step plan for a trusted UI demo.** You should see your message followed by a streaming assistant reply. Then send **Make the second step shorter. Keep the title and first step exactly the same.** The same `useChat` instance sends the first question and completed assistant reply with that follow-up. Enter sends; Shift+Enter adds a line. Accepted sends clear the draft and return focus to the composer.
+The first request asks for a two-step plan. The follow-up asks for a shorter second step while keeping the title and first step intact. The same `useChat` instance includes the first user message and completed assistant reply with the follow-up.
 
-Select **Stop** during a response to cancel the active request. With the tested Hashbrown **0.8.0** client, the unfinished assistant reply is removed; completed turns stay in the conversation. If a request fails, the page displays an error; restore the connection and explicitly send again. There is no automatic message on page load or automatic retry in this component.
+With Hashbrown **0.8.0**, cancelling a request means the unfinished assistant reply is removed and completed turns stay in the conversation. The component displays errors and leaves retries to the user.
 
 ## Explore it in the workbench
 
-<img src="/video/docs/canonical-workbench-threadplane-react-result.png" alt="The React Threadplane chat shows the two-step trusted UI plan and its shorter second step beside the captured requests, state and bottom timeline." width="1600" height="1000" loading="lazy" />
+<img src="/video/docs/canonical-workbench-threadplane-react-result.png" alt="The React Threadplane chat shows the two-step trusted UI plan and its shorter second step alongside the requests and conversation state." width="1600" height="1000" loading="lazy" />
 
-The recording uses the actual separately installed React consumer, the Hashbrown OpenAI server adapter, and real provider output. The canonical workbench adds the request inspector and synchronized timeline around Threadplane's own chat controls. Footage runs at actual speed with reading pauses and no narration.
+The installed React consumer uses the Hashbrown OpenAI adapter. The [example](/docs/react/start/workbench) captures real provider output and the actual protocol events. The follow-up request to `/api/chat` includes the original user message, the completed assistant reply, and the new prompt.
 
-This is a text conversation. The **JSON** view shows actual protocol events. It doesn't turn the reply into a typed plan or apply it to application state. **Replay** follows captured text and requests without sending another message.
+The reply is text. The application revision stays at zero because explaining the plan leaves it unchanged.
 
-Follow the two turns in the workbench. **Text** shows the response as it arrives. **Requests** shows the actual `/api/chat` envelope, response, and decoded events. Inspect the second request: it includes the first user message, the completed assistant reply, and the follow-up.
-
-Select **UI** to see which components display the conversation and which runtime owns it. Select **State**: the application revision stays at zero. Explaining a plan doesn't accept it. Use the bottom timeline to revisit a turn; the live composer is hidden while replay is selected. Return to live to continue.
-
-The server instructions ask for a short title, two numbered steps, and a follow-up that preserves the title and first step. The recording checks that the second step is shorter. Your model's wording can vary; inspect the actual response before relying on its content.
-
-The workbench shell is an optional teaching layer around the installed consumer. The component and mounting code above work without it. Its [capture and playback source](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-threadplane.ts) observes the actual response bytes; it doesn't supply replies. The [checked server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/threadplane-consumers/server/threadplane-app.ts) pins this lesson's plan instructions after request mapping.
+The [capture and playback source](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-threadplane.ts) observes response bytes. The [checked server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/threadplane-consumers/server/threadplane-app.ts) pins this lesson's plan instructions after request mapping.
 
 The server still owns authentication, authorization, provider credentials, and model selection. The browser `system` option supplies model instructions; it isn't an access-control boundary. Use the [public endpoint pattern](/docs/react/recipes/public-endpoint) for an application that accesses customer data, and [server request customization](/docs/react/concept/transform-request-options) for trusted instructions and context.
 
 ## Next steps
 
 Read [Migrate chat presentation to Threadplane](/docs/react/migrations/threadplane) before replacing an existing screen. For saved conversations, review [Message history](/docs/react/concept/message-history). The source contracts are in [ChatInput](https://github.com/cacheplane/threadplane/blob/2c7f01fa958441f3ed94e2559987217be284e94a/libs/react/src/chat/chat-input.tsx) and [TextTranscript](https://github.com/cacheplane/threadplane/blob/2c7f01fa958441f3ed94e2559987217be284e94a/libs/react/src/chat/text-transcript.tsx).
-
-The [conversation workbench guide](/docs/react/start/workbench#inspect-and-replay) explains the inspector, keyboard controls, and read-only playback.

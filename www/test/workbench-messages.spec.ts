@@ -89,6 +89,7 @@ test('posts ready on mount and ignores messages from foreign origins', () => {
     [
       {
         type: 'hb-workbench:ready',
+        inlineSource: true,
         version: 1,
         mode: 'replay',
         lesson: 'tools',
@@ -326,7 +327,10 @@ test('play reports each step and the stop at the end of the recording', () => {
   vi.runAllTimers();
 
   const states = post.mock.calls.map(([message]) => message);
-  expect(states.at(0)).toMatchObject({ milestone: 'prompt-1', playing: true });
+  expect(states.at(0)).toMatchObject({
+    milestone: 'parsed-output-1',
+    playing: true,
+  });
   expect(states.at(-1)).toEqual({
     type: 'hb-workbench:state',
     version: 1,
@@ -525,4 +529,106 @@ test('a capture recorded in another framework is rejected as a lesson mismatch',
     ],
   ]);
   expect(store.getSnapshot().readOnly).toBe(false);
+});
+
+test('a capture load starts at the first teaching point and posts its source location', async () => {
+  const { post } = mountReplay();
+  post.mockClear();
+
+  load();
+  await Promise.resolve();
+
+  expect(
+    post.mock.calls.filter(
+      ([message]) => message.type === 'hb-workbench:focus',
+    ),
+  ).toEqual([
+    [{ type: 'hb-workbench:focus', version: 1, focus: 'schema' }, docsOrigin],
+  ]);
+});
+
+test('viewport autoplay runs the guided player once and never starts the raw clock', () => {
+  vi.useFakeTimers();
+  onTestFinished(() => void vi.useRealTimers());
+  const { host, send } = mountReplay();
+  const start = { type: 'hb-workbench:autoplay', version: 1, active: true };
+  load();
+
+  fromParent(start);
+  const play = host.querySelector('.wb-result-play');
+  const started = play?.textContent;
+  fromParent({ ...start, active: false });
+  fromParent(start);
+  vi.advanceTimersByTime(5000);
+
+  expect(started).toBe('Pause');
+  expect(play?.textContent).toBe('Resume');
+  expect(host.querySelector('.wb-play')?.getAttribute('aria-label')).toBe(
+    'Play',
+  );
+  expect(send).not.toHaveBeenCalled();
+});
+
+test('autoplay respects a manual choice made while scrolling and ignores malformed requests', () => {
+  const { host } = mountReplay();
+  load();
+  const start = { type: 'hb-workbench:autoplay', version: 1, active: true };
+
+  fromParent({ ...start, active: 'yes' });
+  fromParent(start, 'https://untrusted.example');
+  host.querySelector<HTMLButtonElement>('.wb-result-views button')?.click();
+  fromParent(start);
+
+  expect(host.querySelector('.wb-result-play')?.textContent).toBe('Replay');
+});
+
+test('autoplay cannot pause playback that the reader resumed', () => {
+  const { host } = mountReplay();
+  const start = { type: 'hb-workbench:autoplay', version: 1, active: true };
+  load();
+
+  fromParent(start);
+  const play = host.querySelector<HTMLButtonElement>('.wb-result-play');
+  play?.click();
+  play?.click();
+  fromParent({ ...start, active: false });
+
+  expect(play?.textContent).toBe('Pause');
+});
+
+test('reading the prompt during autoplay still pauses the recording off screen', () => {
+  const { host } = mountReplay();
+  const start = { type: 'hb-workbench:autoplay', version: 1, active: true };
+  load();
+
+  fromParent(start);
+  host.querySelector<HTMLElement>('.wb-result-prompt')?.click();
+  fromParent({ ...start, active: false });
+
+  expect(host.querySelector('.wb-result-play')?.textContent).toBe('Resume');
+});
+
+test('a second play message cannot start the raw clock during guided autoplay', () => {
+  const { host } = mountReplay();
+  load();
+
+  fromParent({ type: 'hb-workbench:autoplay', version: 1, active: true });
+  fromParent({ type: 'hb-workbench:play', version: 1 });
+
+  expect(host.querySelector('.wb-result-play')?.textContent).toBe('Pause');
+  expect(host.querySelector('.wb-play')?.getAttribute('aria-label')).toBe(
+    'Play',
+  );
+});
+
+test('guided replay skips setup before the first conversation and retains raw setup events', () => {
+  const { host, store } = mountReplay();
+  const capture = recordedCapture();
+  const setup = { ...capture.events[0], sequence: 0, turn: 0, messages: [] };
+
+  load({ ...capture, events: [setup, ...capture.events] });
+
+  expect(store.getSnapshot().events[0]).toEqual(setup);
+  expect(store.getSnapshot().frame?.turn).toBe(1);
+  expect(host.querySelector('[aria-label="Turn 0"]')).toBeNull();
 });

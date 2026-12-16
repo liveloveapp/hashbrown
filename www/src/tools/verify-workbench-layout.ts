@@ -514,7 +514,7 @@ export async function verifyEmbedTabsRowFits(options: {
     const page = await context.newPage();
     try {
       await page.goto(
-        `${options.origin}/react.html?lesson=${lesson}&embed=replay`,
+        `${options.origin}/react.html?lesson=${lesson}&embed=replay&mode=debug`,
       );
       const row = page.locator('.wb:visible .wb-tabs-row');
       await expect(row).toBeVisible();

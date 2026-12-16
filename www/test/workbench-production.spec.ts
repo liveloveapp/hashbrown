@@ -63,6 +63,6 @@ test('the production lesson is opt-in and preserves the public default and catal
 
   expect(lesson.host).toBe('production-reference');
   expect(publicIds).not.toContain('production-recovery');
-  expect(publicIds).toHaveLength(28);
+  expect(publicIds).toHaveLength(36);
   expect(getWorkbenchLesson('').id).toBe('generative-ui');
 });

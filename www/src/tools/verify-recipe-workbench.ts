@@ -126,7 +126,7 @@ export async function verifyRecipeWorkbench(options: {
     );
   };
   try {
-    await page.goto(`${origin}/${framework}.html?lesson=${lesson}`);
+    await page.goto(`${origin}/${framework}.html?lesson=${lesson}&mode=debug`);
     const root = page.locator('.wb:visible');
     const send = root.locator('[data-send]');
     await expect(send).toBeEnabled();
@@ -182,7 +182,7 @@ export async function verifyRecipeWorkbench(options: {
       exact: true,
     });
     if (lesson === 'prose') {
-      await expect(text.first()).toContainText(/plan/i, { timeout: 60_000 });
+      await expect(text.first()).toContainText(/1041/i, { timeout: 60_000 });
       if (!live) await expect(chatStatus).toContainText('loading');
     } else if (lesson === 'predictions' && !live) {
       await tab('JSON');
@@ -228,7 +228,8 @@ export async function verifyRecipeWorkbench(options: {
     if (lesson === 'prose') {
       await expect(text.first().locator('h1,h2,h3')).toHaveCount(1);
       await expect(text.first().locator('strong,em')).not.toHaveCount(0);
-      await expect(text.first().locator('li')).toHaveCount(2);
+      await expect(text.first()).toContainText(/30 days/i);
+      await expect(text.first()).toContainText(/receipt/i);
       firstLength = (await text.first().innerText()).length;
       const citation = text
         .first()
@@ -241,7 +242,7 @@ export async function verifyRecipeWorkbench(options: {
       await citation.click();
       await showInspectorMode(root, 'bottom');
       await expect(root.locator('.wb-inspector [data-captured]')).toContainText(
-        'https://hashbrown.dev',
+        'https://example.com/returns',
       );
       await showInspectorMode(root, 'top');
       expect(page.url()).toBe(url);
@@ -353,15 +354,27 @@ export async function verifyRecipeWorkbench(options: {
       process.env['WORKBENCH_SELECTION_SECOND_LOW'] === '1'
     )
       options.decisionOutcome('low');
+    const stopAfterPreview =
+      !live && lesson === 'prose' ? options.preview() : undefined;
     await send.click();
-    await complete();
+    if (lesson === 'prose') {
+      await expect(text).toHaveCount(2, { timeout: 60_000 });
+      await expect
+        .poll(async () => (await text.last().innerText()).trim(), {
+          timeout: 60_000,
+          intervals: [20, 30],
+        })
+        .toMatch(/[.!?]/);
+      await root
+        .getByRole('button', { name: 'Stop', exact: true })
+        .click({ timeout: 5000 });
+      stopAfterPreview?.();
+      await expect(chatStatus).toContainText('cancelled');
+    } else await complete();
     if (lesson === 'ui-selection' && !live) options.decisionOutcome('success');
     if (lesson === 'prose') {
       await expect(text).toHaveCount(2);
-      expect((await text.last().innerText()).length).toBeLessThan(firstLength);
-      await expect(
-        text.last().locator('a').filter({ hasText: /1/ }),
-      ).not.toHaveCount(0);
+      expect((await text.last().innerText()).trim().length).toBeGreaterThan(46);
       await revision(0);
     } else if (lesson === 'predictions') {
       await expect(predictions).toHaveCount(3);
@@ -609,10 +622,10 @@ export async function verifyRecipeWorkbench(options: {
     );
     if (lesson === 'prose') {
       const beforeCitation = requestCount();
-      await text.last().locator('a[role="doc-noteref"]').first().click();
+      await text.first().locator('a[role="doc-noteref"]').first().click();
       await showInspectorMode(root, 'bottom');
       await expect(root.locator('.wb-inspector [data-captured]')).toContainText(
-        'https://hashbrown.dev',
+        'https://example.com/returns',
       );
       await showInspectorMode(root, 'top');
       expect(requestCount()).toBe(beforeCitation);

@@ -1,3 +1,7 @@
+import {
+  isWorkbenchReleaseResult,
+  type WorkbenchReleaseResult,
+} from './workbench-release-result';
 import type { ProductionClientState } from './workbench-production-client';
 import {
   normalizeWorkbenchLocalModelObservation,
@@ -87,6 +91,7 @@ import {
 export { workbenchEventKinds, type WorkbenchEventKind };
 /** A frame captures everything needed for read-only historical playback. */
 export interface WorkbenchFrame {
+  readonly release?: WorkbenchReleaseResult;
   readonly localModel?: WorkbenchLocalModelObservation;
   readonly uiComponent?: WorkbenchUiComponent;
   readonly uiKit?: WorkbenchUiKitObservation;
@@ -206,7 +211,7 @@ export interface WorkbenchStore {
 
 /** SDK instructions are fixed by the server as well as shown in the checked clients. */
 export const workbenchSystem =
-  'You help a developer create a small two-step plan. Before every answer call readContext exactly once to read the current application revision and accepted plan. Render exactly one SummaryCard with a short title and exactly two concise steps. The first request should create a plan with outline and record steps. A follow-up requesting a shorter second step should revise that step while retaining the first step verbatim. Rendering does not apply a plan; only the user accepts it. Do not claim application state changed.';
+  'You help a developer create a small two-step plan. Before every answer call readContext exactly once to read the current application revision and accepted plan. Render exactly one SummaryCard with a short title and exactly two concise steps. Base the plan on the user’s topic. Only for the trusted UI demo prompt, use outline and record steps. A follow-up requesting a shorter second step should revise that step while retaining the first step verbatim. Rendering does not apply a plan; only the user accepts it. Do not claim application state changed.';
 
 /** Plain typed plan shared by the real structured clients and server. */
 export const workbenchPlanSchema = s.object('A two-step plan proposal', {
@@ -384,6 +389,7 @@ export function createWorkbenchStore(
     | 'workflow'
     | 'history' = 'ui',
   options: {
+    readonly scripted?: boolean;
     readonly localModel?: boolean;
     readonly authoringMode?: 'parser' | 'form';
     readonly uiLesson?: WorkbenchUiLesson;
@@ -398,7 +404,7 @@ export function createWorkbenchStore(
         'selection',
         'workflow',
         'history',
-      ].includes(format)
+      ].includes(format) && !options.scripted
         ? {
             revision: 0,
             plan: copy(workbenchDecisionPlan),
@@ -553,8 +559,15 @@ export function createWorkbenchStore(
         { ...previous, id, role: 'assistant', content: json },
       ];
     }
+    const release =
+      options.scripted && kind === 'parsed' && isWorkbenchReleaseResult(payload)
+        ? payload
+        : kind === 'user'
+          ? undefined
+          : events.at(-1)?.release;
     const frame: WorkbenchFrame = freeze(
       copy({
+        ...(release ? { release } : {}),
         ...(localModel ? { localModel } : {}),
         ...(uiKit ? { uiKit } : {}),
         ...(uiComponent ? { uiComponent } : {}),

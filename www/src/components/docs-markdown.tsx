@@ -29,5 +29,8 @@ export async function renderDocsMarkdown(
   const parsed = await parseMarkdown(source);
   const popovers = await symbolPopovers(collectSymbolReferences(parsed.tree));
   const workbench = workbenchPageData(parsed.tree, sdk, page);
-  return renderMarkdownTree(parsed, docsComponents(sdk, popovers, workbench));
+  return renderMarkdownTree(
+    parsed,
+    docsComponents(sdk, popovers, workbench, page.startsWith('blog/')),
+  );
 }

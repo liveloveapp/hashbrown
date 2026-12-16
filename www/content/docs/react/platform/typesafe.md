@@ -12,8 +12,6 @@ meta:
 
 A decision selects from questions and choices our application defines. Use TypeSafe's Jev model when you need a complete typed answer, such as a routing choice or score, rather than a streamed chat reply. The server validates the request, calls TypeSafe, and returns JSON; the application decides what to do with the answer.
 
-The teaser shows the Decisions client flow backed by the TypeSafe route. Generation lessons elsewhere in the workbench use OpenAI and a different streaming contract.
-
 <hb-diagram diagram="typesafe-json-decision-boundary">
 </hb-diagram>
 
@@ -267,14 +265,14 @@ When the client sends `options: { longContext: true }`, the adapter adds TypeSaf
 
 ## Explore it in the workbench
 
-Open the workbench below. To run it live on your machine, see [Run the example](/docs/react/start/workbench#run-the-example); the server also needs `TYPESAFE_API_KEY` and the pinned `TYPESAFE_MODEL`. This lesson starts with a fixed application-owned plan.
+The [server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) calls `HashbrownTypeSafe.decide` with a fixed set of options. TypeSafe returns a complete choice and confidence score in one JSON response. The application decides whether to act on that choice.
 
 <hb-workbench-launcher lesson="decisions">
 </hb-workbench-launcher>
 
-Request a decision and compare the complete response with the typed choice and confidence in the inspector. The response arrives as one JSON value, rather than chat tokens. Inspect **State** before and after explicit application: receiving a decision does not apply it. The [workbench server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) supplies the application boundary around the same `HashbrownTypeSafe.decide` call used above. Deterministic fixture reports establish client behavior; use a live run to verify provider access.
+The [local endpoint](/docs/react/start/workbench#run-the-example) requires `TYPESAFE_API_KEY` and a pinned `TYPESAFE_MODEL` on the server.
 
-## Next Steps
+## Next steps
 
 <hb-next-steps>
   <hb-next-step link="concept/decisions">

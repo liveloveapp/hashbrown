@@ -170,8 +170,9 @@ test('both canonical roots dispatch the local lesson to genuine native clients',
     'utf8',
   );
 
-  expect(react).toContain('LocalModelsWorkbenchConversation');
-  expect(react).toContain("id === 'local-models'");
+  expect(react).toMatch(
+    /case 'local-models':\s+return LocalModelsWorkbenchConversation/,
+  );
   expect(angular).toContain('LocalModelsWorkbenchConversation');
   expect(angular).toContain('@else if (localModels)');
 });

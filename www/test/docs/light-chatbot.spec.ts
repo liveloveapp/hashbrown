@@ -171,8 +171,8 @@ test.each(['react', 'angular'])(
     expect(body).toContain(file);
     expect(body).toContain('PlanReading');
     expect(body).toContain('read-only model report');
-    expect(body).toContain('Accept plan');
-    expect(body).toContain('authoritative application values');
+    expect(body).toContain('Acceptance advances the application revision');
+    expect(body).toContain('stored plan as the source of truth');
     expect(body).not.toContain('Apply brightness');
   },
 );

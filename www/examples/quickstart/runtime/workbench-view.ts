@@ -1,9 +1,16 @@
+import { isGuidedLesson } from './workbench-guided-lessons';
+import type { SourceFocus } from './workbench-source-focus';
+import {
+  createWorkbenchResults,
+  type LessonWorkspace,
+} from './workbench-results';
 import { createWorkbenchTabs } from './workbench-tabs';
 import { workbenchLocalInspection } from './workbench-local-inspection';
 import { workbenchJavaScriptInspection } from './workbench-javascript-inspection';
 import { workbenchJavaScriptScripts } from './workbench-javascript';
 import { workbenchUiInspection } from './workbench-ui-inspection';
 import { getWorkbenchUiPrompts } from './workbench-ui-kits';
+import { workbenchScriptedPrompt } from './workbench-lesson-prompts';
 import { workbenchAuthoringInspection } from './workbench-authoring-view';
 import { workbenchAuthoringPrompts } from './workbench-authoring';
 import { workbenchAgentPrompts } from './workbench-agent';
@@ -209,6 +216,7 @@ export interface WorkbenchCommands {
     readonly id: string;
     readonly title: string;
     readonly format: WorkbenchLesson['format'];
+    readonly protocol?: WorkbenchLesson['protocol'];
     readonly inspector: string;
     /** The configured endpoint, shown for requests that carry no URL. */
     readonly endpoint?: string;
@@ -435,6 +443,8 @@ function exposeWorkbenchCapture() {
 
 /** Navigation shared by retained, independent framework conversation instances. */
 export interface WorkbenchNavigation {
+  readonly workspace?: LessonWorkspace;
+  readonly activeId?: string;
   readonly currentId: string;
   readonly conversations: readonly {
     readonly id: string;
@@ -446,6 +456,8 @@ export interface WorkbenchNavigation {
 
 /** Optional collaborators for {@link mountWorkbench}. */
 export interface WorkbenchMountOptions {
+  /** Mount the full raw event workspace for diagnostics and fixture recording. */
+  readonly debug?: boolean;
   /** The layout preference store; defaults to the shared `workbenchLayout`. */
   readonly layout?: WorkbenchLayoutStore;
   /** The installed UI owns its composer; omit the shell composer. */
@@ -507,6 +519,7 @@ export function mountWorkbench(
     ? createWorkbenchLayoutStore()
     : sharedLayout;
   if (embed) layoutStore.set(sharedLayout.get(), { persist: false });
+  const scripted = commands.lesson?.protocol === 'scripted';
   const debugging = commands.lesson?.id === 'debugging';
   let debugDenied = debugging;
   const recipePrompts =
@@ -527,6 +540,7 @@ export function mountWorkbench(
       ? getWorkbenchUiPrompts(commands.lesson.id)
       : undefined;
   const prompts =
+    (scripted ? [workbenchScriptedPrompt(commands.lesson.id)] : undefined) ??
     (commands.lesson?.id === 'local-models'
       ? [
           'Create a two-step plan to outline and record a trusted UI demo.',
@@ -717,15 +731,20 @@ export function mountWorkbench(
   replay.dataset.replay = '';
   replay.hidden = true;
   const form = element('form', '', 'wb-composer');
-  const label = element('label', 'Your message', 'wb-visually-hidden');
+  const label = element(
+    'label',
+    scripted ? 'Scripted prompt' : 'Your message',
+    'wb-visually-hidden',
+  );
   label.htmlFor = `${instanceId}-prompt`;
   const prompt = element('textarea');
   prompt.id = `${instanceId}-prompt`;
   prompt.value = prompts[0];
+  prompt.readOnly = scripted;
   prompt.rows = 2;
   prompt.placeholder = 'Ask a follow-up';
   const actions = element('div', '', 'wb-actions');
-  const send = element('button', 'Send', 'wb-primary');
+  const send = element('button', scripted ? 'Run' : 'Send', 'wb-primary');
   send.type = 'submit';
   send.dataset.send = '';
   const stop = button('Stop', commands.stop);
@@ -739,7 +758,8 @@ export function mountWorkbench(
   });
   first.classList.add('wb-quiet');
   followup.classList.add('wb-quiet');
-  actions.append(first, followup, send, stop);
+  if (!scripted) actions.append(first, followup);
+  actions.append(send, stop);
   form.append(label, prompt, actions);
   if (commands.lesson?.id === 'javascript-runtime') {
     label.hidden =
@@ -763,8 +783,8 @@ export function mountWorkbench(
     )
       return;
     following = true;
-    commands.send(prompt.value.trim());
-    prompt.value = '';
+    commands.send(scripted ? prompts[0] : prompt.value.trim());
+    if (!scripted) prompt.value = '';
   };
   const debugControls = element('div', '', 'wb-debug-controls');
   const denyCheckbox = element('input');
@@ -889,6 +909,7 @@ export function mountWorkbench(
   // Commit of the capture loaded into an embedded replay.
   let recordedCommit: string | null = null;
   // Tells an embedding docs page that playback started or stopped.
+  let focusChanged: ((focus: SourceFocus) => void) | undefined;
   let playbackChanged: () => void = () => undefined;
   const startPlayback = () => {
     if (playing || !store.getSnapshot().events.length) return;
@@ -1013,6 +1034,32 @@ export function mountWorkbench(
     returnLive,
   );
   footer.append(player);
+  const resultLesson = commands.lesson?.id;
+  const mode = new URLSearchParams(globalThis.location?.search).get('mode');
+  const results =
+    isGuidedLesson(resultLesson) && !options.debug && mode !== 'debug'
+      ? createWorkbenchResults({
+          lesson: resultLesson,
+          framework: commands.framework,
+          store,
+          embedded: !!embed,
+          composer: form,
+          events: inspector,
+          revealEvents: render,
+          player: footer,
+          startLive: () => {
+            const id =
+              navigation?.workspace?.liveId ?? navigation?.conversations[1]?.id;
+            if (id) navigation?.select(id);
+            else navigation?.create();
+          },
+          example: () => navigation?.select('1'),
+          pausePlayback: pause,
+          playbackChanged: () => playbackChanged(),
+          focusChanged: (focus) => focusChanged?.(focus),
+          sourceClosed: () => messages?.sourceClosed(),
+        })
+      : null;
   const shortcutTargets = {
     'toggle-play': play,
     'previous-event': previous,
@@ -1043,6 +1090,12 @@ export function mountWorkbench(
     }
     // A replay embed has no live run to return to.
     if (shortcut === 'live' && embed === 'replay') return;
+    if (results && !results.eventsVisible() && shortcut !== 'live') {
+      event.preventDefault();
+      results.shortcut(shortcut);
+      return;
+    }
+    if (results && store.getSnapshot().readOnly) return;
     const target = shortcutTargets[shortcut];
     if (target.disabled) return;
     event.preventDefault();
@@ -1050,11 +1103,36 @@ export function mountWorkbench(
   }
   document.addEventListener('keydown', onShortcut);
   const split = createWorkbenchSplit({ chat, inspector, layout: layoutStore });
-  if (embed) layout.append(chat, split.element, inspector);
-  else layout.append(nav, chat, split.element, inspector);
-  root.append(header, layout, footer);
+  if (!embed) layout.append(nav);
+  if (results) {
+    root.classList.add('wb-guided');
+    if (!embed) header.children[1].replaceWith(results.sdkSwitch);
+    chat.hidden = split.element.hidden = true;
+    layout.append(chat, split.element, results.panel);
+    if (debugging && embed !== 'replay') form.prepend(debugControls);
+    results.output.append(live, replay);
+    if (resultLesson === 'local-models') {
+      const prep = element('div', '', 'wb-prepare-model');
+      results.output.prepend(prep);
+    }
+    root.append(header, layout);
+    prompt.rows = 1;
+    prompt.maxLength = 2000;
+    prompt.placeholder = 'Write a prompt';
+    send.append(workbenchIcon('next-event'));
+    prompt.onkeydown = (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        if (!send.disabled) form.requestSubmit();
+      }
+    };
+  } else {
+    layout.append(chat, split.element, inspector);
+    root.append(header, layout, footer);
+  }
   host.append(root);
   function pause() {
+    results?.pause();
     const wasPlaying = playing;
     playing = false;
     clearTimeout(timer);
@@ -1140,30 +1218,37 @@ export function mountWorkbench(
   function render() {
     const snapshot = store.getSnapshot();
     const frame = snapshot.frame;
-    const visibleEvents = snapshot.events.slice(
-      0,
-      (snapshot.cursor ?? snapshot.events.length - 1) + 1,
+    const visibleEvents =
+      snapshot.cursor === null
+        ? snapshot.events
+        : snapshot.events.slice(0, snapshot.cursor + 1);
+    // The stream grows on every chunk. Scan backwards without copying the
+    // entire recording for each lookup.
+    function latestEvent(matches: (frame: WorkbenchFrame) => boolean) {
+      for (let i = visibleEvents.length - 1; i >= 0; i--) {
+        if (matches(visibleEvents[i])) return visibleEvents[i];
+      }
+      return undefined;
+    }
+    const sourceEvent = latestEvent(
+      (event) =>
+        event.turn === (frame?.turn ?? snapshot.turn) &&
+        event.kind === 'source' &&
+        event.payload !== null &&
+        typeof event.payload === 'object' &&
+        'source' in event.payload &&
+        (event.payload.source === 'provider' ||
+          event.payload.source === 'test-fixture' ||
+          event.payload.source === 'demo-failure'),
     );
-    const sourceEvent = [...visibleEvents]
-      .reverse()
-      .find(
-        (event) =>
-          event.turn === (frame?.turn ?? snapshot.turn) &&
-          event.kind === 'source' &&
-          event.payload !== null &&
-          typeof event.payload === 'object' &&
-          'source' in event.payload &&
-          (event.payload.source === 'provider' ||
-            event.payload.source === 'test-fixture' ||
-            event.payload.source === 'demo-failure'),
-      );
     const payload = sourceEvent?.payload;
     const source =
       payload !== null && typeof payload === 'object' && 'source' in payload
         ? payload.source
         : undefined;
-    const sourceLabel =
-      commands.lesson?.id === 'local-models'
+    const sourceLabel = scripted
+      ? 'Scripted exchange'
+      : commands.lesson?.id === 'local-models'
         ? 'Browser-local model'
         : commands.lesson?.id === 'javascript-runtime'
           ? 'Real QuickJS · no model'
@@ -1200,10 +1285,25 @@ export function mountWorkbench(
       !!frame?.workflow?.recoveryRequired ||
       !!frame?.history?.sdk.pendingInterrupts ||
       !!frame?.history?.sdk.recoveryRequired;
-    live.hidden = historical && !commands.managedChat;
+    const guided = !!results;
+    results?.update(source === 'test-fixture');
+    const useRecordedFeed =
+      historical &&
+      !commands.managedChat &&
+      (!guided || resultLesson !== 'tools');
+    live.hidden = useRecordedFeed;
     live.inert = historical && options.externalComposer === true;
-    replay.hidden = !historical || !!commands.managedChat;
+    replay.hidden = !useRecordedFeed;
     prompt.disabled = historical || blocked;
+    if (scripted) {
+      const started = Boolean(frame?.turn);
+      prompt.hidden = label.hidden = started;
+      const caption = started ? 'Run again' : 'Run';
+      if (send.firstChild && send.firstChild.textContent !== caption)
+        send.firstChild.textContent = caption;
+    }
+    if (guided)
+      prompt.placeholder = frame?.turn ? 'Ask a follow-up' : 'Write a prompt';
     const server = frame?.history?.app.server;
     const serverLesson = commands.lesson?.id;
     const serverUnloaded =
@@ -1234,7 +1334,7 @@ export function mountWorkbench(
       : debugDenied;
     const awaitingRecording =
       embed === 'replay' && (!snapshot.readOnly || !snapshot.events.length);
-    if (embed === 'replay') form.hidden = true;
+    form.hidden = embed === 'replay' || snapshot.readOnly;
     first.disabled = historical || blocked;
     followup.disabled = historical || blocked;
     const statusText = awaitingRecording
@@ -1247,7 +1347,7 @@ export function mountWorkbench(
     if (status.textContent !== statusText) status.textContent = statusText;
     // Rebuild the replay feed only when what it shows changes, so a
     // re-render on the same frame keeps the cards and any running fade.
-    const replayFrame = historical && !commands.managedChat ? frame : null;
+    const replayFrame = useRecordedFeed ? frame : null;
     const replayChanged =
       replayFrame !== renderedReplay.frame ||
       commands.lesson?.id !== renderedReplay.lesson;
@@ -1301,7 +1401,20 @@ export function mountWorkbench(
     const panelContent = onRequests ? requestsView.element : pair;
     if (tabPanel.firstElementChild !== panelContent)
       tabPanel.replaceChildren(panelContent);
+    if (onRequests)
+      requestsView.update({
+        snapshot,
+        busy,
+        format: commands.lesson?.format,
+        endpoint: commands.lesson?.endpoint,
+        source: snapshot.readOnly ? '' : sourceLabel,
+      });
+    // Preserve the live request selection, but defer the raw event timeline
+    // and its detailed inspector until revealed or generation has finished.
+    if (results && !snapshot.readOnly && busy && !results.eventsVisible())
+      return;
     const onboardingText =
+      scripted ||
       commands.lesson?.id === 'conversation' ||
       commands.lesson?.id === 'system-instructions';
     const workflow = frame?.workflow;
@@ -1583,31 +1696,25 @@ export function mountWorkbench(
       frame?.kind === 'tool' ||
       frame?.kind === 'response'
         ? frame
-        : ([...visibleEvents]
-            .reverse()
-            .find(
-              (event) =>
-                event.turn === (frame?.turn ?? snapshot.turn) &&
-                event.kind === 'response' &&
-                event.payload &&
-                typeof event.payload === 'object' &&
-                'status' in event.payload &&
-                Number(event.payload.status) >= 400,
-            ) ??
-          [...visibleEvents]
-            .reverse()
-            .find(
-              (event) =>
-                event.turn === (frame?.turn ?? snapshot.turn) &&
-                event.kind === 'tool',
-            ) ??
-          [...visibleEvents]
-            .reverse()
-            .find(
-              (event) =>
-                event.turn === (frame?.turn ?? snapshot.turn) &&
-                event.kind === 'request',
-            ));
+        : (latestEvent(
+            (event) =>
+              event.turn === (frame?.turn ?? snapshot.turn) &&
+              event.kind === 'response' &&
+              event.payload !== null &&
+              typeof event.payload === 'object' &&
+              'status' in event.payload &&
+              Number(event.payload.status) >= 400,
+          ) ??
+          latestEvent(
+            (event) =>
+              event.turn === (frame?.turn ?? snapshot.turn) &&
+              event.kind === 'tool',
+          ) ??
+          latestEvent(
+            (event) =>
+              event.turn === (frame?.turn ?? snapshot.turn) &&
+              event.kind === 'request',
+          ));
     const browserPolicyObserved = visibleEvents.some((event) => {
       if (event.kind !== 'request' || event.turn !== frame?.turn) return false;
       const request = event.payload as {
@@ -1722,14 +1829,6 @@ export function mountWorkbench(
     const activeMilestone = milestones
       .filter((item) => item.index <= selectedIndex)
       .at(-1);
-    if (onRequests)
-      requestsView.update({
-        snapshot,
-        busy,
-        format: commands.lesson?.format,
-        endpoint: commands.lesson?.endpoint,
-        source: snapshot.readOnly ? '' : sourceLabel,
-      });
     const bottomHeading =
       recipeView?.detailHeading ??
       (tab === 'Transform'
@@ -1976,7 +2075,7 @@ export function mountWorkbench(
     );
     play.disabled = busy || total < 2;
     syncPlayButton();
-    returnLive.hidden = embed === 'replay';
+    returnLive.hidden = embed === 'replay' || snapshot.readOnly;
     returnLive.disabled = embed === 'replay' || !historical;
     returnLive.toggleAttribute('data-live', !historical);
     liveLabel.data = historical ? 'Return to live' : 'LIVE';
@@ -1986,8 +2085,11 @@ export function mountWorkbench(
         ? `${formatPlaybackSeconds(frame.elapsedMs)} / ${formatPlaybackSeconds(last.elapsedMs)}`
         : 'No captured events';
     queueMicrotask(() => {
-      if (historical) replay.scrollTop = replay.scrollHeight;
-      else if (following) live.scrollTop = live.scrollHeight;
+      if (guided) return;
+      if (historical) {
+        const feed = visibleFeed();
+        feed.scrollTop = feed.scrollHeight;
+      } else if (following) live.scrollTop = live.scrollHeight;
     });
   }
   // Open the current lesson's section for this visit without saving it. (A later
@@ -2032,27 +2134,59 @@ export function mountWorkbench(
         framework: captureFramework,
         format: commands.lesson?.format,
         store,
-        isPlaying: () => playing,
+        isPlaying: () => playing || !!results?.isPlaying(),
         play: startPlayback,
+        autoplay: results?.autoplay,
+        measure: () => results?.panel.offsetHeight ?? 0,
+        showSource: results?.showSource,
         pause,
         loaded: (commit) => {
           recordedCommit = commit;
+          results?.firstStep();
           render();
         },
       })
     : null;
-  if (messages) playbackChanged = messages.playbackChanged;
+  if (messages) {
+    playbackChanged = messages.playbackChanged;
+    focusChanged = messages.focus;
+  }
+  const resize =
+    messages && results && typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => {
+          const height = results.panel.offsetHeight;
+          if (height) messages.resize(height);
+        })
+      : null;
+  if (results) resize?.observe(results.panel);
   return {
     live,
     pause,
     navigation: (value) => {
+      const initial = !navigation;
       navigation = value;
+      if (results && !embed) {
+        if (value.workspace && value.activeId === value.currentId) {
+          if (value.currentId !== '1') value.workspace.liveId = value.currentId;
+          results.connect(value.workspace);
+        }
+        if (
+          initial &&
+          value.currentId === '1' &&
+          !store.getSnapshot().events.length
+        ) {
+          void results.load();
+          if (mode === 'live') value.create();
+        }
+      }
       renderNavigation();
     },
     dispose: () => {
       const captureIndex = captureSources.indexOf(captureSource);
       if (captureIndex >= 0) captureSources.splice(captureIndex, 1);
       exposeWorkbenchCapture();
+      resize?.disconnect();
+      results?.dispose();
       chatObserver?.disconnect();
       messages?.dispose();
       detachScrub();

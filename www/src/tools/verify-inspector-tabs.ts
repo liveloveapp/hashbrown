@@ -1,4 +1,4 @@
-import type { Frame, Locator, Page } from '@playwright/test';
+import { expect, type Frame, type Locator, type Page } from '@playwright/test';
 
 /**
  * Selects an inspector view the way a reader does: clicks its tab when the bar
@@ -48,4 +48,19 @@ export async function openLessons(
   );
   // Unfolding re-renders the list, so always take the first one still folded.
   while ((await folded.count()) > 0) await folded.first().click();
+}
+
+/** Verify a sidebar visit opens the first step without sending a request. */
+export async function expectGuidedReplay(page: Page) {
+  const results = page.getByRole('region', {
+    name: 'Result and steps',
+  });
+  await expect(results.getByRole('button', { name: 'Turn 1' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(
+    results.locator('.wb-result-list button').first(),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(results.locator('.wb-result-play')).toHaveText('Replay');
 }

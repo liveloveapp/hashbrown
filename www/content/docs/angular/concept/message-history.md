@@ -80,28 +80,12 @@ For asynchronous storage, validate the entire saved envelope and confirm the sel
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+The application keeps a copy of the completed exchange that names the [two-step plan](/docs/angular/start/workbench) **Lighthouse**. Clearing the SDK transcript leaves that copy intact. Restoring it assigns fresh message IDs without calling the model.
 
 <hb-workbench lesson="message-history">
 </hb-workbench>
 
-Let's name our two-step plan **Lighthouse**. We'll ask the assistant to explain it, keep the completed text, clear the chat, and restore that exchange. Then we'll ask a follow-up. The next request should contain the conversation we restored.
-
-The History inspector keeps the SDK transcript beside the app's retained copy. Clear removes the current messages. It leaves the retained copy alone. Restore puts that text back into the SDK; it does not replay the earlier request or execute a plan step.
-
-Use the panel above, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). The replay uses the [checked Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/history-workbench.ts) and real provider streaming. The model's wording can vary.
-
-### Follow the Conversation
-
-Hashbrown includes the current transcript in the next request. Read it from `chat.value()`. Choose Requests in the inspector to see the actual request body, including the earlier user and assistant messages.
-
-1. Send the prompt that names the plan Lighthouse. Wait for the reply to finish.
-2. Select **Keep completed text**. The app holds a narrow text copy in memory.
-3. Select **Clear messages**. The SDK transcript becomes empty without a model request.
-4. Select **Restore kept text**. The SDK assigns fresh message IDs to the restored text.
-5. Ask which plan we're working on. The new request includes the restored exchange.
-
-Scrub the bottom timeline to compare those moments. Replay changes the selected view; it does not call a model, replace live messages, or write storage.
+The next request includes the restored user and assistant messages. The [Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/history-workbench.ts) keeps the copy in memory, so a page refresh discards it.
 
 ### Seed Once, Replace Explicitly
 

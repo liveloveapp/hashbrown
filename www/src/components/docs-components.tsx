@@ -1,3 +1,4 @@
+import { isGuidedLesson } from '../../examples/quickstart/runtime/workbench-guided-lessons';
 import type { ReactNode } from 'react';
 import type { MarkdownComponents } from '../lib/markdown';
 import {
@@ -10,7 +11,6 @@ import { BackendCodeExample } from './elements/BackendCodeExample';
 import { Carousel } from './elements/Carousel';
 import { ConceptDiagram } from './elements/ConceptDiagram';
 import { DocsDemoVideo } from './elements/DocsDemoVideo';
-import { ReleaseDemo } from './elements/ReleaseDemo';
 import { ProseDemo } from './elements/ProseDemo';
 import { ScrollTable } from './elements/ScrollTable';
 import { Expander } from './Expander';
@@ -44,12 +44,14 @@ import {
  * @param workbench - The page's workbench data (see `workbenchPageData`):
  *   the Source tab's files and highlights for its `hb-workbench` lesson, and
  *   each workbench code example's lines. A panel without it has no Source
- *   tab.
+ *   tab unless the blog provides both frameworks.
+ * @param blog - Inline Tools and Prose with a framework selector in blog posts.
  */
 export function docsComponents(
   sdk: string,
   popovers: ReadonlyMap<string, ReactNode> = new Map(),
   workbench?: WorkbenchPageData,
+  blog = false,
 ): MarkdownComponents {
   const DocsNextStep = (props: { link?: string; children?: ReactNode }) => (
     <NextStep {...props} sdk={sdk} />
@@ -61,10 +63,31 @@ export function docsComponents(
   const DocsWorkbench = ({ lesson = '' }: { lesson?: string }) => {
     const id = assertWorkbenchLesson(lesson);
     const page = workbench?.lesson === id ? workbench : undefined;
-    return <WorkbenchPanel lesson={id} sdk={panelSdk} source={page?.source} />;
+    const guided = blog && isGuidedLesson(id);
+    return (
+      <WorkbenchPanel
+        lesson={id}
+        sdk={panelSdk}
+        autoplay={guided}
+        source={
+          page?.source ??
+          (guided ? buildWorkbenchSource(id, panelSdk, []) : undefined)
+        }
+        alternateSource={
+          guided
+            ? buildWorkbenchSource(
+                id,
+                panelSdk === 'react' ? 'angular' : 'react',
+                [],
+              )
+            : undefined
+        }
+      />
+    );
   };
   const DocsWorkbenchLauncher = ({ lesson = '' }: { lesson?: string }) => {
     const id = assertWorkbenchLesson(lesson);
+    if (blog && isGuidedLesson(id)) return <DocsWorkbench lesson={id} />;
     return (
       <WorkbenchLauncher
         lesson={id}
@@ -92,8 +115,6 @@ export function docsComponents(
     'hb-workbench': DocsWorkbench,
     'hb-workbench-launcher': DocsWorkbenchLauncher,
     'hb-prose-demo': ProseDemo,
-    'hb-subagent-demo': () => <ReleaseDemo kind="subagents" />,
-    'hb-http-retry-demo': () => <ReleaseDemo kind="http-retries" />,
     'hb-next-steps': NextSteps,
     'hb-next-step': DocsNextStep,
     'hb-expander': Expander,

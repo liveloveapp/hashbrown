@@ -36,7 +36,7 @@ test('activity and approval lessons focus their actual SDK inspector with applic
     expect(host.querySelector('.wb-mode-panel [data-captured]')).not.toBeNull();
     expect(host.querySelector('[role=separator]')).not.toBeNull();
     expect(host.querySelector('.wb-player')).not.toBeNull();
-    expect(host.querySelectorAll('.wb-nav a')).toHaveLength(29);
+    expect(host.querySelectorAll('.wb-nav a')).toHaveLength(37);
     expect(
       host.querySelector(`[data-section=concepts] a[href$="lesson=${id}"]`),
     ).not.toBeNull();

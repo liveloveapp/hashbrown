@@ -7,6 +7,7 @@ export function createWorkbenchTransport(
   delegate?: Transport,
   endpoint = '/api/workbench/chat',
   options: {
+    readonly source?: 'scripted';
     readonly getDebugDenied?: () => boolean;
     readonly onResponse?: (response: Response) => void;
   } = {},
@@ -69,6 +70,7 @@ export function createWorkbenchTransport(
             url,
             requestId: request.requestId,
             attempt: request.attempt,
+            ...(options.source ? { source: options.source } : {}),
             input: request.input,
           },
           request.requestId,

@@ -24,31 +24,25 @@ For example, a support application might return a status summary, render an orde
 
 ## Build an ordinary application first
 
-The [Quickstart](/docs/react/start/quick) walks through a complete small app: a server endpoint, one component, its prop schema, and a button that sends a message. The component is ordinary React code, and the provider credentials remain on the server. You do not need the workbench shell, inspector, or timeline in your product.
+The [Quickstart](/docs/react/start/quick) walks through a complete small app: a server endpoint, one component, its prop schema, and a button that sends a message. The component is ordinary React code, and the provider credentials remain on the server.
 
 Keep rendering separate from applying a change. A generated card is a proposal. Saving data, changing an order, or running a workflow requires the checks and user interaction appropriate to your application.
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+In this [two-step plan](/docs/react/start/workbench), the model supplies the title and steps. Hashbrown validates the props, and React renders `SummaryCard`. This first example leaves application state unchanged.
 
 <hb-workbench lesson="first-plan">
 </hb-workbench>
 
-The workbench above uses a two-step plan to make those boundaries visible. Our `SummaryCard` displays the model's title and steps. In this first lesson, it has no acceptance action and changes no application state.
-
-The [conversation workbench](/docs/react/start/workbench) surrounds the same implementation with an inspector and bottom timeline. Follow the request, JSON, and resolved component props at the same moment. The two framework versions use their own Hashbrown APIs and renderer.
-
-## Keep the same example as we learn
+## Extending the plan
 
 We'll keep the plan as we introduce each capability:
 
 - [Messages and turns](/docs/react/concept/ai-basics) follows a second request in the same conversation.
 - [System instructions](/docs/react/concept/system-instructions) separates the current user request from the policy our server owns.
-- [Exposing components](/docs/react/concept/components) adds an explicit **Accept plan** action.
+- [Exposing components](/docs/react/concept/components) adds an explicit acceptance action.
 - [Tool calling](/docs/react/concept/functions) lets the model read the plan's current application state.
 - [Structured output](/docs/react/concept/structured-output) returns typed plan data for our own renderer.
-
-Each lesson focuses on one change. We can inspect what the model returned, what Hashbrown rendered, and what our application actually changed.
 
 Continue with the [Quickstart](/docs/react/start/quick), or read [How Hashbrown works](/docs/react/start/how-it-works) to follow the request from the browser to the provider and back.

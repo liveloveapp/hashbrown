@@ -27,7 +27,7 @@ New to Hashbrown? Build the two-step plan in the [Quickstart](/docs/angular/star
 | Choose among named options                         | @hashbrownai/angular!decisionResource:function             | Current input | [Decisions](/docs/angular/concept/decisions)                          |
 | Narrow the components available to a chat          | @hashbrownai/angular!uiDecisionResource:function           | Chat mode     | [UI Selection](/docs/angular/recipes/ui-selection)                    |
 
-The API links open the reference for exact options and return values. For UI selection, the recipe starts with application-owned views and props. Use the UI decision API's chat mode when a decision should narrow the components a UI chat can generate; its standalone mode can also select among supplied components.
+For UI selection, the recipe starts with application-owned views and props. Use the UI decision API's chat mode when a decision should narrow the components a UI chat can generate; its standalone mode can also select among supplied components.
 
 ## Chat or completion?
 
@@ -51,16 +51,14 @@ For on-device inference, follow [Local Models](/docs/angular/recipes/local-model
 
 ## Explore it in the workbench
 
-Use the workbench below to compare result shapes after choosing an API; the [workbench guide](/docs/angular/start/workbench) covers every lesson. Start with **Messages and turns** for text, **Structured output** for typed data, and **Generative UI** for trusted components. Each lesson uses the same plan so the changed API is easier to spot.
+In this [two-step plan](/docs/angular/start/workbench), the model selects an exposed component and supplies its props. With structured output, the model supplies the same data and the application chooses the layout. In either case, the application controls writes.
 
 <hb-workbench-launcher lesson="generative-ui">
 </hb-workbench-launcher>
 
-Inspect **Requests** and **JSON**, then compare the live renderer and application **State**. A different output API changes how the response is interpreted; it does not grant permission to apply it. The teaser demonstrates generative UI with real OpenAI output, not every API in the table.
-
 ## Follow one learning path
 
-- **Typed data:** [Skillet schemas](/docs/angular/concept/schema) → [Structured output](/docs/angular/concept/structured-output) → [Streaming](/docs/angular/concept/streaming) → [Natural language forms](/docs/angular/recipes/natural-language-to-structured-data). Each guide first teaches the application contract, then applies it to the canonical plan.
+- **Typed data:** [Skillet schemas](/docs/angular/concept/schema) → [Structured output](/docs/angular/concept/structured-output) → [Streaming](/docs/angular/concept/streaming) → [Natural language forms](/docs/angular/recipes/natural-language-to-structured-data).
 - **A conversation with components:** [Messages and turns](/docs/angular/concept/ai-basics) → [Tool calling](/docs/angular/concept/functions) → [Exposing components](/docs/angular/concept/components) → [UI chatbot](/docs/angular/recipes/ui-chatbot).
 - **An agent with shared state or approvals:** [Tool calling](/docs/angular/concept/functions) → [Shared agent state](/docs/angular/concept/shared-agent-state) → [Interrupt and resume](/docs/angular/concept/interrupt-and-resume) → [Durable recovery](/docs/angular/platform/b4run). This path needs an AG-UI agent that produces state events and checkpoints, beyond the Quickstart's direct provider adapter.
 - **A production endpoint:** [Request customization](/docs/angular/concept/transform-request-options) → [Securing a public endpoint](/docs/angular/recipes/public-endpoint) → [Threads](/docs/angular/recipes/threads).

@@ -8,7 +8,7 @@ import {
 
 /** Composes one Angular recipe's capture session and framework-managed shell lifecycle. */
 export function createRecipeWorkbenchSession(
-  format: 'text' | 'predictions' | 'selection',
+  format: 'text' | 'predictions' | 'selection' | 'scripted',
   active: Signal<boolean>,
   navigation: Signal<WorkbenchNavigation>,
   commands: {
@@ -17,7 +17,10 @@ export function createRecipeWorkbenchSession(
     reset: () => void;
   },
 ) {
-  const store = createWorkbenchStore(format);
+  const store =
+    format === 'scripted'
+      ? createWorkbenchStore('text', { scripted: true })
+      : createWorkbenchStore(format);
   const snapshot = signal(store.getSnapshot());
   const mounted = signal<ReturnType<typeof mountWorkbench> | null>(null);
   const unsubscribe = store.subscribe(() => snapshot.set(store.getSnapshot()));

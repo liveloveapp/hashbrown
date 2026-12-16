@@ -1,5 +1,12 @@
 /** The checked, server-owned workbench lessons. */
 export type WorkbenchLessonId =
+  | 'schema-interop'
+  | 'conversation-recovery'
+  | 'expose-markdown'
+  | 'sources-attribution'
+  | 'provider-code-execution'
+  | 'subagents'
+  | 'http-retries'
   | 'production-recovery'
   | 'local-models'
   | 'javascript-runtime'
@@ -17,6 +24,7 @@ export type WorkbenchLessonId =
   | 'predictions'
   | 'ui-selection'
   | 'generative-ui'
+  | 'tool-grouping'
   | 'tools'
   | 'structured-output'
   | 'streaming'
@@ -55,7 +63,7 @@ export interface WorkbenchLesson {
     | 'selection'
     | 'workflow'
     | 'history';
-  readonly protocol: 'chat' | 'decision' | 'runtime' | 'local';
+  readonly protocol: 'chat' | 'decision' | 'runtime' | 'local' | 'scripted';
   readonly inspector:
     | 'Model'
     | 'Agent'
@@ -98,13 +106,18 @@ export const workbenchLessonGroups: readonly {
     lessons: [
       'generative-ui',
       'tools',
+      'tool-grouping',
+      'sources-attribution',
       'javascript-runtime',
+      'provider-code-execution',
       'structured-output',
       'streaming',
       'schemas',
+      'schema-interop',
       'decisions',
       'shared-state',
       'activities',
+      'subagents',
       'interrupts',
       'message-history',
     ],
@@ -116,6 +129,8 @@ export const workbenchLessonGroups: readonly {
       'production-recovery',
       'local-models',
       'debugging',
+      'http-retries',
+      'conversation-recovery',
       'request-transformation',
       'save-text-conversations',
       'server-threads',
@@ -127,6 +142,7 @@ export const workbenchLessonGroups: readonly {
     title: 'Recipes',
     lessons: [
       'prose',
+      'expose-markdown',
       'predictions',
       'ui-selection',
       'ui-kits',
@@ -156,11 +172,35 @@ export const workbenchLessons: readonly WorkbenchLesson[] = [
     endpoint: '/api/workbench/tools',
   },
   {
+    id: 'tool-grouping',
+    title: 'Tool grouping',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
+  },
+  {
+    id: 'sources-attribution',
+    title: 'Sources and attributions',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
+  },
+  {
     id: 'javascript-runtime',
     title: 'JavaScript runtime',
     format: 'text',
     protocol: 'runtime',
     inspector: 'Runtime',
+    endpoint: '',
+  },
+  {
+    id: 'provider-code-execution',
+    title: 'Provider code execution',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
     endpoint: '',
   },
 
@@ -197,12 +237,44 @@ export const workbenchLessons: readonly WorkbenchLesson[] = [
     endpoint: '/api/workbench/schemas',
   },
   {
+    id: 'schema-interop',
+    title: 'Schema interop',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
+  },
+  {
     id: 'decisions',
     title: 'Decisions',
     format: 'decision',
     inspector: 'JSON',
     protocol: 'decision',
     endpoint: '/api/workbench/decisions',
+  },
+  {
+    id: 'subagents',
+    title: 'Subagents',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
+  },
+  {
+    id: 'http-retries',
+    title: 'HTTP retries',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
+  },
+  {
+    id: 'conversation-recovery',
+    title: 'Conversation recovery',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
   },
   {
     id: 'debugging',
@@ -227,6 +299,14 @@ export const workbenchLessons: readonly WorkbenchLesson[] = [
     protocol: 'chat',
     inspector: 'Markdown',
     endpoint: '/api/workbench/prose',
+  },
+  {
+    id: 'expose-markdown',
+    title: 'Expose Markdown',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
   },
   {
     id: 'predictions',

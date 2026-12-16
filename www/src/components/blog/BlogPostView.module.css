@@ -150,9 +150,8 @@
   height: auto;
 }
 
-/* In Angular the carousel's `.scroller > *` rule reset margin and padding on
-   its slides; this selector is more specific, so leave slides out of it. */
-.markdown img:not([data-scroller] > img) {
+/* Slides and workbench posters reserve their own space before hydration. */
+.markdown img:not([data-scroller] > img, [data-component='workbench-panel'] img) {
   margin: 32px 0;
   padding: 32px;
 }

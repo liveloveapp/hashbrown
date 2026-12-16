@@ -164,8 +164,9 @@ export function LocalModelsWorkbenchConversation({
     });
     mounted.current = shell;
     const controls = mountWorkbenchLocalControls(
-      host.current.querySelector<HTMLElement>('.wb-chat .wb-panel-head') ??
-        shell.live,
+      host.current.querySelector<HTMLElement>(
+        '.wb-prepare-model, .wb-chat:not([hidden]) .wb-panel-head',
+      ) ?? shell.live,
       store,
       preparation,
     );

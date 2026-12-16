@@ -63,26 +63,12 @@ This example previews a choice and never changes delivery data. The candidate ID
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+The application owns the [two-step plan](/docs/react/start/workbench) and both views of it. `useUiDecision` with `select: 'one'` asks the model to choose a candidate ID. The endpoint `/api/workbench/ui-selection` returns the whole decision and its confidence score.
 
 <hb-workbench lesson="ui-selection">
 </hb-workbench>
 
-I sometimes want the model to choose a view without generating its content. Let's show the same two-step plan as a summary, then as ordered steps. The application owns both components and every prop. The model chooses only an ID.
-
-`useUiDecision` runs in candidates mode with `select: 'one'`. The real SDK renders the selected candidate. A separate **Use view** action commits it to application state.
-
-## Run the workbench
-
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). The replay uses `jev-1.14.0`. This lesson uses the decision endpoint `/api/workbench/ui-selection`. A decision arrives whole; it is not a JSON text stream.
-
-## Follow the selected view
-
-1. Send **First prompt** to ask for an overview. Inspect the known candidate ID and confidence beside the app-owned summary.
-2. Choose **Use view** after a fresh, successful, confident decision. If confidence is below the threshold, choose **Show summary** manually instead. Either explicit action saves the summary view and advances the revision to 1.
-3. Send **Follow-up** to ask for ordered steps. A confident result can preview that candidate; a low-confidence result remains inspectable and offers manual choice. Neither result applies the view automatically.
-4. Choose **Show steps** manually. This explicit action saves the steps view and advances the revision to 2. It does not rewrite the plan's title or steps.
-5. Use the bottom timeline to compare the complete decisions, manual choice, and application state. Replay renders the same trusted views with no active handlers, requests, or writes.
+The first choice saves the summary view at revision `1`. A subsequent manual choice saves the ordered view at revision `2`. Neither action rewrites the plan’s title or steps.
 
 ## Register known candidates
 
@@ -144,11 +130,9 @@ const selection = useUiDecision({
 
 ## Keep confidence and manual control explicit
 
-The threshold is 0.75. Treat confidence as a model score, not a calibrated probability of correctness. A complete response below the threshold remains inspectable, but it does not enable **Use view**. **Raw** shows the provider's choice; **SDK selection** shows the SDK's confidence-filtered IDs. A choice can be present in the raw frame while no candidate renders.
+The application requires confidence of at least `0.75`. This score is model metadata. It is not a calibrated probability of correctness. Below the threshold, the response still contains a choice but the SDK returns no selected candidate.
 
-Use the manual **Show summary** and **Show steps** controls when you want to choose directly. Manual selection works without waiting for the model. It cancels pending selection work and prevents a late result from replacing your choice. It is an explicit application action, not a model response.
-
-Failed, invalid, cancelled, or stale decisions preserve the current view and offer manual choice or an explicit retry. A decision for an older application revision cannot be applied to the new one. Refreshing clears the in-memory conversation and view state.
+A manual choice cancels pending selection work. A late response cannot replace the user’s choice.
 
 ## Keep the server boundary
 

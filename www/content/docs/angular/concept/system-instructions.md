@@ -86,23 +86,10 @@ Use `input: withReadingPolicy(validatedInput)` in your existing server adapter c
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+The browser declares one task, but the server supplies a different policy for explaining a [two-step plan](/docs/angular/start/workbench). Both requests use the server’s policy, even when the follow-up asks about just the first step.
 
 <hb-workbench lesson="system-instructions">
 </hb-workbench>
-
-System instructions describe the assistant's task across a conversation. The user message asks for the work we want in the current turn. Let's inspect both while we explain our two-step plan.
-
-Here the application supplies a fixed copy of the plan as context. The endpoint owns that policy; the browser supplies the current user request. The replay follows the real Angular text-chat API and OpenAI adapter.
-
-### Inspect the instruction that reaches the provider
-
-Use the **Live** tab above, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example).
-
-1. Send **First prompt** to ask for the application plan.
-2. In **Instructions**, compare the browser declaration with the effective public policy.
-3. Send **Follow-up** to ask for the first step. Inspect the policy captured for this new request.
-4. Step back through the timeline. The selected request, text, policy evidence, and state update together. Replay does not call the provider.
 
 The browser deliberately declares a different task:
 
@@ -126,7 +113,7 @@ export const workbenchInstructionsSystem =
 
 </hb-code-example>
 
-The inspector's **effective** value is captured from the actual mapped provider input inside the adapter callback. It includes only this known public policy, with its origin labelled. It is not a promise inferred from the browser configuration.
+The adapter callback reads the effective policy from the mapped provider input. Only the known public policy and its origin are safe to expose here.
 
 ### Start with a specific task
 

@@ -51,23 +51,10 @@ The [standalone support agent](https://github.com/liveloveapp/hashbrown/blob/mai
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+The server asks TypeSafe which part of a [two-step plan](/docs/angular/start/workbench) the user needs help with. The decision arrives whole, with a route ID and confidence. A server handler supplies the reply.
 
 <hb-workbench lesson="agent-decisions">
 </hb-workbench>
-
-Let's put a decision inside our agent. We'll ask which part of the same two-step plan the user wants explained, then call our own outline or recording handler. When the choice is uncertain, we'll ask for clarification.
-
-## Follow the decision
-
-1. Open **Decisions in agents** in the [canonical workbench](/docs/angular/start/workbench).
-2. Ask for help outlining the trusted UI demo.
-3. Inspect **Agent**: the actual TypeSafe response chooses a known route and includes its confidence.
-4. When confidence passes the policy, our server calls the outline handler. A lower score returns a clarification reply.
-5. Ask how to record the prepared demo. Inspect the next proposed route and the handler permitted by its confidence.
-6. Replay both turns and compare their requests, route choices, handler replies, and unchanged application state.
-
-The replay uses real TypeSafe decisions and keep the actual scores visible. A proposed route below 0.75 still produces clarification, even when that route looks reasonable. A decision response arrives whole. The reply is text supplied by our application handler; it is not streamed model prose.
 
 ## Keep the routes small
 
@@ -91,11 +78,9 @@ A low score, invalid envelope, explicit clarification choice, or operationally u
 
 Confidence is a model score, not calibrated accuracy. Choose a threshold against representative requests. It does not establish correctness or authorization. A real data lookup still needs its own identity, ownership, and argument checks.
 
-## Read the actual trace
+## Route diagnostics
 
-**Requests** shows the SDK's text request and decoded AG-UI events. The **Agent** view projects the server's custom trace: selected route, finite confidence, handler, and fallback reason. That trace contains allowlisted public values, not credentials or an unrestricted provider payload.
-
-The trace and handler reply belong to the same captured run. A follow-up retains the conversation and gets a fresh run ID. Moving through history is read-only: Replay makes no classifier requests and repeats no handler or application action.
+A proposed route can differ from the handler that actually runs. Record the route, confidence, handler, and fallback reason together under the run ID. Exclude credentials and raw provider payloads. Each follow-up has its own run ID.
 
 ## Configure the classifier
 
@@ -103,7 +88,7 @@ Use the checked workbench server and keep credentials in its server-only environ
 
 The local host is a teaching example. Before connecting private data, add the application's authentication, ownership checks, admission limits, and durable state where required. See [Securing a Public Endpoint](/docs/angular/recipes/public-endpoint).
 
-## Read the checked source
+## Implementation
 
 - [Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/authoring-workbench.ts) uses actual framework text chat.
 - [Server agent wrapper](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-agent.ts) calls TypeSafe, validates the decision, and selects a fixed handler.

@@ -55,9 +55,7 @@ For a preview that grows one character at a time, mark the field with [`s.stream
 
 ## Explore it in the workbench
 
-Watch the [tool calling](/docs/react/concept/functions) lesson below. Follow the `readContext` call from the model to the browser and back. It takes no arguments. In the order lookup above, the extra validation step runs inside the handler before `findOrder` can return data.
+The [order lookup](/docs/react/start/workbench) receives two scripted inputs. Both order IDs match the Draft 7 pattern. Only `ORD-1041` passes the original Zod account check and reaches the lookup.
 
-<hb-workbench lesson="tools">
+<hb-workbench lesson="schema-interop">
 </hb-workbench>
-
-You can also [run the workbench locally](/docs/react/start/workbench#run-the-example).

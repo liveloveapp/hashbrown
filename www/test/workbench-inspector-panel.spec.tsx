@@ -43,7 +43,7 @@ function mountPanel(
       stop: vi.fn(),
       reset: vi.fn(),
     },
-    { layout: createWorkbenchLayoutStore(fakeStorage()) },
+    { debug: true, layout: createWorkbenchLayoutStore(fakeStorage()) },
   );
   return { host, store, shell };
 }
@@ -359,7 +359,11 @@ function mountReplayEmbed(
       stop: vi.fn(),
       reset: vi.fn(),
     },
-    { layout: createWorkbenchLayoutStore(fakeStorage()), embed: 'replay' },
+    {
+      debug: true,
+      layout: createWorkbenchLayoutStore(fakeStorage()),
+      embed: 'replay',
+    },
   );
   onTestFinished(() => {
     shell.dispose();

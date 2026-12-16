@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { expect, test } from 'vitest';
+import { isRecordedSession } from '../examples/quickstart/runtime/workbench-guided-lessons';
 import { workbenchLessons } from '../examples/quickstart/runtime/workbench-lessons';
 
-function reactDispatch(format: string, id?: string) {
+function reactDispatch(format: string, id?: string, search = '?mode=debug') {
   const source = readFileSync(
     'www/examples/quickstart/react/src/Workbench.tsx',
     'utf8',
@@ -17,6 +18,12 @@ function reactDispatch(format: string, id?: string) {
     },
   }).outputText;
   const names = [
+    'SchemaInteropWorkbenchConversation',
+    'ConversationRecoveryWorkbenchConversation',
+    'ExposeMarkdownWorkbenchConversation',
+    'SourcesAttributionWorkbenchConversation',
+    'ProviderCodeExecutionWorkbenchConversation',
+    'ReleaseWorkbenchConversation',
     'ProductionWorkbenchConversation',
     'LocalModelsWorkbenchConversation',
     'RuntimeWorkbenchConversation',
@@ -42,6 +49,8 @@ function reactDispatch(format: string, id?: string) {
     'useState',
     'getWorkbenchLesson',
     'window',
+    'isRecordedSession',
+    'RecordedWorkbench',
     ...names,
     code,
   )(
@@ -54,13 +63,15 @@ function reactDispatch(format: string, id?: string) {
       ) => ({ type, children }),
     },
     (initial: unknown) => [initial, () => undefined],
-    // The root reads the lesson's id, format and host (loopback lessons).
+    // Match the catalog metadata read by the root.
     () => ({
       format,
       id,
-      host: workbenchLessons.find((lesson) => lesson.id === id)?.host,
+      ...workbenchLessons.find((lesson) => lesson.id === id),
     }),
-    { location: { search: '' } },
+    { location: { search } },
+    isRecordedSession,
+    'RecordedWorkbench',
     ...names,
   );
   return exports['Workbench']().children[0][0].children[0].type;
@@ -84,21 +95,37 @@ test('React root dispatch preserves all prior lessons and binds the three author
 
   expect(selected).toEqual(
     workbenchLessons.map((lesson) =>
-      lesson.id === 'production-recovery'
-        ? 'ProductionWorkbenchConversation'
-        : lesson.id === 'local-models'
-          ? 'LocalModelsWorkbenchConversation'
-          : lesson.id === 'javascript-runtime'
-            ? 'RuntimeWorkbenchConversation'
-            : ['ui-kits', 'ui-chatbot'].includes(lesson.id)
-              ? 'UiKitWorkbenchConversation'
-              : ['server-threads', 'public-endpoint'].includes(lesson.id)
-                ? 'ServerWorkbenchConversation'
-                : ['agent-decisions', 'json-parser', 'natural-forms'].includes(
-                      lesson.id,
-                    )
-                  ? 'AuthoringWorkbenchConversation'
-                  : expected[lesson.format],
+      lesson.id === 'schema-interop'
+        ? 'SchemaInteropWorkbenchConversation'
+        : lesson.id === 'conversation-recovery'
+          ? 'ConversationRecoveryWorkbenchConversation'
+          : lesson.id === 'expose-markdown'
+            ? 'ExposeMarkdownWorkbenchConversation'
+            : lesson.id === 'sources-attribution'
+              ? 'SourcesAttributionWorkbenchConversation'
+              : lesson.id === 'provider-code-execution'
+                ? 'ProviderCodeExecutionWorkbenchConversation'
+                : lesson.protocol === 'scripted'
+                  ? 'ReleaseWorkbenchConversation'
+                  : lesson.id === 'production-recovery'
+                    ? 'ProductionWorkbenchConversation'
+                    : lesson.id === 'local-models'
+                      ? 'LocalModelsWorkbenchConversation'
+                      : lesson.id === 'javascript-runtime'
+                        ? 'RuntimeWorkbenchConversation'
+                        : ['ui-kits', 'ui-chatbot'].includes(lesson.id)
+                          ? 'UiKitWorkbenchConversation'
+                          : ['server-threads', 'public-endpoint'].includes(
+                                lesson.id,
+                              )
+                            ? 'ServerWorkbenchConversation'
+                            : [
+                                  'agent-decisions',
+                                  'json-parser',
+                                  'natural-forms',
+                                ].includes(lesson.id)
+                              ? 'AuthoringWorkbenchConversation'
+                              : expected[lesson.format],
     ),
   );
   expect(selected).toHaveLength(workbenchLessons.length);
@@ -117,6 +144,8 @@ test('Angular root registers history independently and retains the previous disp
   );
   const root = source.slice(source.indexOf("selector: 'app-workbench'"));
 
+  expect(root).toContain('ReleaseWorkbenchConversation,');
+  expect(root).toContain('<app-release-workbench-conversation');
   expect(root).toContain('HistoryWorkbenchConversation,');
   expect(root).toContain("format === 'history'");
   expect(root).toContain('ServerWorkbenchConversation,');
@@ -145,4 +174,16 @@ test('authoring lesson IDs dispatch directly before broad format branches in bot
     expect(angular).toContain(`'${id}'`);
   }
   expect(angular).toContain('<app-authoring-workbench-conversation');
+});
+
+test('React opens the read-only lesson renderer before mounting any advanced Live client', () => {
+  const lessons = workbenchLessons.filter(
+    (lesson) => !['tools', 'prose'].includes(lesson.id),
+  );
+
+  const selected = lessons.map((lesson) =>
+    reactDispatch(lesson.format, lesson.id, '?lesson=' + lesson.id),
+  );
+
+  expect(selected).toEqual(lessons.map(() => 'RecordedWorkbench'));
 });

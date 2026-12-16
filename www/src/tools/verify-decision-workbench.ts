@@ -38,7 +38,7 @@ export async function verifyDecisionWorkbench(options: {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const start = requests.length;
-  await page.goto(`${origin}/${framework}.html?lesson=decisions`);
+  await page.goto(`${origin}/${framework}.html?lesson=decisions&mode=debug`);
   const send = page.locator('.wb:visible [data-send]');
   await expect(send).toBeEnabled();
   await expectWorkbenchDefaultLayout(page);

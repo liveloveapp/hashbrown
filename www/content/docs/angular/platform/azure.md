@@ -7,12 +7,9 @@ meta:
 
 # Microsoft Azure OpenAI
 
-<hb-docs-demo demo="canonical-workbench-first-plan-angular">
-</hb-docs-demo>
-
 Use Azure OpenAI when your application calls a deployment managed in Azure. The Hashbrown adapter keeps the browser's AG-UI contract the same while the server supplies the Azure endpoint, authentication, and deployment name. It uses the Responses API, so endpoint and API-version configuration matter before we write the route.
 
-The teaser demonstrates the OpenAI-backed client flow. It does not demonstrate an Azure deployment or Microsoft Entra authentication.
+The client example uses OpenAI. Verify deployment names, credentials, and Microsoft Entra authentication against the target Azure resource.
 
 <hb-diagram diagram="request-boundary">
 </hb-diagram>
@@ -432,7 +429,16 @@ Each execution appears in the assistant message's `serverToolCalls` with `name: 
 
 A completed native execution settles as `status: 'complete'` with `outcome: 'success'`. Native failed or incomplete executions settle with `outcome: 'failure'`, a readable `error` and a rejected public `result`. Successful `result.value` contains the serialized native result, including `code`, `container_id`, `status` and `outputs` (logs or image values). Native `code: null` means the provider did not supply code. Image outputs with a real URL can also appear in the call's `sources`.
 
-Generated-file annotations belong to the assistant answer. Find a citation's source by matching `citation.sourceId` to `source.id` across the message's own `sources` and its calls' `sources`. A file source has `kind: 'file'`, `fileId`, a `title` and, when supplied, `containerId`. Hashbrown does not invent a download URL or attach an answer file to a guessed execution. Character positions and quotes are optional: invalid spans, ambiguous Unicode offsets and noncontiguous text parts retain their source references without fabricated positions.
+## Explore it in the workbench
+
+Azure OpenAI exposes the same client-side fields as this scripted OpenAI example. The tool logs contain the $42 refund, and the assistant cites the CSV file.
+
+<hb-workbench lesson="provider-code-execution">
+</hb-workbench>
+
+### File citations
+
+Find a citation's source by matching `citation.sourceId` to `source.id` across the message's own `sources` and its calls' `sources`. A file source has `kind: 'file'`, `fileId`, a `title` and, when supplied, `containerId`. Hashbrown does not invent a download URL or attach an answer file to a guessed execution. Character positions and quotes are optional: invalid spans, ambiguous Unicode offsets and noncontiguous text parts retain their source references without fabricated positions.
 
 Your server owns file retrieval and storage. Use the native file/container IDs with the provider's file APIs, applying your app's access checks, and provide your own download route if needed. Containers and files remain provider-owned and ephemeral.
 
@@ -499,12 +505,3 @@ const stream = HashbrownAzure.stream.text({
 ```
 
 [Learn more about transformRequestOptions](/docs/angular/concept/transform-request-options)
-
-## Explore it in the workbench
-
-Open the workbench below and ask for a two-step plan. In **Requests**, compare the AG-UI input with the streamed response; in **UI**, follow the resolved props into the trusted card. **State** stays unchanged because this lesson previews a plan without accepting it.
-
-<hb-workbench-launcher lesson="first-plan">
-</hb-workbench-launcher>
-
-The workbench's [server route](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) adds bounded lesson policy around an OpenAI adapter. Compare that route with the `Azure OpenAI` route above: the client contract stays AG-UI, while authentication, native request options, and capability support belong to the selected provider. This exercise does not call Azure OpenAI or verify its provider-specific behavior.

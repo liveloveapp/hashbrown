@@ -58,23 +58,10 @@ Pass a growing prefix such as `{"title":"Groceries","items":["ap` and then the f
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+`injectJsonParser` receives the accumulated text from an OpenAI response for a [two-step plan](/docs/angular/start/workbench). The title resolves as a complete string, while each step can grow as tokens arrive. A follow-up starts a new JSON document.
 
 <hb-workbench lesson="json-parser">
 </hb-workbench>
-
-Let's watch JSON become a plan. The title waits for a complete string, while step text grows as it arrives. Then we'll check the original document before calling the result complete.
-
-## Follow the JSON
-
-1. Open **JSON parser** in the [canonical workbench](/docs/angular/start/workbench).
-2. Send the first prompt and inspect **JSON** as the actual OpenAI response arrives.
-3. Switch to **Parser**. Compare the resolved values with source and parser completion.
-4. After the source finishes, inspect the validated original document.
-5. Ask for a shorter second step. The parser follows the new assistant response rather than appending it to the old JSON document.
-6. Replay the two turns. Chat, raw JSON, resolved values, and the bottom timeline follow the same selected event.
-
-The replay uses real OpenAI output through the actual Hashbrown text SDK. `injectJsonParser` receives the accumulated assistant JSON. There is no browser timer generating replacement model tokens.
 
 ## Choose which values can stream
 
@@ -118,13 +105,13 @@ The input is the full string so far. A growing prefix continues the parser sessi
 
 The standalone parser also works with a finite file, socket, or other JSON source. This workbench uses a model response so the transport, source, and parser can be inspected together. If you already use a structured chat API, consume its parsed content directly rather than parsing that typed value again.
 
-## Stop and recover
+## Cancellation and recovery
 
-Stop aborts the actual SDK request and makes that result ineligible for application actions. A fresh request gets a new captured origin. Endpoint errors, malformed JSON, unsupported types, omitted fields, and truncated output remain visible as separate outcomes.
+Cancellation aborts the SDK request. Its partial result can no longer trigger application actions. Endpoint errors, malformed JSON, unsupported types, omitted fields, and truncated output remain visible as separate outcomes.
 
-The parser lesson never applies a plan. Application revision stays at zero. Replay uses the stored observations; it does not feed old chunks back into the live parser, start requests, or change state.
+Parsing leaves the application at revision zero. Saving a validated plan requires a separate application action.
 
-## Read the checked source
+## Implementation
 
 - [Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/authoring-workbench.ts) binds the actual SDK and framework parser.
 - [Shared authoring contract](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-authoring.ts) defines the schema, original-document validation, and explicit review actions.

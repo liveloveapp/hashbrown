@@ -131,7 +131,9 @@ try {
       console.log(`${framework}: ${name}`);
     };
     try {
-      await page.goto(`${origin}/${framework}.html?lesson=production-recovery`);
+      await page.goto(
+        `${origin}/${framework}.html?lesson=production-recovery&mode=debug`,
+      );
       await page
         .getByRole('button', { name: 'Create server thread', exact: true })
         .click();
