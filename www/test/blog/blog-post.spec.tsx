@@ -92,3 +92,21 @@ test('post metadata uses the post card and its alt text when the post sets one',
     },
   ]);
 });
+
+test('blog previews have distinct published descriptions', () => {
+  const posts = listBlogPosts();
+
+  const descriptions = posts.map((post) => post.description);
+
+  expect(new Set(descriptions).size).toBe(posts.length);
+  expect(descriptions.join(' ')).not.toContain('Outline for');
+});
+
+test('the streaming demo is a block outside Markdown paragraphs', async () => {
+  const slug = '2025-12-16-hashbrown-v-0-4-0';
+
+  const html = await render(slug);
+
+  expect(html).toContain('Stream percentage');
+  expect(html).not.toContain('<p><section');
+});

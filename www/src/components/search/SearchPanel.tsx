@@ -14,7 +14,10 @@ import {
 import type { SearchIndex } from '../../lib/search-index';
 import { CloseIcon, LoaderIcon } from '../site/icons';
 import { searchSystemPrompt } from './search-prompt';
-import { SEARCH_RESULT_COMPONENTS, SearchOverlayContext } from './SearchResults';
+import {
+  SEARCH_RESULT_COMPONENTS,
+  SearchOverlayContext,
+} from './SearchResults';
 import styles from './SearchOverlay.module.css';
 
 /** The chat endpoint, as the Angular app's `provideHashbrown` configured. */
@@ -94,10 +97,10 @@ function SearchDialog({ open, index, indexFailed, onClose }: SearchPanelProps) {
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    if (!index) {
+    if (!index || !query.trim() || chat.isLoading) {
       return;
     }
-    chat.sendMessage({ role: 'user', content: { query } });
+    chat.sendMessage({ role: 'user', content: { query: query.trim() } });
   };
 
   const onIconClick = () => {
@@ -161,8 +164,14 @@ function SearchDialog({ open, index, indexFailed, onClose }: SearchPanelProps) {
                 </button>
               )}
             </div>
-            <button type="submit" disabled={!index}>
+            <button
+              type="submit"
+              disabled={!index || !query.trim() || chat.isLoading}
+            >
               Search
+            </button>
+            <button type="button" aria-label="Close search" onClick={onClose}>
+              <CloseIcon height="20px" width="20px" />
             </button>
           </form>
 

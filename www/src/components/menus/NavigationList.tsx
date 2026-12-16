@@ -7,8 +7,8 @@ import styles from './NavigationList.module.css';
 
 /**
  * A drill-down navigation list, ported from the Angular `NavigationList`.
- * Sections render as buttons; an active section shows its children beside a
- * back button, and its siblings hide.
+ * Sections render as buttons; the same button takes the reader back,
+ * so keyboard focus stays on screen when its siblings hide.
  */
 export function NavigationList({
   sections,
@@ -38,19 +38,21 @@ export function NavigationList({
                   .filter(Boolean)
                   .join(' ')}
               >
-                <button type="button" onClick={() => onChange?.(item)}>
+                <button
+                  type="button"
+                  aria-expanded={item.active}
+                  aria-label={
+                    item.active
+                      ? `Back to packages from ${item.title}`
+                      : undefined
+                  }
+                  onClick={() => onChange?.(item)}
+                >
+                  {item.active && <ChevronLeftIcon />}
                   {item.title}
-                  <ChevronRightIcon />
+                  {!item.active && <ChevronRightIcon />}
                 </button>
-                {item.active && (
-                  <div className={styles.children}>
-                    <button type="button" onClick={() => onChange?.(item)}>
-                      <ChevronLeftIcon />
-                      {item.title}
-                    </button>
-                    <NavigationList sections={item.children} />
-                  </div>
-                )}
+                {item.active && <NavigationList sections={item.children} />}
               </li>
             );
           case 'link':

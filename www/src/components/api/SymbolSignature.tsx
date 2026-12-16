@@ -23,7 +23,9 @@ export function SymbolParams({ symbol, context }: MemberProps) {
             <SymbolExcerpt excerpt={param.excerpt} context={context} />
           </div>
           {param.description ? (
-            <p>{context.inlineMarkdown(param.description)}</p>
+            <div className={styles.description}>
+              {context.inlineMarkdown(param.description)}
+            </div>
           ) : null}
         </div>
       ))}

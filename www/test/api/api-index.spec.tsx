@@ -129,3 +129,11 @@ test('renders one kind chip per kind with its initial', () => {
   expect(html).toMatch(/class="kind Namespace[^"]*"[^>]*>N<\/span> ?Namespace/);
   expect(html).toMatch(/class="kind Function[^"]*"[^>]*>F<\/span> ?useChat/);
 });
+
+test('a pasted symbol name matches despite surrounding spaces', () => {
+  const packages = filterPackages(fixture, '', ' useChat ');
+
+  expect(names(packages)).toEqual([
+    ['@hashbrownai/react', ['useChat', 'UseChatOptions']],
+  ]);
+});

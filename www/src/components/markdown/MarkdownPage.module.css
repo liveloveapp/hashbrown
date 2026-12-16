@@ -137,7 +137,11 @@
   font-weight: 500;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--color-accent) 35%,
+    transparent
+  );
   text-underline-offset: 3px;
   transition: text-decoration-color var(--duration-fast) var(--ease-out);
 }
@@ -223,6 +227,10 @@
 .toc {
   display: none;
   width: var(--toc-width);
+  max-height: calc(
+    100dvh - var(--header-height) - var(--page-top) - var(--space-4)
+  );
+  overflow-y: auto;
   flex-direction: column;
   position: fixed;
   /* Level with the page's first heading. */
@@ -235,6 +243,7 @@
 }
 
 .toc.faded {
+  visibility: hidden;
   opacity: 0;
 }
 

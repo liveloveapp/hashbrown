@@ -6,7 +6,17 @@ import {
 } from './excerpt';
 
 const CONTAINER_KINDS = new Set(['Class', 'Interface', 'Enum']);
-const METHOD_KINDS = new Set(['Method', 'PropertySignature']);
+const METHOD_KINDS = new Set([
+  'Method',
+  'MethodSignature',
+  'Property',
+  'PropertySignature',
+]);
+
+/** Only create fragment links for members with a named detail panel. */
+export function hasMemberPanel(member: ApiMember): boolean {
+  return Boolean(member.name) && METHOD_KINDS.has(member.kind);
+}
 
 /** Whether a member renders as `header { members }` (class, interface, enum). */
 export function isContainer(member: ApiMember): boolean {
@@ -114,9 +124,7 @@ export function returnsOf(member: ApiMember): Excerpt | undefined {
 
 /** Methods and property signatures, deprecated last. Port of `SymbolMethods.methods`. */
 export function methodsOf(member: ApiMember): ApiMember[] {
-  return deprecatedLast(
-    (member.members ?? []).filter((m) => METHOD_KINDS.has(m.kind)),
-  );
+  return deprecatedLast((member.members ?? []).filter(hasMemberPanel));
 }
 
 /**
@@ -134,15 +142,13 @@ export function trimExcerptTokens(
 }
 
 /**
- * The GitHub source URL for a symbol's `.d.ts` path under `dist/`, or an empty
- * string for other paths. Port of `SymbolCodeLink.url`.
- *
- * @param fileUrlPath - e.g. `../../dist/packages/react/src/hooks/use-chat.d.ts`.
+ * Link to an implementation in the repository. Extractor paths may be
+ * relative to the report directory or to the repository root.
  */
 export function sourceUrl(fileUrlPath: string | undefined): string {
-  const [, fileName] = (fileUrlPath ?? '').split('dist/');
-  return fileName
-    ? `https://github.com/liveloveapp/hashbrown/blob/main/${fileName.replace('.d.ts', '.ts')}`
+  const file = fileUrlPath?.replace(/^(?:\.\.\/)+/, '');
+  return file?.startsWith('packages/') && !file.endsWith('.d.ts')
+    ? `https://github.com/liveloveapp/hashbrown/blob/main/${file}`
     : '';
 }
 

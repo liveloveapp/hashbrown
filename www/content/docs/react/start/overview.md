@@ -21,7 +21,7 @@ New to Hashbrown? Build the two-step plan in the [Quickstart](/docs/react/start/
 | Render trusted components in a conversation        | @hashbrownai/react!useUiChat:function               | Earlier turns | [UI chatbot](/docs/react/recipes/ui-chatbot)                        |
 | Build a text conversation                          | @hashbrownai/react!useChat:function                 | Earlier turns | [Messages and turns](/docs/react/concept/ai-basics)                 |
 | Keep a conversation with typed data                | @hashbrownai/react!useStructuredChat:function       | Earlier turns | [Structured output](/docs/react/concept/structured-output)          |
-| Generate text from the current input               | @hashbrownai/react!useCompletion:function           | Current input | [Chat or completion](/docs/react/start/overview#chat-or-completion) |
+| Generate text from the current input               | @hashbrownai/react!useCompletion:function           | Current input | [Chat or completion](/docs/react/start/overview#chat-or-completion?) |
 | Generate typed data from the current input         | @hashbrownai/react!useStructuredCompletion:function | Current input | [Predictive suggestions](/docs/react/recipes/predictive-actions)    |
 | Generate trusted components from the current input | @hashbrownai/react!useUiCompletion:function         | Current input | [Exposing components](/docs/react/concept/components)               |
 | Choose among named options                         | @hashbrownai/react!useDecision:function             | Current input | [Decisions](/docs/react/concept/decisions)                          |

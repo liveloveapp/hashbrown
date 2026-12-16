@@ -6,6 +6,7 @@ import type { SymbolRenderContext } from './symbol-context';
 import {
   bodyMembers,
   footerExcerpt,
+  hasMemberPanel,
   headerExcerpt,
   memberExcerpt,
 } from './symbol-model';
@@ -53,7 +54,7 @@ export function SymbolApi({
         <SymbolExcerpt excerpt={headerExcerpt(symbol)} context={context} />
         <div className={styles.members}>
           {bodyMembers(symbol).map((member) =>
-            density === '0' ? (
+            density === '0' && hasMemberPanel(member) ? (
               <MemberLink
                 key={member.canonicalReference}
                 id={member.name}

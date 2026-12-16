@@ -20,7 +20,11 @@ export function NavLink({
   activeClassName: string;
   children?: ReactNode;
 }) {
-  const active = isActivePath(usePathname(), href);
+  const pathname = usePathname();
+  const active = isActivePath(
+    pathname,
+    href.startsWith('/docs/') ? '/docs' : href,
+  );
   const classes = [className, active ? activeClassName : undefined]
     .filter(Boolean)
     .join(' ');
@@ -29,7 +33,9 @@ export function NavLink({
     <Link
       href={href}
       className={classes || undefined}
-      aria-current={active ? 'page' : undefined}
+      aria-current={
+        pathname === href ? 'page' : active ? 'location' : undefined
+      }
     >
       {children}
     </Link>

@@ -6,7 +6,7 @@ import { listDotnetSymbols } from '../lib/dotnet-reference';
  * pages the Analog site served) is prerendered. Exits non-zero on a gap.
  * Run after a build: `npx nx e2e www`.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { listBlogPosts, listDocs, readDoc, SDKS } from '../lib/content';
 import { customElementsIn } from '../lib/element-inventory';
@@ -92,7 +92,7 @@ const blogRoutes = [
 
 // The Analog site's other routes; its page files are gone since the cutover.
 // The /samples pages were retired for a redirect to the example app docs.
-const otherRoutes = ['/', '/api', '/privacy'];
+const otherRoutes = ['/', '/api', '/brand', '/privacy'];
 
 // Dynamic pages are never prerendered; they must be built as app routes.
 const dynamicRoutes = ['/unstuck'];
@@ -127,7 +127,7 @@ for (const [label, routes] of [
     listDotnetSymbols().map((type) => '/api/dotnet/' + type.slug),
   ],
   ['blog (content files)', blogRoutes],
-  ['home, api index, privacy', otherRoutes],
+  ['home, api, brand, privacy', otherRoutes],
   ['share cards', cardRoutes],
 ] as const) {
   const missing = routes.filter((route) => !built.has(route));
@@ -166,6 +166,50 @@ noImage.forEach((file) =>
   console.log(`    missing og:image ${file.slice(appDir.length)}`),
 );
 failed ||= noImage.length > 0;
+
+// Check the actual links Next rendered, including member panels, generated
+// tables of contents and links across articles. React escapes quotes in
+// attributes and the serialized component payload uses escaped markup.
+const anchors = new Map<string, Set<string>>();
+const links = new Map<string, Set<string>>();
+for (const file of pages) {
+  const route = file
+    .slice(appDir.length, -'.html'.length)
+    .replace(/^\/index$/, '/');
+  const html = readFileSync(file, 'utf-8');
+  anchors.set(
+    route,
+    new Set(Array.from(html.matchAll(/\sid="([^"]+)"/g), (m) => m[1])),
+  );
+  links.set(
+    route,
+    new Set(
+      Array.from(html.matchAll(/<a\s[^>]*?\bhref="([^"]+)"/g), (m) => m[1]),
+    ),
+  );
+}
+
+const missingLinks = new Set<string>();
+for (const [from, hrefs] of links) {
+  for (const href of hrefs) {
+    const url = new URL(href, 'https://hashbrown.dev' + from);
+    if (url.origin !== 'https://hashbrown.dev') continue;
+    const target = decodeURIComponent(url.pathname);
+    const ids = anchors.get(target);
+    if (ids) {
+      if (!url.hash || ids.has(decodeURIComponent(url.hash.slice(1)))) continue;
+    } else if (
+      dynamicRoutes.includes(target) ||
+      built.has(target) ||
+      existsSync(join(root, 'www/public', target))
+    )
+      continue;
+    missingLinks.add(`${from} → ${href}`);
+  }
+}
+console.log(`Broken links across ${pages.length} pages: ${missingLinks.size}`);
+for (const link of missingLinks) console.log('  missing ' + link);
+failed ||= missingLinks.size > 0;
 
 const docsBuilt = [...built].filter((r) => r.startsWith('/docs/'));
 const extra = docsBuilt.filter((r) => !llmsDocs.includes(r));

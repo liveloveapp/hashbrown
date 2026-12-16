@@ -13,7 +13,8 @@ import {
   useState,
 } from 'react';
 import { CloseIcon, MenuIcon } from './icons';
-import { DEMO_URL, type Sdk } from './links';
+import { openSearchOverlay } from '../menus/SearchButton';
+import { DEMO_URL, GITHUB_REPO_URL, type Sdk } from './links';
 import { SdkLink } from './SdkLink';
 import styles from './MobileMenu.module.css';
 
@@ -58,6 +59,7 @@ export function MobileMenuPanel({
   apiMenu?: ReactNode;
   closeButtonRef?: Ref<HTMLButtonElement>;
 }) {
+  const hasMenus = Boolean(docsMenu && apiMenu);
   const trapFocus = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Tab') {
       return;
@@ -88,6 +90,10 @@ export function MobileMenuPanel({
       aria-label="Menu"
       tabIndex={-1}
       onKeyDown={trapFocus}
+      onClick={(event) => {
+        if (event.target instanceof Element && event.target.closest('a[href]'))
+          onClose();
+      }}
     >
       <button
         ref={closeButtonRef}
@@ -100,48 +106,75 @@ export function MobileMenuPanel({
       </button>
       <div className={styles.fullscreen}>
         <div className={styles.header}>
-          <Link href="/" onClick={onClose}>
+          <Link href="/">
             <img src="/image/logo/word-mark.svg" alt="hashbrown" height={24} />
           </Link>
         </div>
         <div className={styles.content}>
-          <div className={styles.actions}>
-            {(['docs', 'api'] as const).map((value) => (
+          {!hasMenus && (
+            <div className={styles.actions}>
+              <SdkLink to="docs" sdk={sdk}>
+                Docs
+              </SdkLink>
+              <Link href="/api">API</Link>
               <button
-                key={value}
                 type="button"
-                className={tab === value ? styles.active : undefined}
-                aria-pressed={tab === value}
-                onClick={() => onTabChange(value)}
+                onClick={openSearchOverlay}
+                className={styles.search}
               >
-                {value === 'api' ? 'API' : 'Docs'}
+                Search
               </button>
-            ))}
-          </div>
-          <div
-            className={`${styles.menu} ${tab === 'docs' ? styles.active : ''}`}
-          >
-            {docsMenu}
-          </div>
-          <div
-            className={`${styles.menu} ${tab === 'api' ? styles.active : ''}`}
-          >
-            {apiMenu}
-          </div>
+            </div>
+          )}
+          {hasMenus && (
+            <>
+              <div className={styles.actions}>
+                {(['docs', 'api'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={tab === value ? styles.active : undefined}
+                    aria-pressed={tab === value}
+                    onClick={() => onTabChange(value)}
+                  >
+                    {value === 'api' ? 'API' : 'Docs'}
+                  </button>
+                ))}
+              </div>
+              <div
+                className={`${styles.menu} ${tab === 'docs' ? styles.active : ''}`}
+              >
+                {docsMenu}
+              </div>
+              <div
+                className={`${styles.menu} ${tab === 'api' ? styles.active : ''}`}
+              >
+                <div className={styles.api}>
+                  <div className={styles.actions}>
+                    <Link href="/api">API index</Link>
+                    <button type="button" onClick={openSearchOverlay}>
+                      Search
+                    </button>
+                  </div>
+                  {apiMenu}
+                </div>
+              </div>
+            </>
+          )}
           <div className={styles.footer}>
             <a
               href={DEMO_URL}
               target="_blank"
               rel="noopener"
               aria-label="Demo (opens in a new tab)"
-              onClick={onClose}
             >
               Demo
             </a>
-            <Link href="/blog" onClick={onClose}>
-              Blog
-            </Link>
-            <SdkLink to="quick-start" sdk={sdk} onClick={onClose}>
+            <Link href="/blog">Blog</Link>
+            <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+            <SdkLink to="quick-start" sdk={sdk}>
               Quick start
             </SdkLink>
           </div>
@@ -197,17 +230,24 @@ export function MobileMenu({
       return;
     }
     closeButtonRef.current?.focus();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const onResize = () => {
+      if (desktop.matches) close();
+    };
+    desktop.addEventListener('change', onResize);
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector(':popover-open')
+      ) {
         close();
       }
     };
-    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = overflow;
-      document.removeEventListener('keydown', onKeyDown);
+      desktop.removeEventListener('change', onResize);
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [open, close]);
 

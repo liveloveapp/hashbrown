@@ -34,7 +34,7 @@
   color: var(--color-code-fg);
 }
 
-.param > p {
+.description {
   color: var(--color-code-fg);
   font-size: 12px;
 }

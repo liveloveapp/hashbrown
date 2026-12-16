@@ -2,16 +2,7 @@
    the sidebar's (SectionShell) or the mobile menu's. */
 .menu {
   display: block;
+  width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-}
-
-/* Opening a package slides the window one menu width to the left, where
-   the package's symbol column waits (see NavigationList's .section). */
-.window {
-  transition: transform 0.2s ease-in-out;
-}
-
-.window.level1 {
-  transform: translateX(-100%);
 }

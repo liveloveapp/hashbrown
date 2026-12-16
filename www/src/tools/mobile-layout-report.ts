@@ -32,6 +32,8 @@ const PAGES = [
   '/unstuck',
   '/api',
   '/api/react/useUiChat',
+  '/api/angular/ChatResourceRef',
+  '/api/core/Chat.ServerToolCallSource',
   '/api/dotnet/Hashbrown.AspNetCore.NativeSessionEndpointConfiguration',
   '/api/dotnet/Hashbrown.AspNetCore.PostgresNativeSessionJournal',
   '/docs/react/start/quick',
@@ -45,7 +47,15 @@ const PAGES = [
 ];
 
 /** Pages the open mobile menu is checked on: it opens on their menu. */
-const MENU_PAGES = ['/docs/react/start/quick', '/api'];
+const MENU_PAGES = [
+  '/',
+  '/blog',
+  '/brand',
+  '/privacy',
+  '/unstuck',
+  '/docs/react/start/quick',
+  '/api',
+];
 
 type Measured = Omit<
   LayoutSnapshot,
@@ -423,6 +433,15 @@ try {
       await settle(page);
       await page.getByRole('button', { name: 'Open menu' }).click();
       await settle(page);
+      const dialog = page.getByRole('dialog', { name: 'Menu' });
+      if (path === '/api') {
+        await dialog.getByRole('link', { name: 'API index' }).waitFor();
+      } else {
+        await dialog
+          .locator('a[href$="/start/intro"]:visible')
+          .first()
+          .waitFor();
+      }
       issues.push(
         ...layoutIssues({
           page: `${path} (menu open)`,

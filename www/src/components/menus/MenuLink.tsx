@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { isLinkActive } from './is-link-active';
 
 /**
@@ -25,8 +25,17 @@ export function MenuLink({
 }) {
   const active = isLinkActive(usePathname(), href, exact);
 
+  const ref = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    const disclosure = ref.current?.closest('details');
+    if (disclosure) disclosure.open = true;
+  }, [active]);
+
   return (
     <Link
+      ref={ref}
       href={href}
       className={
         [className, active && activeClassName].filter(Boolean).join(' ') ||

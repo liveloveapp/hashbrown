@@ -18,11 +18,13 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
     const elements = headings
       .map((heading) => document.getElementById(heading.id))
       .filter((el): el is HTMLElement => el !== null);
+    const visible = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = new Set(
-          entries.filter((e) => e.isIntersecting).map((e) => e.target.id),
-        );
+        for (const entry of entries) {
+          if (entry.intersectionRatio >= 1) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        }
         const first = headings.find((heading) => visible.has(heading.id));
         if (first) {
           setActiveId(first.id);
@@ -55,11 +57,15 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
 
   return (
     <>
-      <menu className={faded ? `${styles.toc} ${styles.faded}` : styles.toc}>
+      <nav
+        aria-label="On this page"
+        className={faded ? `${styles.toc} ${styles.faded}` : styles.toc}
+      >
         {headings.map((heading, index) => (
           <a
             key={`${heading.id}-${index}`}
             href={`#${heading.id}`}
+            aria-current={activeId === heading.id ? 'location' : undefined}
             className={activeId === heading.id ? styles.active : undefined}
             style={{ paddingLeft: 24 + (heading.level - 2) * 8 }}
             onClick={(event) => {
@@ -73,7 +79,7 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
             {heading.text}
           </a>
         ))}
-      </menu>
+      </nav>
       <div ref={sentinelRef} className={styles.sentinel} />
     </>
   );

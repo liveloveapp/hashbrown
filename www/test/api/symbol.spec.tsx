@@ -30,7 +30,7 @@ test('renders the header, summary and source link of a function', async () => {
   expect(html).toMatch(/<h1[^>]*>useChat<\/h1>/);
   expect(html).toContain('This React hook creates a chat instance');
   expect(html).toContain(
-    'href="https://github.com/liveloveapp/hashbrown/blob/main/packages/react/src/hooks/use-chat.ts"',
+    'href="https://github.com/liveloveapp/hashbrown/blob/main/packages/react/src/hooks/use-chat.tsx"',
   );
 });
 
@@ -207,4 +207,38 @@ test('renders popover content without nested links', async () => {
   expect(html).toContain('<h2>API</h2>');
   expect(html).not.toContain('data-symbol-popover');
   expect(html).not.toContain('href="#');
+});
+
+test('source links resolve bundled Angular declarations and direct core sources', async () => {
+  const angular = load('angular', 'chatResource');
+  const core = load('core', 's.string');
+
+  const angularPage = await renderSymbol(angular, 'angular');
+  const corePage = await renderSymbol(core, 'core');
+
+  expect(angularPage).toContain(
+    '/packages/angular/src/resources/chat-resource.fn.ts"',
+  );
+  expect(corePage).toContain('/packages/core/src/schema/');
+});
+
+test('named methods and properties link to panels and anonymous signatures stay unlinked', async () => {
+  const names = ['ChatResourceRef', 'Prose', 'ExposedComponent'];
+
+  const pages = await Promise.all(
+    names.map((name) => renderSymbol(load('angular', name), 'angular')),
+  );
+
+  expect(pages[0]).toContain('id="resume"');
+  expect(pages[1]).toContain('id="caret"');
+  expect(pages[2]).not.toContain('#undefined');
+});
+
+test('tool parameter lists are not nested in a paragraph during hydration', async () => {
+  const data = load('react', 'useTool');
+
+  const html = await renderSymbol(data);
+
+  expect(html).toContain('<ul>');
+  expect(html).not.toMatch(/<p>[^<]*\s*<ul>/);
 });

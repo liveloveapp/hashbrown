@@ -7,14 +7,9 @@ import { sourceUrl } from './symbol-model';
 /** The source-code icon link to GitHub. Port of `SymbolCodeLink`. */
 export function SymbolCodeLink({ fileUrlPath }: { fileUrlPath?: string }) {
   const url = sourceUrl(fileUrlPath);
+  if (!url) return null;
   return (
-    // Angular rendered href="" for paths outside dist/; omit it instead.
-    <a
-      href={url || undefined}
-      target="_blank"
-      rel="noreferrer"
-      aria-label="View source"
-    >
+    <a href={url} target="_blank" rel="noreferrer" aria-label="View source">
       <CodeIcon />
     </a>
   );
