@@ -320,6 +320,7 @@
       "{workspaceRoot}/www/src/tools/**/*",
       "{workspaceRoot}/www/src/lib/og/fonts/**/*",
       "{workspaceRoot}/www/src/lib/{workbench-source*,rehype-shiki,shiki-hashbrown}.ts",
+      "{workspaceRoot}/www/src/lib/workbench-code/**/*.ts",
       "{workspaceRoot}/packages/{core,react,angular,openai,typesafe}/**/*",
       "{workspaceRoot}/tools/growth/install/**/*",
       "{workspaceRoot}/tsconfig.base.json",

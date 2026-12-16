@@ -10,7 +10,11 @@ The local server requires `OPENAI_API_KEY` and `OPENAI_MODEL` at startup. The ei
 npx nx workbench-serve www
 ```
 
-Open `http://127.0.0.1:4370/react.html` or `/angular.html`. The loopback server pins the system instruction, tool catalog, native UI response schema and output limit. It keeps credentials server-side. This development host is separate from the public website and does not expose an unrestricted hosted model endpoint.
+Open `http://localhost:4370/` to use the saved framework. Run the docs on the same hostname (including `localhost` versus `127.0.0.1`) to share the choice across ports. The generic entry preserves the lesson and mode. Explicit `/react.html` and `/angular.html` links always open that framework.
+
+The site and workbench share only the framework name through the `hb-sdk` preference cookie on hashbrown.dev. The site keeps its existing provider and backend preferences locally. If storage is disabled, a choice still applies to the open page and its full-workbench links.
+
+The loopback server pins the system instruction, tool catalog, native UI response schema and output limit. It keeps credentials server-side. This development host is separate from the public website and does not expose an unrestricted hosted model endpoint.
 
 For a custom prompt, open `/react.html?lesson=tools&mode=live` or `/angular.html?lesson=prose&mode=live`. Both lessons work with either framework. Replace the sample prompt and press Send. Tools proposes a two-step plan. Prose streams Markdown and can cite a URL you supply. Example and Replay use local recordings. Live sends the conversation and demo context to the configured model and may incur provider charges. Set `WORKBENCH_PORT` to change the local port.
 
@@ -126,7 +130,7 @@ Both frameworks offer 36 lessons on the shared host. Production recovery is the 
 - `?lesson=public-endpoint` and `?lesson=server-threads` use the loopback server for Live.
 - `?lesson=production-recovery` opens the separate recovery example.
 
-Every turn opens on step one. **Inspect** replaces the steps with evidence for the current frame. **Source** follows the same frame in a short excerpt of the checked implementation. Choose **Full file** for the surrounding code. Selecting a lesson opens a fresh page without sending a model request. The recorder and diagnostic checks use `&mode=debug` for direct access to the raw event timeline.
+Every turn opens on step one. **Inspect** replaces the steps with evidence for the current frame. **Source** shows a short example of the SDK call, application logic or template for the step. These examples omit imports and surrounding setup. **Full file** opens the actual implementation at the corresponding lines. Selecting a lesson opens a fresh page without sending a model request. The recorder and diagnostic checks use `&mode=debug` for direct access to the raw event timeline.
 
 The recorder verifies each selected lesson in both frameworks, then encodes MP4/WebM with ffmpeg and publishes the captures, posters, result screenshots, measured captions and transcripts. Each recording retains its source and phase times in `dist/docs-workbench/captures/<run-id>`. Run recording and compilation targets sequentially.
 

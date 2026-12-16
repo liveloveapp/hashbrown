@@ -1,6 +1,13 @@
 import {
+  followWorkspace,
+  switchWorkspace,
+  type WorkbenchPosition,
+} from './workbench-handoff';
+import { rememberFramework } from './workbench-sdk';
+import {
   isScriptedLesson,
   lessonPrompts,
+  workbenchRunChoice,
   workbenchScriptedSource,
 } from './workbench-lesson-prompts';
 import { workbenchLessons } from './workbench-lessons';
@@ -50,9 +57,7 @@ function control(label: string, icon: WorkbenchIconName, click: () => void) {
 }
 
 function showsMarkdown(tools: boolean, focus: SourceFocus) {
-  return (
-    !tools && focus !== 'prompt' && focus !== 'error' && focus !== 'cancel'
-  );
+  return !tools && focus !== 'prompt' && focus !== 'error';
 }
 
 function inspection(frame: WorkbenchFrame, tools: boolean, focus: SourceFocus) {
@@ -146,6 +151,11 @@ function inspectCode(
 export interface LessonWorkspace {
   pane?: 'inspect' | 'source' | 'closed';
   liveId?: string;
+  draft?: () => WorkbenchPosition['draft'];
+  replay?: {
+    cursor: () => Pick<WorkbenchPosition, 'turn' | 'step'>;
+    resume: (value: WorkbenchPosition) => void;
+  };
   source?: ReturnType<typeof createSourcePane>;
 }
 
@@ -204,7 +214,8 @@ export function createWorkbenchResults(options: {
       options.example();
     }
   });
-  const live = action('Live', () => {
+  const runChoice = workbenchRunChoice(lesson);
+  const live = action(runChoice ?? 'Run', () => {
     pause();
     if (store.getSnapshot().readOnly) options.startLive();
     else latest.click();
@@ -213,19 +224,18 @@ export function createWorkbenchResults(options: {
   const state = node('span', 'wb-recorded');
   state.setAttribute('role', 'status');
   top.append(title);
-  if (!embedded) top.append(modes);
+  if (!embedded && runChoice) top.append(modes);
   const views = node('div', 'wb-result-views');
   views.setAttribute('role', 'group');
   views.setAttribute('aria-label', 'Run details');
-  views.append(stepsButton, inspect);
-  if (!embedded) views.append(source);
+  views.append(stepsButton, inspect, source);
   const log = node('section', 'wb-result-log');
   log.hidden = true;
   const back = action(
-    'Back to steps',
+    'Back to Inspect',
     () => {
-      selectPane('closed');
-      stepsButton.focus();
+      selectPane('inspect');
+      raw.focus();
     },
     'previous-event',
   );
@@ -233,8 +243,7 @@ export function createWorkbenchResults(options: {
     'Raw events and inspector',
     () => {
       pause();
-      log.hidden = !log.hidden;
-      raw.setAttribute('aria-expanded', String(!log.hidden));
+      showLog(Boolean(log.hidden));
       if (!log.hidden) {
         options.revealEvents();
         back.focus();
@@ -244,6 +253,16 @@ export function createWorkbenchResults(options: {
   );
   raw.setAttribute('aria-expanded', 'false');
   log.append(back, options.events, options.player);
+  log.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
+    back.click();
+  });
+  function showLog(visible: boolean) {
+    log.hidden = !visible;
+    raw.setAttribute('aria-expanded', String(visible));
+    for (const section of [top, grid, footer, failure]) section.inert = visible;
+  }
   const latest = action(
     'Latest',
     () => {
@@ -260,8 +279,7 @@ export function createWorkbenchResults(options: {
     workspace.pane = value;
     if (!log.hidden) {
       options.pausePlayback();
-      log.hidden = true;
-      raw.setAttribute('aria-expanded', 'false');
+      showLog(false);
     }
     syncPane();
     showCode();
@@ -335,6 +353,15 @@ export function createWorkbenchResults(options: {
     logo.alt = '';
     logo.width = logo.height = 16;
     link.prepend(logo);
+    link.addEventListener('click', (event) => {
+      if (!link.hasAttribute('href') || event.defaultPrevented) return;
+      rememberFramework(name === 'React' ? 'react' : 'angular');
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
+      const mode =
+        store.getSnapshot().readOnly || loadingExample ? 'replay' : 'live';
+      switchWorkspace(link, lesson, mode, position(mode));
+    });
     sdkSwitch.append(link);
     return link;
   });
@@ -404,13 +431,20 @@ export function createWorkbenchResults(options: {
   const content = node('div', 'wb-result-content');
   const reply = node('div', 'wb-result-reply');
   if (isScriptedLesson(lesson)) {
-    reply.append(
+    title.append(
       node('span', 'wb-scripted-source', workbenchScriptedSource(lesson)),
     );
   }
-  reply.append(activity, saved, output, empty);
+  const pendingOperation = node('div', 'wb-result-operation');
+  pendingOperation.hidden = true;
+  reply.append(pendingOperation, activity, saved, output, empty);
   content.append(ask, welcome, reply);
-  preview.append(content, evidence);
+  const body = node('div', 'wb-result-body');
+  const decision = node('div', 'wb-result-decision');
+  const decisionLabel = node('span', '');
+  decision.append(decisionLabel);
+  body.append(content, decision);
+  preview.append(body, evidence);
   const rail = node('section', 'wb-result-rail');
   const list = node('div', 'wb-result-list');
   const toggle = action('All steps', () => {
@@ -502,7 +536,86 @@ export function createWorkbenchResults(options: {
     const start = resultSteps(events, id, lesson, framework)[0]?.index;
     if (start !== undefined) move(start);
   }
+  const field = options.composer.querySelector('textarea');
+  function draft() {
+    return field && !field.readOnly && !field.hidden
+      ? {
+          text: field.value,
+          start: field.selectionStart,
+          end: field.selectionEnd,
+        }
+      : undefined;
+  }
+  function applyDraft(value: WorkbenchPosition['draft']) {
+    if (!field || field.readOnly || field.hidden || !value) return;
+    field.value = value.text;
+    field.setSelectionRange(value.start, value.end);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function position(mode: 'replay' | 'live'): WorkbenchPosition {
+    return {
+      pane: pane ?? 'closed',
+      ...(mode === 'replay'
+        ? { turn, step: current }
+        : (workspace.replay?.cursor() ?? { turn: 0, step: 0 })),
+      draft: mode === 'live' ? draft() : workspace.draft?.(),
+    };
+  }
+  let pendingReplay: WorkbenchPosition | undefined;
+  function restoreReplay(value: WorkbenchPosition) {
+    // Equivalent teaching steps can be many raw events apart across renderers.
+    if (!turnIds.includes(value.turn)) return false;
+    const target = resultSteps(
+      store.getSnapshot().events,
+      value.turn,
+      lesson,
+      framework,
+      turnIds,
+    );
+    const step = target[Math.min(value.step, target.length - 1)];
+    if (!step) return false;
+    move(step.index);
+    return true;
+  }
+  function resume(value: WorkbenchPosition) {
+    if (store.getSnapshot().readOnly) restoreReplay(value);
+    else pendingReplay = value;
+  }
+  function follow(mode: 'replay' | 'live') {
+    let edited = false;
+    panel.addEventListener(
+      'input',
+      () => {
+        edited = true;
+      },
+      { once: true, signal: controller.signal },
+    );
+    followWorkspace(
+      lesson,
+      embedded ? mode : null,
+      mode,
+      () => position(mode),
+      (value) => {
+        if (edited || automatic === 'done') return;
+        if (mode === 'replay') {
+          resume(value);
+          // A dormant Live session is created lazily on its first selection.
+          if (!embedded && value.draft) workspace.draft = () => value.draft;
+        } else {
+          applyDraft(value.draft);
+          if (value.turn) workspace.replay?.resume(value);
+        }
+        selectPane(value.pane);
+      },
+      controller.signal,
+    );
+  }
   function firstStep() {
+    if (pendingReplay) {
+      const value = pendingReplay;
+      pendingReplay = undefined;
+      if (restoreReplay(value)) return;
+    }
     // Some captures record setup before the first user message. Keep
     // those frames in the inspector, outside the conversation switcher.
     if (turnIds.length && turn !== turnIds[0]) selectTurn(turnIds[0]);
@@ -653,6 +766,15 @@ export function createWorkbenchResults(options: {
                   ? 'Complete'
                   : 'Ready';
     state.hidden = readOnly || (!frame && !loadingExample);
+    if (
+      tools &&
+      !recorded &&
+      !reviewing &&
+      frame?.kind === 'complete' &&
+      frame.props &&
+      frame.status === 'complete'
+    )
+      state.textContent = 'Proposed';
     if (!readOnly && snapshot.status === 'paused') state.textContent = 'Paused';
     if (!readOnly && !frame && extended && !streaming && !reviewing)
       state.textContent = 'Ready';
@@ -663,7 +785,11 @@ export function createWorkbenchResults(options: {
         '.html?lesson=' +
         lesson +
         (recorded ? '' : '&mode=live');
-      if (link.textContent === framework) link.removeAttribute('href');
+      if (link.textContent === framework || streaming)
+        link.removeAttribute('href');
+      if (streaming && link.textContent !== framework)
+        link.setAttribute('aria-disabled', 'true');
+      else link.removeAttribute('aria-disabled');
     }
     state.dataset.run = streaming
       ? 'streaming'
@@ -709,6 +835,26 @@ export function createWorkbenchResults(options: {
           : 'Steps appear as the run progresses.';
     }
     evidence.hidden = !frame;
+    panel.classList.toggle(
+      'has-reply',
+      !!frame && !recorded && !reviewing && !streaming,
+    );
+    pendingOperation.hidden = true;
+    decision.hidden =
+      !frame ||
+      (!frame.props && frame.kind !== 'accept') ||
+      recorded ||
+      reviewing ||
+      streaming ||
+      frame.status !== 'complete';
+    if (frame && !decision.hidden) {
+      decisionLabel.textContent =
+        frame.kind === 'accept'
+          ? 'Saved · Revision ' + frame.application.revision
+          : frame.application.plan
+            ? 'Updated plan'
+            : 'Proposed plan';
+    }
     activity.hidden = true;
     saved.hidden = true;
     if (!frame) {
@@ -804,6 +950,35 @@ export function createWorkbenchResults(options: {
       compare.hidden = comparison.hidden = reference.hidden = true;
       hint.hidden = false;
       hint.textContent = step.explanation;
+      if (frame.kind === 'request' && !frame.release && current === 0) {
+        const operations = {
+          'tool-grouping': [
+            'Checking three orders',
+            'Order #1041',
+            'Order #1042',
+            'Order #1043',
+          ],
+          subagents: [
+            'Checking the returns policy',
+            'Return window',
+            'Receipt requirement',
+          ],
+          'http-retries': ['Attempt 1', 'Waiting for a response'],
+        };
+        const labels =
+          lesson === 'tool-grouping' ||
+          lesson === 'subagents' ||
+          lesson === 'http-retries'
+            ? operations[lesson]
+            : undefined;
+        if (labels) {
+          pendingOperation.hidden = false;
+          pendingOperation.replaceChildren(
+            node('strong', '', labels[0]),
+            ...labels.slice(1).map((label) => node('span', '', label)),
+          );
+        }
+      }
       detail.textContent =
         step.actor + ' · ' + (step.detail?.label ?? step.title);
       description.textContent = step.explanation;
@@ -848,6 +1023,12 @@ export function createWorkbenchResults(options: {
         original !== updated &&
         frame.status === 'complete';
       preview.classList.toggle('has-change', changed);
+      if (recorded || reviewing) compare.textContent = 'Compare with turn 1';
+      const compareInRow = changed && !decision.hidden;
+      decisionLabel.hidden = compareInRow;
+      const destination = compareInRow ? decision : evidence;
+      if (compare.parentElement !== destination)
+        destination.insertBefore(compare, compareInRow ? null : comparison);
       compare.hidden = !changed;
       comparison.textContent = changed ? original : '';
       reference.hidden = !frame.citation;
@@ -916,9 +1097,11 @@ export function createWorkbenchResults(options: {
             : frame.kind === 'request'
               ? 'Request message'
               : 'Event payload'
-        : showsMarkdown(tools, focus)
-          ? 'Markdown'
-          : 'Event payload';
+        : focus === 'cancel'
+          ? 'Partial Markdown'
+          : showsMarkdown(tools, focus)
+            ? 'Markdown'
+            : 'Event payload';
       description.textContent = step.explanation;
       detail.textContent = step.actor + ' · ' + detail.textContent;
     }
@@ -987,8 +1170,14 @@ export function createWorkbenchResults(options: {
     panel,
     sdkSwitch,
     output,
-    connect(value: LessonWorkspace) {
+    connect(value: LessonWorkspace, example: boolean) {
       workspace = value;
+      if (example)
+        workspace.replay = { cursor: () => ({ turn, step: current }), resume };
+      else {
+        if (!workspace.liveId) applyDraft(workspace.draft?.());
+        workspace.draft = draft;
+      }
       // A single source browser follows the active conversation, preserving
       // its selected file, scroll position and in-flight request.
       workspace.source ??= ownSource;
@@ -1004,6 +1193,11 @@ export function createWorkbenchResults(options: {
     shortcut,
     load,
     firstStep,
+    follow,
+    /** Bind a docs link to the resolved step without switching the active pane. */
+    linkSource(snippet: WorkbenchSourceSnippet) {
+      (workspace.source ?? ownSource).linkSnippet(focus, snippet);
+    },
     showSource(open: boolean, snippet?: WorkbenchSourceSnippet) {
       if (open) {
         selectPane('source');

@@ -25,18 +25,25 @@ export type WorkbenchParentMessage =
     }
   | { type: 'hb-workbench:measure'; version: 1 }
   | { type: 'hb-workbench:load'; version: 1; capture: WorkbenchCapture }
-  | { type: 'hb-workbench:seek'; version: 1; milestone: string }
+  | {
+      type: 'hb-workbench:seek';
+      version: 1;
+      milestone: string;
+      snippet?: WorkbenchSourceSnippet;
+    }
   | { type: 'hb-workbench:autoplay'; version: 1; active: boolean }
   | { type: 'hb-workbench:play'; version: 1 };
 
 /** A message an embedded workbench sends to its docs page. */
 export type WorkbenchChildMessage =
+  | { type: 'hb-workbench:busy'; version: 1; busy: boolean }
   | { type: 'hb-workbench:source-closed'; version: 1 }
   | { type: 'hb-workbench:focus'; version: 1; focus: SourceFocus }
   | { type: 'hb-workbench:size'; version: 1; height: number }
   | {
       type: 'hb-workbench:ready';
       inlineSource?: boolean;
+      integratedViews?: boolean;
       version: 1;
       mode: 'replay' | 'live';
       lesson: WorkbenchLessonId;
@@ -78,6 +85,22 @@ export function isAllowedParentOrigin(origin: string): boolean {
   return matchesWorkbenchDocsOrigin(origin);
 }
 
+function parseSnippet(value: unknown): WorkbenchSourceSnippet | undefined {
+  if (!isRecord(value)) return;
+  const { path, start, end } = value;
+  if (
+    typeof path !== 'string' ||
+    typeof start !== 'number' ||
+    typeof end !== 'number' ||
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    start < 1 ||
+    end < start
+  )
+    return;
+  return { path, start, end };
+}
+
 /**
  * Validates untrusted message data from a parent page.
  *
@@ -98,24 +121,9 @@ export function parseWorkbenchParentMessage(
       const snippet = data['snippet'];
       if (snippet === undefined)
         return { type: data['type'], version: 1, open };
-      if (!isRecord(snippet) || !open) return null;
-      const { path, start, end } = snippet;
-      if (
-        typeof path !== 'string' ||
-        typeof start !== 'number' ||
-        typeof end !== 'number' ||
-        !Number.isSafeInteger(start) ||
-        !Number.isSafeInteger(end) ||
-        start < 1 ||
-        end < start
-      )
-        return null;
-      return {
-        type: data['type'],
-        version: 1,
-        open,
-        snippet: { path, start, end },
-      };
+      const range = parseSnippet(snippet);
+      if (!open || !range) return null;
+      return { type: data['type'], version: 1, open, snippet: range };
     }
     case 'hb-workbench:measure':
       return { type: data['type'], version: 1 };
@@ -123,10 +131,18 @@ export function parseWorkbenchParentMessage(
       const capture = parseWorkbenchCapture(data['capture']);
       return capture ? { type: data['type'], version: 1, capture } : null;
     }
-    case 'hb-workbench:seek':
-      return typeof data['milestone'] === 'string'
-        ? { type: data['type'], version: 1, milestone: data['milestone'] }
-        : null;
+    case 'hb-workbench:seek': {
+      const milestone = data['milestone'];
+      if (typeof milestone !== 'string') return null;
+      const snippet = parseSnippet(data['snippet']);
+      if (data['snippet'] !== undefined && !snippet) return null;
+      return {
+        type: data['type'],
+        version: 1,
+        milestone,
+        ...(snippet ? { snippet } : {}),
+      };
+    }
     case 'hb-workbench:autoplay':
       return typeof data['active'] === 'boolean'
         ? { type: data['type'], version: 1, active: data['active'] }
@@ -174,6 +190,8 @@ export interface WorkbenchMessageHost {
   /** Viewport-triggered teaching steps, separate from raw event playback. */
   readonly autoplay?: (active: boolean) => void;
   readonly pause: () => void;
+  /** Retain the docs range for Full file without opening the code pane. */
+  readonly linkSource?: (snippet: WorkbenchSourceSnippet) => void;
   readonly showSource?: (
     open: boolean,
     snippet?: WorkbenchSourceSnippet,
@@ -248,12 +266,21 @@ export function attachWorkbenchMessages(
     }
   };
 
+  let busy = false;
+  const reportBusy = () => {
+    if (!parentOrigin || host.mode !== 'live') return;
+    const next = host.store.getSnapshot().status === 'loading';
+    if (busy === next) return;
+    busy = next;
+    post({ type: 'hb-workbench:busy', version: 1, busy });
+  };
   const onMessage = (event: MessageEvent) => {
     if (event.source !== parent || !isAllowedParentOrigin(event.origin)) return;
     const data: unknown = event.data;
     if (!isRecord(data) || typeof data['type'] !== 'string') return;
     if (!data['type'].startsWith('hb-workbench:')) return;
     parentOrigin = event.origin;
+    reportBusy();
     const message = parseWorkbenchParentMessage(data);
     if (message?.type === 'hb-workbench:source') {
       host.showSource?.(message.open, message.snippet);
@@ -333,6 +360,7 @@ export function attachWorkbenchMessages(
       act(() => {
         host.pause();
         host.store.seek(milestone.index);
+        if (message.snippet) host.linkSource?.(message.snippet);
       });
       postState();
       return;
@@ -349,6 +377,7 @@ export function attachWorkbenchMessages(
 
   // Report cursor moves (playback, scrubbing) once a parent has spoken.
   const unsubscribe = host.store.subscribe(() => {
+    reportBusy();
     const next = host.store.getSnapshot().cursor;
     if (acting || next === cursor) return;
     cursor = next;
@@ -359,7 +388,7 @@ export function attachWorkbenchMessages(
   parent.postMessage(
     {
       type: 'hb-workbench:ready',
-      ...(host.showSource ? { inlineSource: true } : {}),
+      ...(host.showSource ? { inlineSource: true, integratedViews: true } : {}),
       version: 1,
       mode: host.mode,
       lesson: host.lesson,

@@ -150,4 +150,9 @@ test('the launcher loads nothing until expanded, then expands and collapses', ()
   expect(expanded.tablist).toBeTruthy();
   expect(button.getAttribute('aria-expanded')).toBe('false');
   expect(queryByRole('tablist')).toBeNull();
+
+  fireEvent.click(button);
+
+  expect(queryByRole('tablist')).toBe(expanded.tablist);
+  expect(document.activeElement).toBe(expanded.region);
 });

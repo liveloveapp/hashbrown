@@ -40,7 +40,10 @@ export function SchemaInteropView({
         </p>
       )}
       {result.blocked && (
-        <p>{result.blocked} belongs to another account. Lookup skipped.</p>
+        <article data-status="failure">
+          <strong>{result.blocked} · Rejected</strong>
+          <p>Order belongs to another account. Lookup skipped.</p>
+        </article>
       )}
     </>
   );

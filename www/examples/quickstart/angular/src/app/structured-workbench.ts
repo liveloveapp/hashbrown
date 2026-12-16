@@ -152,6 +152,7 @@ export class StructuredWorkbenchSession {
     <button
       type="button"
       class="wb-primary"
+      [attr.data-plan-action]="used() ? 'saved' : 'proposed'"
       [disabled]="!allowed()"
       (click)="accept()"
     >

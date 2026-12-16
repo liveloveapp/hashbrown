@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { workbenchRunChoice } from '../../examples/quickstart/runtime/workbench-lesson-prompts';
 import type { WorkbenchLesson } from '../../examples/quickstart/runtime/workbench-lessons';
 
 /** Walk the same public player a reader opens, without permitting a Live API request. */
@@ -78,6 +79,15 @@ export async function verifyGuidedWorkbench(
             )
           )
             problems.push('Wrong step ' + at);
+          const example = get('.wb-result-file');
+          if (
+            !example.classList.contains('is-excerpt') ||
+            /lesson\.id|store\.record|\bWorkbenchSession\b/.test(
+              example.textContent ?? '',
+            )
+          ) {
+            problems.push('Expected isolated teaching code ' + at);
+          }
           count++;
         }
       }
@@ -106,18 +116,24 @@ export async function verifyGuidedWorkbench(
     await panel.getByRole('button', { name: 'Pause', exact: true }).click();
     // Live setup must survive hiding the SDK client and returning to it.
     await page.setViewportSize({ width: 1360, height: 840 });
-    const mode = async (name: 'Live' | 'Example') => {
+    const choice = workbenchRunChoice(lesson.id);
+    if (!choice) {
+      await expect(header.locator('.wb-result-modes')).toHaveCount(0);
+      expect(failures).toEqual([]);
+      return report.count;
+    }
+    const mode = async (name: 'Live' | 'Scenarios' | 'Example') => {
       const button = header.getByRole('button', { name, exact: true });
       await button.click();
       await expect(button).toHaveAttribute('aria-pressed', 'true');
     };
     live = true;
-    await mode('Live');
+    await mode(choice);
     await header.getByRole('button', { name: 'Source', exact: true }).click();
     await expect(panel.locator('.wb-source-hit').first()).toBeVisible();
     await mode('Example');
     await expect(panel.locator('.wb-source-hit').first()).toBeVisible();
-    await mode('Live');
+    await mode(choice);
     await header.getByRole('button', { name: 'Steps', exact: true }).click();
     if (lesson.id === 'production-recovery') {
       await expect(play).toBeHidden();

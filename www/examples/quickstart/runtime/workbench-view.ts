@@ -760,6 +760,12 @@ export function mountWorkbench(
   followup.classList.add('wb-quiet');
   if (!scripted) actions.append(first, followup);
   actions.append(send, stop);
+  const scenario = element(
+    'p',
+    scripted ? prompts[0] : '',
+    'wb-scenario-prompt',
+  );
+  if (scripted) form.append(scenario);
   form.append(label, prompt, actions);
   if (commands.lesson?.id === 'javascript-runtime') {
     label.hidden =
@@ -849,10 +855,15 @@ export function mountWorkbench(
   const inspection = element('div', '', 'wb-inspection');
   captured.append(capturedHeading, inspection);
   pair.append(captured);
-  let tab = commands.lesson?.inspector ?? 'JSON';
+  const localScript =
+    commands.lesson?.id === 'schema-interop' ||
+    commands.lesson?.id === 'expose-markdown';
+  let tab = localScript ? 'State' : (commands.lesson?.inspector ?? 'JSON');
+  if (localScript) modeMemory.set('State', 'raw');
   // A consumer-supplied list bypasses the rule: those tabs show with no More menu.
   const allTabs =
-    options.inspectorTabs ?? workbenchInspectorTabs(commands.lesson);
+    options.inspectorTabs ??
+    (localScript ? ['State'] : workbenchInspectorTabs(commands.lesson));
   /** The tab the reader chose from More; it joins the bar until another replaces it. */
   let promoted: string | undefined;
   const tabLayout = (): { bar: readonly string[]; more: readonly string[] } => {
@@ -1045,7 +1056,29 @@ export function mountWorkbench(
           embedded: !!embed,
           composer: form,
           events: inspector,
-          revealEvents: render,
+          revealEvents: () => {
+            const { frame, events, cursor } = store.getSnapshot();
+            const hasRequest = events.some(
+              (item, index) =>
+                index <= (cursor ?? events.length - 1) &&
+                item.turn === frame?.turn &&
+                item.kind === 'request',
+            );
+            if (localScript || (!hasRequest && tab === 'Requests')) {
+              tab = 'State';
+              modeMemory.set(tab, 'raw');
+            } else if (
+              hasRequest &&
+              (tab === 'Requests' ||
+                frame?.kind === 'request' ||
+                frame?.kind === 'tool' ||
+                frame?.kind === 'event')
+            ) {
+              tab = 'Requests';
+            }
+            render();
+            if (tab === 'Requests') requestsView.revealAtCursor();
+          },
           player: footer,
           startLive: () => {
             const id =
@@ -1297,7 +1330,8 @@ export function mountWorkbench(
     prompt.disabled = historical || blocked;
     if (scripted) {
       const started = Boolean(frame?.turn);
-      prompt.hidden = label.hidden = started;
+      prompt.hidden = label.hidden = true;
+      scenario.hidden = started;
       const caption = started ? 'Run again' : 'Run';
       if (send.firstChild && send.firstChild.textContent !== caption)
         send.firstChild.textContent = caption;
@@ -1922,7 +1956,8 @@ export function mountWorkbench(
       capturedHeading.textContent = title;
       capturedHeading.title = title;
     }
-    modeControl.sync(modes, mode.id);
+    modeControl.element.hidden = onRequests;
+    if (!onRequests) modeControl.sync(modes, mode.id);
     // The panel is off-screen on the Requests tab; skip highlighting it.
     if (!onRequests)
       if (tab === 'State' && mode.id === 'tree') {
@@ -2127,6 +2162,7 @@ export function mountWorkbench(
   };
   captureSources.push(captureSource);
   exposeWorkbenchCapture();
+  if (embed) results?.follow(embed);
   const messages = embed
     ? attachWorkbenchMessages({
         mode: embed,
@@ -2139,6 +2175,7 @@ export function mountWorkbench(
         autoplay: results?.autoplay,
         measure: () => results?.panel.offsetHeight ?? 0,
         showSource: results?.showSource,
+        linkSource: results?.linkSource,
         pause,
         loaded: (commit) => {
           recordedCommit = commit;
@@ -2167,8 +2204,15 @@ export function mountWorkbench(
       navigation = value;
       if (results && !embed) {
         if (value.workspace && value.activeId === value.currentId) {
+          results.connect(value.workspace, value.currentId === '1');
           if (value.currentId !== '1') value.workspace.liveId = value.currentId;
-          results.connect(value.workspace);
+        }
+        if (
+          initial &&
+          value.activeId === value.currentId &&
+          value.currentId === (mode === 'live' ? '2' : '1')
+        ) {
+          results.follow(mode === 'live' ? 'live' : 'replay');
         }
         if (
           initial &&

@@ -753,6 +753,23 @@ try {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     const guided = [];
     try {
+      if (!requestedLessons || requestedLessons.includes('tools')) {
+        // Only an explicit choice sets the SDK. Shared links remain pinned.
+        const origin = 'http://127.0.0.1:' + address.port;
+        const sdk = page.locator('.wb-sdk:visible');
+        await page.goto(origin + '/react.html?lesson=tools');
+        await sdk.getByRole('link', { name: 'Angular' }).click();
+        await expect(sdk.locator('[aria-current="page"]')).toHaveText(
+          'Angular',
+        );
+        await page.goto(origin + '/react.html?lesson=tools');
+        await expect(sdk.locator('[aria-current="page"]')).toHaveText('React');
+        await page.goto(origin + '/?lesson=tools');
+        await expect(page).toHaveURL(origin + '/angular.html?lesson=tools');
+        await expect(sdk.locator('[aria-current="page"]')).toHaveText(
+          'Angular',
+        );
+      }
       for (const lesson of guidedLessons) {
         if (requestedLessons && !requestedLessons.includes(lesson.id)) continue;
         for (const sdk of ['react', 'angular']) {
@@ -877,15 +894,21 @@ try {
             .selectOption({ index: 1 });
           await send.click();
           await expect(results.locator('.wb-recorded')).toContainText(
-            'Complete',
+            lesson.id === 'tools' ? 'Proposed' : 'Complete',
             { timeout: 15000 },
           );
           await expect(results.locator('.wb-summary:visible')).toHaveCount(1);
           await expect(
             results.locator('.wb-result-list button'),
           ).not.toHaveCount(0);
-          if (lesson.id === 'tools')
-            await results.getByRole('button', { name: 'Accept plan' }).click();
+          if (lesson.id === 'tools') {
+            const action = results.getByRole('button', { name: 'Accept plan' });
+            await expect(action).toBeInViewport({ ratio: 1 });
+            await action.click();
+            await expect(results.locator('.wb-result-decision')).toHaveText(
+              'Saved · Revision 1',
+            );
+          }
           await results.locator('textarea').fill('Unsent follow-up');
           await results
             .getByRole('button', { name: 'Example', exact: true })

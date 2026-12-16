@@ -331,3 +331,101 @@ test('newly inserted source lines pulse only when motion is allowed', async () =
   expect(count).toBe(1);
   expect(animate).toHaveBeenCalledTimes(1);
 });
+
+test('Tools starts with a focused, copyable lesson and links to the real highlighted implementation', async () => {
+  const { load, fetch, view, focus, press } = setup();
+  const source = await highlightWorkbenchSource('tools', 'react');
+  const { index, assets } = splitWorkbenchSource(source);
+  const clipboard = { writeText: vi.fn() };
+  vi.stubGlobal('navigator', { clipboard });
+  fetch
+    .mockReset()
+    .mockResolvedValueOnce(response(index))
+    .mockResolvedValueOnce(
+      response({ html: assets.get(index.files[0].asset) }),
+    );
+
+  await load();
+  focus('continuation');
+  const snippet = view()?.textContent;
+  const hit = view()?.querySelector('.wb-source-hit')?.textContent;
+  press('Copy');
+  press('Full file');
+  await vi.waitFor(() => expect(view()?.textContent).toContain('first-plan'));
+  const implementation = view()?.querySelector('.wb-source-hit')?.textContent;
+  press('Step code');
+
+  expect(hit).toContain('tools: [readContext]');
+  expect(snippet).not.toContain('first-plan');
+  expect(snippet).toContain('useUiChat(');
+  expect(clipboard.writeText).toHaveBeenCalledWith(snippet);
+  expect(implementation).toContain('first-plan');
+  expect(view()?.textContent).toEqual(snippet);
+}, 30000);
+
+test('narrowing the source pane brings a rewrapped highlight back into view', async () => {
+  let resize: (() => void) | undefined;
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resize = callback;
+      }
+      observe = vi.fn();
+      disconnect = disconnect;
+    },
+  );
+  const { load, view, controller } = setup();
+  await load();
+  const scroller = view() as HTMLElement;
+  const line = scroller.querySelector('.wb-source-hit') as HTMLElement;
+  Object.defineProperty(scroller, 'clientHeight', { value: 112 });
+  Object.defineProperty(line, 'offsetTop', { value: 245 });
+
+  resize?.();
+  controller.abort();
+
+  expect(scroller.scrollTop).toBeGreaterThan(245 - 112);
+  expect(scroller.scrollTop).toBeLessThanOrEqual(245);
+  expect(disconnect).toHaveBeenCalledOnce();
+});
+
+test('a linked replay shows step code first and opens the exact linked file range once', async () => {
+  const { linkSnippet, load, press, fetch, view, pane } = setup();
+  fetch
+    .mockResolvedValueOnce(response({ html: full }))
+    .mockResolvedValueOnce(response({ html: full }));
+
+  linkSnippet('call', { path: 'helper.ts', start: 1, end: 2 });
+  expect(fetch).not.toHaveBeenCalled();
+  await load();
+  const first = view()?.textContent;
+  press('Full file');
+  await vi.waitFor(() =>
+    expect(view()?.querySelectorAll('.wb-source-hit')).toHaveLength(2),
+  );
+  const selected = pane.querySelector('select')?.value;
+  press('Step code');
+  press('Full file');
+
+  expect(first).toBe('useTool()');
+  expect(selected).toBe('helper.ts');
+  await vi.waitFor(() =>
+    expect(view()?.querySelectorAll('.wb-source-hit')).toHaveLength(1),
+  );
+  expect(pane.querySelector('select')?.value).toBe('wrapper.ts');
+});
+
+test('a step change discards a linked range before full file is opened', async () => {
+  const { linkSnippet, focus, load, press, fetch, pane } = setup();
+  fetch.mockResolvedValueOnce(response({ html: full }));
+
+  linkSnippet('prompt', { path: 'helper.ts', start: 1, end: 2 });
+  focus('call');
+  await load();
+  press('Full file');
+
+  expect(pane.querySelector('select')?.value).toBe('wrapper.ts');
+  expect(fetch.mock.calls[1][0]).toBe('/source/files/wrapper.json');
+});

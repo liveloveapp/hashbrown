@@ -1,3 +1,8 @@
+import { teachingExamples } from './workbench-code';
+import type {
+  SourceFocus,
+  SourceRanges,
+} from '../../examples/quickstart/runtime/workbench-source-focus';
 import { workbenchExcerpts } from './workbench-source-excerpts';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
@@ -681,12 +686,37 @@ export async function highlightWorkbenchSource(
   const ranges = workbenchExcerpts(lesson, files, (path) =>
     readFileSync(quickstartPath(path), 'utf8'),
   );
+  const examples = teachingExamples(lesson, sdk === 'react');
+  async function withExamples(points: SourceRanges): Promise<SourceRanges> {
+    return Object.fromEntries(
+      await Promise.all(
+        Object.entries(points).map(async ([key, range]) => {
+          const example = examples[key as SourceFocus];
+          if (!example)
+            throw new Error(
+              'Missing teaching code for ' + lesson + ' ' + sdk + ' ' + key,
+            );
+          const { code, language, start, end } = example;
+          const html = await highlightCode(code, language, {
+            transformers: [lineNumbers],
+            theme: 'github-light',
+          });
+          // The player keeps one code block mounted during playback.
+          const lines = html.match(/<code[^>]*>([\s\S]+)<\/code>/)?.[1];
+          if (!lines) throw new Error('Missing highlighted example: ' + key);
+          return [key, { ...range, example: { html: lines, start, end } }];
+        }),
+      ),
+    );
+  }
   return {
     commit: workbenchSourceCommit(),
     files: await Promise.all(
       files.map(async (path) => ({
         path,
-        ...(ranges.has(path) ? { ranges: ranges.get(path) } : {}),
+        ...(ranges.has(path)
+          ? { ranges: await withExamples(ranges.get(path) ?? {}) }
+          : {}),
         html: await highlightFile(path),
       })),
     ),
