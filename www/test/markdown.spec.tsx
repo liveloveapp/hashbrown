@@ -159,7 +159,7 @@ test('the release post renders every lesson with its own framework selector', as
   const post = await renderDocsMarkdown(md, 'react', 'blog/release');
   const html = renderToStaticMarkup(post.content);
 
-  expect(html).toContain('aria-label="Tools framework"');
+  expect(html).toContain('aria-label="Tool grouping framework"');
   expect(html).toContain('aria-label="Subagents framework"');
   expect(html).toContain('aria-label="HTTP retries framework"');
   expect(html).toContain('aria-label="Prose framework"');

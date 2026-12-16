@@ -244,6 +244,8 @@ keep working: the fields are simply absent.
 
 #### Display Tool Steps
 
+In the [order lookup example](https://workbench.hashbrown.dev/react.html?lesson=tool-grouping), the first two `lookupOrder` calls succeed. The third times out. The interface groups the successful calls and keeps the timeout next to the affected order.
+
 `getServerToolCallLabel` and `groupServerToolCalls` provide pure display data.
 They render no components and preserve original calls and sources. Application
 callbacks override producer labels; missing or invalid wording falls back to a

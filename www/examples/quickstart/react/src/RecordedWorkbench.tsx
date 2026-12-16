@@ -1,3 +1,4 @@
+import { OrderRows } from './OrderRows';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { createWorkbenchStore } from '../../runtime/workbench';
@@ -59,6 +60,7 @@ export function RecordedWorkbench({
                 ))}
               </dl>
             )}
+            {result.rows && <OrderRows rows={result.rows} />}
             {result.runs?.map((run) => (
               <article key={run.subagentRunId} data-status={run.status}>
                 <strong>

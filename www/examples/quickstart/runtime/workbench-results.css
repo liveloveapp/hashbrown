@@ -1125,6 +1125,18 @@
 .wb-recorded-result [data-status='200'] dd {
   color: #266745;
 }
+.wb-recorded-result article[data-status='failure'] strong {
+  color: #a03221;
+}
+.wb-recorded-result article[data-status='failure'] strong::before {
+  background: currentColor;
+}
+.wb-recorded-result article summary {
+  cursor: pointer;
+  color: #266745;
+  font-weight: 600;
+  padding-block: 4px;
+}
 .wb-recorded-result article + article {
   padding-top: 12px;
   border-top: 1px solid var(--rule);

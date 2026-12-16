@@ -29,7 +29,7 @@ test('the 0.9 announcement links to its dated article with all four demos', () =
   expect(pill?.publishedAt).toBe(date + 'T18:00:00Z');
   expect(pill?.runtime).toBeUndefined();
   expect(post?.body).toContain('<hb-workbench lesson="prose">');
-  expect(post?.body).toContain('<hb-workbench lesson="tools">');
+  expect(post?.body).toContain('<hb-workbench lesson="tool-grouping">');
   expect(post?.body).toContain('<hb-workbench lesson="http-retries">');
   expect(post?.body).toContain('<hb-workbench lesson="subagents">');
   expect(post?.body).not.toMatch(/<hb-(?:subagent|http-retry)-demo>/);

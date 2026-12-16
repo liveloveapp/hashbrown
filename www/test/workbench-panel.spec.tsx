@@ -1940,3 +1940,22 @@ test('an open inline Source falls back to highlighted files if the replay reject
   );
   expect(document.querySelector('[data-highlighted]')).toBeTruthy();
 });
+
+test('blog image spacing leaves the workbench poster at the player height', () => {
+  const css = readFileSync(
+    join(import.meta.dirname, '../src/components/blog/BlogPostView.module.css'),
+    'utf8',
+  );
+  const article = document.createElement('div');
+  article.className = 'markdown';
+  article.innerHTML =
+    '<img><div data-component="workbench-panel"><div><img></div></div>';
+  const [illustration, poster] = article.querySelectorAll('img');
+
+  const selector =
+    css.match(/(\.markdown img[^{}]+)\{\s*margin: 32px 0;/)?.[1].trim() ??
+    'never';
+
+  expect(illustration.matches(selector)).toBe(true);
+  expect(poster.matches(selector)).toBe(false);
+});

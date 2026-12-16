@@ -1,0 +1,9 @@
+ANGULAR · tool-grouping
+
+Scripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.
+
+Two successful lookups form one group.
+
+Order #1043 failed and stays separate.
+
+The group retains orders #1041 and #1042. Order #1043 remains visible with its timeout error.

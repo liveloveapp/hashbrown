@@ -5,6 +5,10 @@ import { workbenchActionLabels } from './workbench-recipes';
 /** Read-only view data. No SDK client, executor or application callbacks are needed. */
 export interface RecordedResult {
   readonly facts: readonly { label: string; value: string; status?: number }[];
+  readonly rows?: Extract<
+    WorkbenchFrame['release'],
+    { kind: 'tool-grouping' }
+  >['rows'];
   readonly runs?: Extract<
     WorkbenchFrame['release'],
     { kind: 'subagents' }
@@ -44,6 +48,8 @@ export function recordedResult(
   const last = frame.messages.at(-1);
   const answer = last?.role === 'assistant' ? last.content : undefined;
   const confidence = (value: number) => Math.round(value * 100) + '%';
+  if (lesson === 'tool-grouping' && frame.release?.kind === lesson)
+    return { facts, rows: frame.release.rows };
   if (lesson === 'subagents' && frame.release?.kind === lesson)
     return { facts, runs: frame.release.runs };
   if (lesson === 'http-retries' && frame.release?.kind === lesson)

@@ -1,10 +1,15 @@
 import type { WorkbenchLessonId } from './workbench-lessons';
 
-/** The fixed input shared by the in-browser scripted transports. */
-export const workbenchScriptedPrompt = 'Explain the returns policy.';
+/** The fixed input for a scripted browser scenario. */
+export function workbenchScriptedPrompt(lesson: string) {
+  return lesson === 'tool-grouping'
+    ? 'Check my last three orders.'
+    : 'Explain the returns policy.';
+}
 
 /** Short Live introductions describe the actual first action and the evidence to follow. */
 export const lessonPrompts: Record<WorkbenchLessonId, string> = {
+  'tool-grouping': 'Three order lookups return two matches and one error.',
   subagents:
     'Two subagents check the return window and receipt policy in parallel.',
   'http-retries': 'The endpoint rejects the first attempt with HTTP 429.',

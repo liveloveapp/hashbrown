@@ -20,12 +20,13 @@ import {
   mountWorkbench,
   type WorkbenchNavigation,
 } from '../../../runtime/workbench-view';
+import { OrderRows } from './order-rows';
 import { PlanCard } from './plan-card';
 
 /** Replay has no production client, model preparation, executor or persistence adapter. */
 @Component({
   selector: 'app-recorded-workbench',
-  imports: [PlanCard],
+  imports: [PlanCard, OrderRows],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div #host></div>
     <div #output class="wb-recorded-result">
@@ -39,6 +40,9 @@ import { PlanCard } from './plan-card';
               </div>
             }
           </dl>
+        }
+        @if (view.rows) {
+          <app-order-rows [rows]="view.rows" />
         }
         @for (run of view.runs; track run.subagentRunId) {
           <article [attr.data-status]="run.status">

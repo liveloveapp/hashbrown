@@ -340,6 +340,7 @@ export function resultSteps(
   );
   const evidence = { frames, complete, framework, add };
   switch (lesson) {
+    case 'tool-grouping':
     case 'subagents':
     case 'http-retries':
       releaseSteps(lesson, evidence);
@@ -385,7 +386,9 @@ export function resultSteps(
       'prompt',
       'Hashbrown',
       'Sends your prompt',
-      lesson === 'subagents' || lesson === 'http-retries'
+      lesson === 'tool-grouping' ||
+        lesson === 'subagents' ||
+        lesson === 'http-retries'
         ? 'Waiting for the scripted response.'
         : 'Waiting for the first response from the model.',
     );

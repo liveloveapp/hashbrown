@@ -128,6 +128,47 @@ function lessonPoints(
   });
 
   switch (lesson) {
+    case 'tool-grouping': {
+      const transport = file('runtime/workbench-release.ts');
+      const renderRows = file(
+        react ? 'react/src/OrderRows.tsx' : 'angular/src/app/order-rows.ts',
+      );
+      return {
+        ...chat(),
+        error: error(),
+        request: transport(
+          'Read server calls for this turn',
+          'const rows =',
+          'const result:',
+          'message.serverToolCalls',
+        ),
+        call: transport(
+          'Receive an order lookup',
+          'type: EventType.TOOL_CALL_START',
+          'type: EventType.TOOL_CALL_END',
+          'toolCallName:',
+        ),
+        handler: transport(
+          'Group consecutive successes',
+          'const grouped = groupServerToolCalls',
+          'const members =',
+          'const grouped = groupServerToolCalls',
+          'labels:',
+        ),
+        response: transport(
+          'Attach the error to one call',
+          'const failed = orderId',
+          'Order service timed out',
+          'Order service timed out',
+        ),
+        render: renderRows(
+          'Keep errors visible',
+          '<article',
+          '</article>',
+          react ? '{row.error &&' : '@if (row.error)',
+        ),
+      };
+    }
     case 'subagents':
     case 'http-retries': {
       const transport = file('runtime/workbench-release.ts');

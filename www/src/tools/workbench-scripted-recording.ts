@@ -9,7 +9,7 @@ export function requiresWorkbenchOpenAI(selection: string | undefined) {
   });
 }
 
-/** Captions for the two in-browser scenarios, synchronized with the SDK's completion. */
+/** Captions for the in-browser scenarios, synchronized with the SDK's completion. */
 export function workbenchScriptedRecordingCues(
   report: {
     readonly lesson: string;
@@ -18,6 +18,11 @@ export function workbenchScriptedRecordingCues(
   duration: number,
 ): readonly WorkbenchRecordingCue[] | undefined {
   const complete = report.phases['firstComplete'];
+  if (report.lesson === 'tool-grouping')
+    return [
+      [0, complete, 'Two successful lookups form one group.'],
+      [complete, duration / 2, 'Order #1043 failed and stays separate.'],
+    ];
   if (report.lesson === 'subagents')
     return [
       [0, complete, 'Research and Review start separate runs.'],

@@ -132,6 +132,11 @@ export const WORKBENCH_LESSON_FILES: Readonly<
   'generative-ui': chat,
   tools: chat,
   subagents: release,
+  'tool-grouping': lesson(
+    [react('ReleaseWorkbench.tsx'), react('OrderRows.tsx')],
+    [angular('release-workbench.ts'), angular('order-rows.ts')],
+    ['runtime/workbench-release.ts'],
+  ),
   'http-retries': release,
   debugging: lesson(
     [react('Workbench.tsx')],

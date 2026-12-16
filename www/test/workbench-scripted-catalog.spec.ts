@@ -1,3 +1,5 @@
+import { resultSteps } from '../examples/quickstart/runtime/workbench-result-steps';
+import { recordedResult } from '../examples/quickstart/runtime/workbench-recorded';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
@@ -130,3 +132,56 @@ test('mixed provider recordings still require OpenAI credentials', () => {
 
   expect(results).toEqual([true, true, false, false, true]);
 });
+
+for (const framework of ['react', 'angular'] as const) {
+  test(
+    framework +
+      ' groups two orders and preserves the failed third call in its own row',
+    () => {
+      const base = resolve(
+        import.meta.dirname,
+        '../public/video/docs',
+        workbenchMediaId('tool-grouping', framework),
+      );
+      const capture = parseWorkbenchCapture(
+        JSON.parse(readFileSync(base + '-capture.json', 'utf8')),
+      );
+
+      const events = capture?.events ?? [];
+      const steps = resultSteps(events, 1, 'tool-grouping', framework);
+      const snapshots = steps.map(
+        ({ index }) => recordedResult('tool-grouping', events[index])?.rows,
+      );
+
+      expect(capture).toMatchObject({ lesson: 'tool-grouping', framework });
+      expect(steps.map((step) => step.focus)).toEqual([
+        'request',
+        'call',
+        'handler',
+        'response',
+        'render',
+      ]);
+      expect(snapshots.map((rows) => rows?.length ?? 0)).toEqual([
+        0, 1, 1, 2, 2,
+      ]);
+      expect(snapshots[2]?.[0].calls.map((call) => call.label)).toEqual([
+        'Order #1041 found',
+        'Order #1042 found',
+      ]);
+      expect(snapshots[4]?.[1]).toMatchObject({
+        label: 'Order #1043 failed',
+        error: 'Order service timed out.',
+      });
+      expect(
+        new Set(
+          snapshots[4]?.flatMap((row) =>
+            row.calls.map((call) => call.toolCallId),
+          ),
+        ).size,
+      ).toBe(3);
+      expect(events.at(-1)?.status).toBe('complete');
+      for (const suffix of workbenchMediaSuffixes)
+        expect(existsSync(base + suffix), suffix).toBe(true);
+    },
+  );
+}

@@ -404,7 +404,7 @@ export function createWorkbenchResults(options: {
       node(
         'span',
         'wb-scripted-source',
-        lesson === 'subagents'
+        lesson !== 'http-retries'
           ? 'Scripted AG-UI events'
           : 'Scripted HTTP endpoint',
       ),

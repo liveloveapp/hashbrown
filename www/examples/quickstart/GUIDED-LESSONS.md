@@ -1,6 +1,6 @@
 # Guided workbench rollout
 
-All 31 lessons share the result and steps player in React and Angular. The original `tools` and `prose` lessons cover tool calls and Markdown citations. The table covers the six rollout waves. Two scripted scenarios follow. The production recovery recording uses the same player and its Live session requires a separate host.
+All 32 lessons share the result and steps player in React and Angular. The original `tools` and `prose` lessons cover tool calls and Markdown citations. The table covers the six rollout waves. Three scripted scenarios follow. The production recovery recording uses the same player and its Live session requires a separate host.
 
 | Wave | Lesson ID                 | Evidence to show and verify                                                                                                           |
 | ---- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -32,8 +32,9 @@ All 31 lessons share the result and steps player in React and Angular. The origi
 | 6    | `server-threads`          | After reload, show the competing save, stale 409 and explicit reload. Preserve unsaved chat until reload.                             |
 | 6    | `production-recovery`     | The entire post-reload capture is turn zero. Show the paused recovery, explicit resume and revision-one application receipt.          |
 
-The release post also embeds two browser-local scenarios. Both run the SDK against scripted responses. Neither sends a prompt to a provider.
+The release post embeds three browser-local scenarios alongside Prose. These scenarios run the SDK against scripted responses without a provider request.
 
+- `tool-grouping` groups two successful server calls and keeps the third order’s timeout separate. The group expands to show both original orders. The `tools` lesson covers browser tools and application state separately.
 - `subagents` links the overlapping Research and Review runs to their replies by `subagentRunId`. Research finishes while Review is still running.
 - `http-retries` runs `HttpTransport` against a simulated rejection. The first attempt returns HTTP 429. The second starts the response stream after HTTP 200.
 

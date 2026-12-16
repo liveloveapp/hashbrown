@@ -1,5 +1,8 @@
 import { type AGUIEvent, EventType } from '@ag-ui/core';
 import {
+  type Chat,
+  getServerToolCallLabel,
+  groupServerToolCalls,
   HttpTransport,
   type SubagentRun,
   type Transport,
@@ -7,6 +10,7 @@ import {
 import type { WorkbenchFrame, WorkbenchStore } from './workbench';
 import { createWorkbenchTransport } from './workbench-transport';
 import type {
+  OrderRow,
   ReleaseDemoKind,
   WorkbenchReleaseResult,
 } from './workbench-release-result';
@@ -33,6 +37,73 @@ function reply(
     { type: EventType.TEXT_MESSAGE_CONTENT, messageId, delta, subagentRunId },
     { type: EventType.TEXT_MESSAGE_END, messageId, subagentRunId },
   ];
+}
+
+function orderEvents(runId: string): AGUIEvent[][] {
+  const parentMessageId = runId + '-orders';
+  return [1041, 1042, 1043].map((orderId) => {
+    const toolCallId = runId + '-' + orderId;
+    const failed = orderId === 1043;
+    const step = {
+      v: 1,
+      kind: 'server',
+      toolCallId,
+      status: failed ? 'failed' : 'completed',
+      label: 'Order #' + orderId + (failed ? ' failed' : ' found'),
+      ...(failed
+        ? { error: { message: 'Order service timed out.', code: 'TIMEOUT' } }
+        : {}),
+    };
+    return [
+      {
+        type: EventType.TOOL_CALL_START,
+        toolCallId,
+        parentMessageId,
+        toolCallName: 'lookupOrder',
+      },
+      {
+        type: EventType.TOOL_CALL_ARGS,
+        toolCallId,
+        delta: JSON.stringify({ orderId }),
+      },
+      { type: EventType.TOOL_CALL_END, toolCallId },
+      { type: EventType.CUSTOM, name: 'b4.step', value: step },
+      {
+        type: EventType.TOOL_CALL_RESULT,
+        toolCallId,
+        messageId: toolCallId + '-result',
+        role: 'tool',
+        content: JSON.stringify(step.error ?? { orderId }),
+      },
+    ];
+  });
+}
+
+/** Group the SDK's server calls within one assistant message, retaining failed calls separately. */
+export function orderRows(
+  calls: readonly Chat.ServerToolCall[],
+): readonly OrderRow[] {
+  const grouped = groupServerToolCalls(calls, {
+    labels: {
+      lookupOrder: { group: (members) => members.length + ' orders found' },
+    },
+  });
+  return grouped.flatMap((row): OrderRow[] => {
+    if (row.kind !== 'group' && row.status !== 'complete') return [];
+    const members = row.kind === 'group' ? row.calls : [row];
+    return [
+      {
+        label: row.kind === 'group' ? row.label : getServerToolCallLabel(row),
+        calls: members.map((call) => ({
+          toolCallId: call.toolCallId,
+          label: getServerToolCallLabel(call),
+        })),
+        ...(row.kind !== 'group' && row.error
+          ? { error: row.error.message }
+          : {}),
+      },
+    ];
+  });
 }
 
 function subagentEvents(runId: string): AGUIEvent[][] {
@@ -128,14 +199,16 @@ export function createReleaseDemoTransport(
           onResponse(200);
           return eventResponse([
             [{ type: EventType.RUN_STARTED, threadId, runId }],
-            ...(kind === 'subagents'
-              ? subagentEvents(runId)
-              : [
-                  reply(
-                    runId + '-reply',
-                    'Returns are accepted within 30 days with a receipt.',
-                  ),
-                ]),
+            ...(kind === 'tool-grouping'
+              ? orderEvents(runId)
+              : kind === 'subagents'
+                ? subagentEvents(runId)
+                : [
+                    reply(
+                      runId + '-reply',
+                      'Returns are accepted within 30 days with a receipt.',
+                    ),
+                  ]),
             [
               {
                 type: EventType.RUN_FINISHED,
@@ -157,7 +230,11 @@ export function createReleaseWorkbenchTransport(
   store: WorkbenchStore,
   kind: string,
 ) {
-  if (kind !== 'subagents' && kind !== 'http-retries')
+  if (
+    kind !== 'tool-grouping' &&
+    kind !== 'subagents' &&
+    kind !== 'http-retries'
+  )
     throw new Error('Expected a scripted workbench lesson.');
   let runId: string | undefined;
   const delegate: Transport = {
@@ -202,6 +279,7 @@ export function createReleaseWorkbenchTransport(
 }
 
 interface ReleaseMessage {
+  readonly serverToolCalls?: readonly Chat.ServerToolCall[];
   readonly id?: string;
   readonly role: string;
   readonly content?: unknown;
@@ -282,8 +360,17 @@ export function observeRelease(
   const reply = replies.find(
     (message) => message.role === 'assistant',
   )?.content;
-  const result =
-    transport.kind === 'subagents'
+  const rows =
+    transport.kind === 'tool-grouping'
+      ? replies.flatMap((message) =>
+          message.role === 'assistant'
+            ? orderRows(message.serverToolCalls ?? [])
+            : [],
+        )
+      : [];
+  const result: WorkbenchReleaseResult | undefined = rows.length
+    ? { kind: 'tool-grouping', rows }
+    : transport.kind === 'subagents'
       ? releaseResult(subagents, replies, transport.runId)
       : previous?.kind === 'http-retries' && typeof reply === 'string'
         ? { ...previous, reply }

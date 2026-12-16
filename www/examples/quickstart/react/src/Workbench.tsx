@@ -309,7 +309,11 @@ export function Workbench() {
     {
       id: '1',
       label:
-        lesson.protocol === 'scripted' ? 'Returns policy' : 'Two-step plan',
+        lesson.id === 'tool-grouping'
+          ? 'Order lookup'
+          : lesson.protocol === 'scripted'
+            ? 'Returns policy'
+            : 'Two-step plan',
     },
   ]);
   const [workspace] = useState(() => ({}));
@@ -360,6 +364,7 @@ function liveClient({
   if (host === 'loopback') return ServerWorkbenchConversation;
   switch (id) {
     case 'subagents':
+    case 'tool-grouping':
     case 'http-retries':
       return ReleaseWorkbenchConversation;
     case 'production-recovery':

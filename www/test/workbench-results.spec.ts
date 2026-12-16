@@ -832,7 +832,7 @@ for (const id of ['decisions', 'ui-selection'] as const) {
   });
 }
 
-for (const lesson of ['subagents', 'http-retries'] as const) {
+for (const lesson of ['tool-grouping', 'subagents', 'http-retries'] as const) {
   test(
     lesson +
       ' identifies scripted input before a run, during Live, and on replay',

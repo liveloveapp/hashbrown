@@ -49,6 +49,7 @@ The local server uses the real OpenAI adapter, keeps the model and output limit 
 | [System instructions](/docs/angular/concept/system-instructions)                    | `/angular.html?lesson=system-instructions`     | Browser declaration and public effective policy at provider mapping.       |
 | [Generative UI](/docs/angular/concept/components)                                   | `/angular.html?lesson=generative-ui`           | Streamed props and the trusted SummaryCard.                                |
 | [Tools](/docs/angular/concept/functions)                                            | `/angular.html?lesson=tools`                   | Browser context, tool result, and continuation.                            |
+| [Tool grouping](/docs/angular/concept/functions#display-tool-steps)                 | `/angular.html?lesson=tool-grouping`           | Consecutive successes share a row. A failed order lookup stays separate.   |
 | [Structured output](/docs/angular/concept/structured-output)                        | `/angular.html?lesson=structured-output`       | Plain typed plan data rendered by the application.                         |
 | [Streaming](/docs/angular/concept/streaming)                                        | `/angular.html?lesson=streaming`               | Partial title text and resolved steps.                                     |
 | [Schemas](/docs/angular/concept/schema)                                             | `/angular.html?lesson=schemas`                 | The exact response contract and application validation.                    |
@@ -78,7 +79,7 @@ The local server uses the real OpenAI adapter, keeps the model and output limit 
 
 ## Inspect and replay
 
-Recordings contain immutable snapshots of each turn. Playback makes no provider requests, executes no tools, and cannot commit application changes. The subagent and HTTP retry examples run the SDK against scripted responses in the browser. QuickJS executes application scripts locally.
+Recordings contain immutable snapshots of each turn. Playback makes no provider requests, executes no tools, and cannot commit application changes. The tool grouping, subagent and HTTP retry examples run the SDK against scripted responses in the browser. QuickJS executes application scripts locally.
 
 A refresh clears in-memory conversations. A saved text exchange can restore user and assistant messages. Resuming pending work requires a server checkpoint.
 

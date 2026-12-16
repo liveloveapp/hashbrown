@@ -57,6 +57,7 @@ test('groups every lesson exactly once in sidebar order', () => {
       [
         'generative-ui',
         'tools',
+        'tool-grouping',
         'javascript-runtime',
         'structured-output',
         'streaming',

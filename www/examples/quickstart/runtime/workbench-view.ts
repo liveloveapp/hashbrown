@@ -540,9 +540,7 @@ export function mountWorkbench(
       ? getWorkbenchUiPrompts(commands.lesson.id)
       : undefined;
   const prompts =
-    (scripted
-      ? [workbenchScriptedPrompt, workbenchScriptedPrompt]
-      : undefined) ??
+    (scripted ? [workbenchScriptedPrompt(commands.lesson.id)] : undefined) ??
     (commands.lesson?.id === 'local-models'
       ? [
           'Create a two-step plan to outline and record a trusted UI demo.',
@@ -785,7 +783,7 @@ export function mountWorkbench(
     )
       return;
     following = true;
-    commands.send(scripted ? workbenchScriptedPrompt : prompt.value.trim());
+    commands.send(scripted ? prompts[0] : prompt.value.trim());
     if (!scripted) prompt.value = '';
   };
   const debugControls = element('div', '', 'wb-debug-controls');

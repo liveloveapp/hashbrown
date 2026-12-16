@@ -19,6 +19,7 @@ export type WorkbenchLessonId =
   | 'predictions'
   | 'ui-selection'
   | 'generative-ui'
+  | 'tool-grouping'
   | 'tools'
   | 'structured-output'
   | 'streaming'
@@ -100,6 +101,7 @@ export const workbenchLessonGroups: readonly {
     lessons: [
       'generative-ui',
       'tools',
+      'tool-grouping',
       'javascript-runtime',
       'structured-output',
       'streaming',
@@ -158,6 +160,14 @@ export const workbenchLessons: readonly WorkbenchLesson[] = [
     inspector: 'Requests',
     protocol: 'chat',
     endpoint: '/api/workbench/tools',
+  },
+  {
+    id: 'tool-grouping',
+    title: 'Tool grouping',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
   },
   {
     id: 'javascript-runtime',

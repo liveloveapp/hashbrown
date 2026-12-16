@@ -506,7 +506,15 @@ export class Workbench {
   protected readonly structured =
     getWorkbenchLesson(window.location.search).format === 'structured';
   protected readonly conversations = signal([
-    { id: '1', label: this.scripted ? 'Returns policy' : 'Two-step plan' },
+    {
+      id: '1',
+      label:
+        getWorkbenchLesson(window.location.search).id === 'tool-grouping'
+          ? 'Order lookup'
+          : this.scripted
+            ? 'Returns policy'
+            : 'Two-step plan',
+    },
   ]);
   private readonly workspace = {};
   protected readonly activeId = signal('1');

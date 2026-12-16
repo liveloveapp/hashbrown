@@ -179,6 +179,7 @@ export const workbenchLessonIcons: Readonly<
   'ui-chatbot': 'messages',
   'generative-ui': 'layout',
   tools: 'wrench',
+  'tool-grouping': 'wrench',
   'structured-output': 'braces',
   streaming: 'activity',
   schemas: 'file-code',

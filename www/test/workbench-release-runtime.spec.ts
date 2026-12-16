@@ -3,6 +3,7 @@ import { createWorkbenchStore } from '../examples/quickstart/runtime/workbench';
 import {
   createReleaseWorkbenchTransport,
   isWorkbenchReleaseResult,
+  orderRows,
   releaseDisplayResult,
   releaseResult,
 } from '../examples/quickstart/runtime/workbench-release';
@@ -184,4 +185,37 @@ test('cancellation during retry backoff cannot append a success to a new turn', 
   await expect(pending).resolves.toMatchObject({ done: true });
   expect(store.getSnapshot().frame?.kind).toBe('user');
   expect(store.getSnapshot().frame?.release).toBeUndefined();
+});
+
+test('a failure between two successful order lookups prevents grouping', () => {
+  const call = {
+    name: 'lookupOrder',
+    kind: 'server',
+    status: 'complete',
+    args: null,
+    outcome: 'success',
+  } as const;
+  const calls = [
+    { ...call, toolCallId: 'a', label: 'Order #1' },
+    {
+      ...call,
+      toolCallId: 'b',
+      label: 'Order #2 failed',
+      outcome: 'failure' as const,
+      error: { message: 'Timed out' },
+    },
+    { ...call, toolCallId: 'c', label: 'Order #3' },
+  ];
+
+  const rows = orderRows(calls);
+
+  expect(rows.map((row) => row.calls.map((item) => item.toolCallId))).toEqual([
+    ['a'],
+    ['b'],
+    ['c'],
+  ]);
+  expect(rows[1].error).toBe('Timed out');
+  expect(
+    isWorkbenchReleaseResult({ kind: 'tool-grouping', rows: [{ calls: [] }] }),
+  ).toBe(false);
 });

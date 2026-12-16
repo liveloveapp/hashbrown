@@ -905,7 +905,11 @@ try {
           await page.close();
         }
       }
-      if (lesson.id === 'subagents' || lesson.id === 'http-retries') {
+      if (
+        lesson.id === 'tool-grouping' ||
+        lesson.id === 'subagents' ||
+        lesson.id === 'http-retries'
+      ) {
         report.push(
           await verifyScriptedWorkbench({
             browser,

@@ -36,6 +36,9 @@ for (const sdk of ['react', 'angular'] as const) {
     sdk + ' teaching excerpts carry actual SDK, runtime and server lines',
     async () => {
       const examples = [
+        ['tool-grouping', 'handler', 'groupServerToolCalls'],
+        ['tool-grouping', 'response', 'Order service timed out'],
+        ['tool-grouping', 'render', 'row.error'],
         ['subagents', 'request', 'EventType.SUBAGENT_STARTED'],
         [
           'subagents',

@@ -8,6 +8,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { OrderRows } from './order-rows';
 import { chatResource } from '@hashbrownai/angular';
 import {
   createReleaseWorkbenchTransport,
@@ -25,12 +26,15 @@ import { createRecipeWorkbenchSession } from './recipe-workbench-session';
 /** Uses Angular chatResource to observe scripted AG-UI events and real HTTP retry behavior. */
 @Component({
   selector: 'app-release-workbench-conversation',
+  imports: [OrderRows],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div #shell></div>
     <div #live class="wb-recorded-result">
       @let frame = session.snapshot().frame;
       @let result = displayResult();
-      @if (result?.kind === 'subagents') {
+      @if (result?.kind === 'tool-grouping') {
+        <app-order-rows [rows]="result.rows" />
+      } @else if (result?.kind === 'subagents') {
         @for (run of result.runs; track run.subagentRunId) {
           <article [attr.data-status]="run.status">
             <strong>{{ run.name }} · {{ run.status }}</strong>
@@ -73,7 +77,8 @@ export class ReleaseWorkbenchConversation implements AfterViewInit {
     {
       send: () => {
         this.previousError = this.chat.error();
-        this.chat.sendMessage(this.session.store.send(workbenchScriptedPrompt));
+        const prompt = workbenchScriptedPrompt(this.transport.kind);
+        this.chat.sendMessage(this.session.store.send(prompt));
       },
       stop: () => this.stop(),
       reset: () => {
@@ -90,7 +95,10 @@ export class ReleaseWorkbenchConversation implements AfterViewInit {
     getWorkbenchLesson(window.location.search).id,
   );
   private readonly chat = chatResource({
-    system: 'Demonstrate the returns policy.',
+    system:
+      this.transport.kind === 'tool-grouping'
+        ? 'Check the order history.'
+        : 'Demonstrate the returns policy.',
     debounce: 0,
     transport: this.transport,
   });

@@ -1,3 +1,4 @@
+import { OrderRows } from './OrderRows';
 import { useChat } from '@hashbrownai/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -34,7 +35,10 @@ export function ReleaseWorkbenchConversation({
     ),
   );
   const chat = useChat({
-    system: 'Demonstrate the returns policy.',
+    system:
+      transport.kind === 'tool-grouping'
+        ? 'Check the order history.'
+        : 'Demonstrate the returns policy.',
     debounceTime: 0,
     transport,
   });
@@ -44,7 +48,7 @@ export function ReleaseWorkbenchConversation({
     commands.current = {
       send: () => {
         previousError.current = chat.error;
-        chat.sendMessage(store.send(workbenchScriptedPrompt));
+        chat.sendMessage(store.send(workbenchScriptedPrompt(transport.kind)));
       },
       stop,
       reset: () => {
@@ -84,6 +88,9 @@ export function ReleaseWorkbenchConversation({
       {live &&
         createPortal(
           <div className="wb-recorded-result">
+            {result?.kind === 'tool-grouping' && (
+              <OrderRows rows={result.rows} />
+            )}
             {result?.kind === 'subagents' &&
               result.runs.map((run) => (
                 <article key={run.subagentRunId} data-status={run.status}>

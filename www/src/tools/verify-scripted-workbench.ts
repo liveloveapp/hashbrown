@@ -46,7 +46,7 @@ export async function verifyScriptedWorkbench({
     const results = page.locator('.wb-results:visible');
     const send = results.locator('[data-send]');
     await expect(results.locator('textarea')).toHaveValue(
-      workbenchScriptedPrompt,
+      workbenchScriptedPrompt(lesson),
     );
     await expect(results.locator('textarea')).not.toBeEditable();
     await expect(send).toHaveText('Run');
@@ -56,7 +56,26 @@ export async function verifyScriptedWorkbench({
     await page.mouse.move(1, 1);
     await expect(results.locator('.wb-recorded')).toHaveText(/Complete/);
     const output = results.locator('.wb-recorded-result:visible');
-    if (lesson === 'subagents') {
+    if (lesson === 'tool-grouping') {
+      const rows = output.locator('article');
+      await expect(rows).toHaveCount(2);
+      const summary = rows.first().locator('summary');
+      await expect(summary).toHaveText('2 orders found');
+      await expect(rows.last().locator('strong')).toHaveText(
+        'Order #1043 failed',
+      );
+      await expect(rows.last().locator('p')).toHaveText(
+        'Order service timed out.',
+      );
+      if (!recording) {
+        await summary.click();
+        await expect(rows.first().locator('p')).toHaveText([
+          'Order #1041 found',
+          'Order #1042 found',
+        ]);
+        await expect(rows.last()).toBeVisible();
+      }
+    } else if (lesson === 'subagents') {
       await expect(
         output.locator('article[data-status="complete"] strong'),
       ).toHaveText(['Research · complete', 'Review · complete']);

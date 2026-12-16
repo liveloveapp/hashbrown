@@ -7,6 +7,70 @@ export function releaseSteps(
   lesson: ReleaseDemoKind,
   { frames, add, framework }: TurnEvidence,
 ) {
+  if (lesson === 'tool-grouping') {
+    for (const item of frames) {
+      const { kind, release, payload } = item.frame;
+      if (kind === 'request')
+        add(
+          item,
+          'request',
+          'Hashbrown',
+          'Starts an order check',
+          'The chat receives server tool events. No browser tool executes.',
+          undefined,
+          { label: 'Chat request', data: payload },
+        );
+      if (release?.kind !== lesson) continue;
+      const { rows } = release;
+      const detail = { label: 'Display rows', data: rows };
+      const failure = rows.find((row) => row.error);
+      const group = rows.find((row) => row.calls.length > 1);
+      if (kind === 'parsed') {
+        if (failure)
+          add(
+            item,
+            'response',
+            'Server',
+            failure.label,
+            'A failed call breaks the group. Its error stays with the affected order.',
+            undefined,
+            detail,
+          );
+        else if (group)
+          add(
+            item,
+            'handler',
+            'Hashbrown',
+            'Groups matching successes',
+            'Both lookupOrder calls succeeded consecutively. The group retains both call IDs and labels.',
+            undefined,
+            detail,
+          );
+        else
+          add(
+            item,
+            'call',
+            'Server',
+            rows[0].label,
+            'A single successful lookup appears as an individual call.',
+            undefined,
+            detail,
+          );
+      } else if (kind === 'complete' && group && failure) {
+        add(
+          item,
+          'render',
+          'Renderer',
+          'Shows two rows',
+          framework +
+            ' renders the successful orders together and keeps the failed lookup visible.',
+          undefined,
+          detail,
+        );
+      }
+    }
+    return;
+  }
   // React can expose the two start events separately. Seek to the first
   // concurrent snapshot when available, keeping partial runs inspectable.
   const concurrent =

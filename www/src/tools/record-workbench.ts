@@ -303,7 +303,7 @@ for (const report of reports) {
   if (report.source === 'scripted') {
     writeFileSync(
       `${base}-transcript.txt`,
-      `${report.framework.toUpperCase()} · ${report.lesson}\n\nScripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.\n\n${cues.map(([, , text]) => text).join('\n\n')}\n\n${report.lesson === 'subagents' ? 'Research reports a 30-day return window. Review finishes independently and confirms that a receipt is required.' : 'HttpTransport waits after the simulated rejection, then receives HTTP 200 on the second attempt within the same turn. Returns are accepted within 30 days with a receipt.'}\n`,
+      `${report.framework.toUpperCase()} · ${report.lesson}\n\nScripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.\n\n${cues.map(([, , text]) => text).join('\n\n')}\n\n${report.lesson === 'tool-grouping' ? 'The group retains orders #1041 and #1042. Order #1043 remains visible with its timeout error.' : report.lesson === 'subagents' ? 'Research reports a 30-day return window. Review finishes independently and confirms that a receipt is required.' : 'HttpTransport waits after the simulated rejection, then receives HTTP 200 on the second attempt within the same turn. Returns are accepted within 30 days with a receipt.'}\n`,
     );
   } else {
     writeFileSync(

@@ -15,6 +15,22 @@ export interface DocsDemoMedia {
 
 /** Recorded documentation demos, shared across React and Angular guides. */
 export const DOCS_DEMOS = {
+  'canonical-workbench-tool-grouping-react': {
+    title: 'React workbench: tool grouping.',
+    caption:
+      'Two successful order lookups share a row. A third lookup times out and stays visible.',
+    recording:
+      'Hashbrown React groups server tool calls from scripted AG-UI events. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-tool-grouping-angular': {
+    title: 'Angular workbench: tool grouping.',
+    caption:
+      'Two successful order lookups share a row. A third lookup times out and stays visible.',
+    recording:
+      'Hashbrown Angular groups server tool calls from scripted AG-UI events. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
   'canonical-workbench-subagents-react': {
     title: 'React workbench: subagents.',
     caption:

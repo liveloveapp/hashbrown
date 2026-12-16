@@ -255,6 +255,7 @@ test('lesson queries resolve only allowlisted metadata and safe endpoints', asyn
   expect(workbenchLessons.map((lesson) => lesson.id)).toEqual([
     'generative-ui',
     'tools',
+    'tool-grouping',
     'javascript-runtime',
     'local-models',
     'structured-output',
