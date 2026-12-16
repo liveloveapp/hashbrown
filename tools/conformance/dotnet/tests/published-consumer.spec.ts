@@ -264,7 +264,8 @@ try {
     );
     await fs.writeFile(root + '/' + location + '/index.js', '');
   }
-  await fs.writeFile(root + '/package.json', JSON.stringify({ dependencies }));
+  const { overrides } = ${publishedManifest};
+  await fs.writeFile(root + '/package.json', JSON.stringify({ dependencies, overrides }));
   await fs.writeFile(root + '/package-lock.json', JSON.stringify({ packages }));
   await fs.writeFile(
     root + '/node_modules/.package-lock.json',
