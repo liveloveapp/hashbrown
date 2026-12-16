@@ -36,9 +36,12 @@ function reset() {
 
 /**
  * Reset, then stub `fetch`: the index URL answers with `indexResponse()`
- * (the `INDEX` by default); chat requests hang.
+ * (the `INDEX` by default); chat requests hang unless a response is supplied.
  */
-function stubFetch(indexResponse: () => Response = () => Response.json(INDEX)) {
+function stubFetch(
+  indexResponse: () => Response = () => Response.json(INDEX),
+  chatResponse?: () => Response,
+) {
   reset();
   const chatBodies: string[] = [];
   const fetchMock = vi.fn(
@@ -47,7 +50,7 @@ function stubFetch(indexResponse: () => Response = () => Response.json(INDEX)) {
         return indexResponse();
       }
       chatBodies.push(String(init?.body ?? ''));
-      return new Promise<Response>(() => undefined);
+      return chatResponse?.() ?? new Promise<Response>(() => undefined);
     },
   );
   vi.stubGlobal('fetch', fetchMock);
@@ -265,4 +268,77 @@ test('blank queries and duplicate submissions never send a second request', asyn
   expect(
     queryInput()?.form?.querySelector('button[type="submit"]:disabled'),
   ).not.toBeNull();
+});
+
+test('a failed search stream still lets readers follow an API match', async () => {
+  stubFetch(
+    undefined,
+    () =>
+      new Response(
+        'data: {"type":"RUN_ERROR","message":"Model unavailable"}\n\n',
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      ),
+  );
+  mount();
+  await open();
+  type('useUiChat React');
+
+  await act(async () => queryInput()?.form?.requestSubmit());
+  await vi.waitFor(() =>
+    expect(dialog()?.querySelector('[role="status"]')).not.toBeNull(),
+  );
+
+  const match = dialog()?.querySelector('a');
+  expect(match?.getAttribute('href')).toBe('/api/react/useUiChat');
+  expect(match?.textContent).toContain('useUiChat');
+  expect(dialog()?.textContent).not.toContain('Model unavailable');
+  act(() => {
+    match?.addEventListener('click', (e) => e.preventDefault());
+    match?.click();
+  });
+  expect(dialog()).toBeNull();
+});
+
+test('keyword results can be refined and cleared when chat is offline', async () => {
+  stubFetch(undefined, () => new Response(null, { status: 503 }));
+  mount();
+  await open();
+  type('components');
+
+  await act(async () => queryInput()?.form?.requestSubmit());
+  await vi.waitFor(() => expect(dialog()?.querySelector('a')).not.toBeNull());
+
+  expect(dialog()?.querySelector('a')?.getAttribute('href')).toBe(
+    '/docs/react/concept/components',
+  );
+  type('missing-symbol-xyz');
+  expect(dialog()?.querySelector('a')).toBeNull();
+  expect(dialog()?.textContent).toContain('No keyword matches');
+  type('');
+  expect(dialog()?.querySelector('[role="status"]')).toBeNull();
+});
+
+test('keyword search ranks an exact qualified API name above partial matches', async () => {
+  const index = {
+    ...INDEX,
+    apiReferences: [
+      INDEX.apiReferences,
+      '|/api/core/s.StringType|s.StringType|Interface|@hashbrownai/core|',
+      '|/api/core/s.string|s.string|Function|@hashbrownai/core|',
+    ].join('\n'),
+  };
+  stubFetch(
+    () => Response.json(index),
+    () => new Response(null, { status: 503 }),
+  );
+  mount();
+  await open();
+  type(' S.STRING ');
+
+  await act(async () => queryInput()?.form?.requestSubmit());
+  await vi.waitFor(() => expect(dialog()?.querySelector('a')).not.toBeNull());
+
+  expect(dialog()?.querySelector('a')?.getAttribute('href')).toBe(
+    '/api/core/s.string',
+  );
 });
