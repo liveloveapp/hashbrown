@@ -184,6 +184,11 @@ function sourceFiles(pkg: ApiPackage): Map<string, string> {
   const entry = path.join(MONOREPO_ROOT, 'packages', pkg.alias, 'src/index.ts');
   const program = ts.createProgram([entry], {
     moduleResolution: ts.ModuleResolutionKind.Bundler,
+    paths: {
+      '@hashbrownai/core': [
+        path.join(MONOREPO_ROOT, 'packages/core/src/index.ts'),
+      ],
+    },
     jsx: ts.JsxEmit.Preserve,
     noLib: true,
     types: [],
@@ -208,6 +213,35 @@ function sourceFiles(pkg: ApiPackage): Map<string, string> {
       );
   }
   return files;
+}
+
+/**
+ * External dependencies are absent from an extracted entry point. Preserve the
+ * framework URLs for declarations that its public barrel re-exports from core.
+ * References within those declarations still link to the defining package.
+ */
+function reExportedMembers(
+  pkg: ApiPackage,
+  sources: Map<string, string>,
+): ApiMember[] {
+  const core: ApiMember = JSON.parse(
+    fs.readFileSync(
+      path.join(MONOREPO_ROOT, 'dist/reports/core.api.json'),
+      'utf-8',
+    ),
+  );
+  const entry = core.members?.find((member) => member.kind === 'EntryPoint');
+  return (entry?.members ?? [])
+    .filter((member) =>
+      sources.get(member.name)?.startsWith('packages/core/src/'),
+    )
+    .map((member) => ({
+      ...member,
+      canonicalReference: member.canonicalReference.replace(
+        '@hashbrownai/core!',
+        pkg.name + '!',
+      ) as CanonicalReference,
+    }));
 }
 
 async function rollupApiReport(pkg: ApiPackage): Promise<ApiReport> {
@@ -406,15 +440,17 @@ async function rollupApiReport(pkg: ApiPackage): Promise<ApiReport> {
     }
   }
 
-  await recursivelyParseDocs(apiReport);
-
   const entryPoint = apiReport.members?.find(
     (member) => member.kind === 'EntryPoint',
   );
 
   const sources = pkg.alias === 'core' ? undefined : sourceFiles(pkg);
   const symbols = new Map<string, ApiMember[]>();
-  const members = filterPublicApiMembers(entryPoint?.members ?? []);
+  const members = filterPublicApiMembers([
+    ...(entryPoint?.members ?? []),
+    ...(sources ? reExportedMembers(pkg, sources) : []),
+  ]);
+  for (const member of members) await recursivelyParseDocs(member);
 
   members.forEach((member) => {
     if (!symbols.has(member.name)) {
