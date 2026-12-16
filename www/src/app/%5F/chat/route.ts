@@ -38,10 +38,16 @@ export async function POST(request: Request): Promise<Response> {
     request.signal.addEventListener('abort', abort, { once: true });
   }
   const cleanup = () => request.signal.removeEventListener('abort', abort);
+  const baseURL = getEnv('OPENAI_BASE_URL');
+  const configured = getEnv('OPENAI_MODEL');
+  // Preserve custom gateway deployment names, even if they match an old alias.
+  const retired =
+    (!baseURL || new URL(baseURL).hostname === 'api.openai.com') &&
+    (configured === 'gpt-5-nano' || configured === 'gpt-5-nano-2025-08-07');
   const stream = HashbrownOpenAI.stream.text({
     apiKey,
-    baseURL: getEnv('OPENAI_BASE_URL'),
-    model: getEnv('OPENAI_MODEL') ?? 'gpt-5-nano',
+    baseURL,
+    model: !configured || retired ? 'gpt-6-luna' : configured,
     input,
     signal: abortController.signal,
     reasoning: { effort: 'low' },

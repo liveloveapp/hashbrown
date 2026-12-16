@@ -13,6 +13,7 @@ import {
 } from 'react';
 import type { SearchIndex } from '../../lib/search-index';
 import { CloseIcon, LoaderIcon } from '../site/icons';
+import { KeywordResults } from './KeywordResults';
 import { searchSystemPrompt } from './search-prompt';
 import {
   SEARCH_RESULT_COMPONENTS,
@@ -180,12 +181,10 @@ function SearchDialog({ open, index, indexFailed, onClose }: SearchPanelProps) {
               Search couldn’t load. Close it and try again.
             </p>
           )}
-          {chat.error && !chat.isLoading && (
-            <p className={styles.error} role="alert">
-              Search failed. Try again.
-            </p>
-          )}
-          {message && <section>{message.ui}</section>}
+          {chat.error && !chat.isLoading
+            ? index &&
+              query.trim() && <KeywordResults index={index} query={query} />
+            : message && <section>{message.ui}</section>}
         </div>
       </div>
     </SearchOverlayContext.Provider>
