@@ -233,3 +233,36 @@ test('says so when the index fails to load, and keeps search disabled', async ()
       ?.disabled,
   ).toBe(true);
 });
+
+test('a visible close control returns focus without a keyboard', async () => {
+  stubFetch();
+  const { trigger } = mount();
+  trigger.focus();
+  await open();
+
+  act(() =>
+    document
+      .querySelector<HTMLButtonElement>('[aria-label="Close search"]')
+      ?.click(),
+  );
+
+  expect(dialog()).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+test('blank queries and duplicate submissions never send a second request', async () => {
+  const { chatBodies } = stubFetch();
+  mount();
+  await open();
+  type('   ');
+
+  await act(async () => queryInput()?.form?.requestSubmit());
+
+  expect(chatBodies).toHaveLength(0);
+  type('tools');
+  await act(async () => queryInput()?.form?.requestSubmit());
+  await vi.waitFor(() => expect(chatBodies).toHaveLength(1));
+  expect(
+    queryInput()?.form?.querySelector('button[type="submit"]:disabled'),
+  ).not.toBeNull();
+});

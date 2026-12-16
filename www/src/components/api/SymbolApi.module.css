@@ -42,3 +42,10 @@
 .memberLink:hover {
   background: var(--color-code-bg);
 }
+
+@media screen and (max-width: 767px) {
+  .memberLink {
+    min-height: var(--control-lg);
+    align-content: center;
+  }
+}

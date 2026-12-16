@@ -10,7 +10,7 @@
       display: none;
 
       &.active {
-        display: grid;
+        display: flex;
       }
     }
   }
@@ -18,15 +18,9 @@
   > li {
     display: flex;
 
-    /* The package list and its symbol list side by side, each as wide as
-       the menu less its inset, so sliding the window by the menu's width
-       brings the second into the first's place. --nav-inset puts the row
-       text on the gutter in the sidebar; the mobile menu pads its own. */
     &.section {
-      display: grid;
-      grid-template-columns: repeat(2, 100%);
-      column-gap: calc(2 * var(--nav-inset, 0px));
-      align-items: flex-start;
+      flex-direction: column;
+      gap: var(--space-1);
       padding: 0 var(--nav-inset, 0px);
     }
 
@@ -62,14 +56,13 @@
       justify-content: space-between;
     }
 
-    > .children {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-1);
+    button[aria-expanded='true'] {
+      justify-content: flex-start;
+    }
 
-      > button {
-        justify-content: flex-start;
-      }
+    a[aria-current] {
+      background: var(--color-highlight);
+      color: var(--color-ink);
     }
   }
 }

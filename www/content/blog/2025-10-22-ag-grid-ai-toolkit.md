@@ -1,18 +1,14 @@
 ---
 title: Controlling AG Grid with Natural Language using Hashbrown
 slug: 2025-10-22-ag-grid-ai-toolkit
-description: Hashbrown v0.3 introduces support for open-weight models via Ollama, MCP server integration, simplified UI schemas, new prompt helpers, and a redesigned docs site. Build generative UIs with free, open-source models.
+description: Connect AG Grid’s AI Toolkit to a Hashbrown tool so people can group, pivot, filter and sort a financial dataset in plain language.
 tags:
   - story
 team:
   - mike
 ---
 
-AG Grid introduced the `AiToolkitModule` in v34.3.0, providing a set of utilities for connecting the grid with LLMs. The documentation walks through building a natural-language input for setting the grid state. We took AG Grid’s finance demo and paired this new toolkit with Hashbrown’s tool-calling primitives so an assistant can group, pivot, filter, and sort the grid on demand:
-
-<div style="position: relative; padding-bottom: 64.90384615384616%; height: 0;"><iframe src="https://www.loom.com/embed/318817ba886e41f89fb174c350c1905b?sid=6962236a-1f74-4ea4-99cd-1f852ef9a5a7" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe></div>
-
----
+AG Grid introduced the `AiToolkitModule` in v34.3.0, providing a set of utilities for connecting the grid with LLMs. The documentation walks through building a natural-language input for setting the grid state. We took AG Grid’s finance demo and paired this new toolkit with Hashbrown’s tool-calling primitives so an assistant can group, pivot, filter, and sort the grid on demand.
 
 You can check out the [code at this repo](https://github.com/MikeRyanDev/ag-grid-with-hashbrown) (it's under `/finance/react`). Here’s how it works and why it’s useful.
 

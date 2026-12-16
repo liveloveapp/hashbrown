@@ -12,6 +12,7 @@ import {
 import fs from 'fs';
 import path from 'path';
 import prettier from 'prettier';
+import ts from 'typescript';
 import { fileURLToPath } from 'url';
 import {
   ApiDocs,
@@ -124,6 +125,41 @@ function createApiReport(pkg: ApiPackage) {
       content.replace(new RegExp(pkg.name, 'g'), pkg.rewriteName),
     );
   }
+}
+
+/**
+ * Resolve public re-exports to their implementation files while the source
+ * tree is available. Angular bundles declarations into a single file and
+ * React's declarations lose the distinction between .ts and .tsx.
+ */
+function sourceFiles(pkg: ApiPackage): Map<string, string> {
+  const entry = path.join(MONOREPO_ROOT, 'packages', pkg.alias, 'src/index.ts');
+  const program = ts.createProgram([entry], {
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    jsx: ts.JsxEmit.Preserve,
+    noLib: true,
+    types: [],
+    noDtsResolution: true,
+  });
+  const checker = program.getTypeChecker();
+  const source = program.getSourceFile(entry);
+  const moduleSymbol = source && checker.getSymbolAtLocation(source);
+  if (!moduleSymbol) throw new Error(`Cannot read exports from ${entry}`);
+
+  const files = new Map<string, string>();
+  for (const exported of checker.getExportsOfModule(moduleSymbol)) {
+    const symbol =
+      exported.flags & ts.SymbolFlags.Alias
+        ? checker.getAliasedSymbol(exported)
+        : exported;
+    const file = symbol.declarations?.[0]?.getSourceFile().fileName;
+    if (file)
+      files.set(
+        exported.name,
+        path.relative(MONOREPO_ROOT, file).split(path.sep).join('/'),
+      );
+  }
+  return files;
 }
 
 async function rollupApiReport(pkg: ApiPackage): Promise<ApiReport> {
@@ -328,6 +364,7 @@ async function rollupApiReport(pkg: ApiPackage): Promise<ApiReport> {
     (member) => member.kind === 'EntryPoint',
   );
 
+  const sources = pkg.alias === 'core' ? undefined : sourceFiles(pkg);
   const symbols = new Map<string, ApiMember[]>();
   const members = filterPublicApiMembers(entryPoint?.members ?? []);
 
@@ -353,7 +390,7 @@ async function rollupApiReport(pkg: ApiPackage): Promise<ApiReport> {
             name,
             canonicalReference: simplifiedReference as CanonicalReference,
             kind: firstMember.kind,
-            fileUrlPath: firstMember.fileUrlPath,
+            fileUrlPath: sources?.get(name) ?? firstMember.fileUrlPath,
             isDeprecated,
             members,
           },

@@ -9,15 +9,15 @@
 .header {
   display: flex;
   justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .header > h1 {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--color-ink);
-  font:
-    600 24px/32px var(--font-code);
+  font: 600 24px/32px var(--font-code);
 }
 
 .header > h1:first-child {

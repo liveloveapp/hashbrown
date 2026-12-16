@@ -32,6 +32,8 @@ const PAGES = [
   '/unstuck',
   '/api',
   '/api/react/useUiChat',
+  '/api/angular/ChatResourceRef',
+  '/api/core/Chat.ServerToolCallSource',
   '/api/dotnet/Hashbrown.AspNetCore.NativeSessionEndpointConfiguration',
   '/api/dotnet/Hashbrown.AspNetCore.PostgresNativeSessionJournal',
   '/docs/react/start/quick',
@@ -45,7 +47,15 @@ const PAGES = [
 ];
 
 /** Pages the open mobile menu is checked on: it opens on their menu. */
-const MENU_PAGES = ['/docs/react/start/quick', '/api'];
+const MENU_PAGES = [
+  '/',
+  '/blog',
+  '/brand',
+  '/privacy',
+  '/unstuck',
+  '/docs/react/start/quick',
+  '/api',
+];
 
 type Measured = Omit<
   LayoutSnapshot,
@@ -405,6 +415,9 @@ try {
     for (const path of PAGES) {
       await page.goto(ORIGIN + path, { waitUntil: 'load' });
       await settle(page);
+      if (path === '/blog') {
+        await page.getByRole('button', { name: 'Stories' }).waitFor();
+      }
       const measured = await page.evaluate(measure);
       const aligned = await page.evaluate(edges, null);
       const covered = await page.evaluate(coveredAtEnd);
@@ -423,6 +436,15 @@ try {
       await settle(page);
       await page.getByRole('button', { name: 'Open menu' }).click();
       await settle(page);
+      const dialog = page.getByRole('dialog', { name: 'Menu' });
+      if (path === '/api') {
+        await dialog.getByRole('link', { name: 'API index' }).waitFor();
+      } else {
+        await dialog
+          .locator('a[href$="/start/intro"]:visible')
+          .first()
+          .waitFor();
+      }
       issues.push(
         ...layoutIssues({
           page: `${path} (menu open)`,
@@ -432,6 +454,24 @@ try {
           ...(await page.evaluate(edges, '[role="dialog"]')),
         }),
       );
+      if (path === '/') {
+        await dialog.getByRole('button', { name: 'Search' }).click();
+        const search = page.getByRole('dialog', { name: 'Search' });
+        await search.getByRole('textbox').fill('useUiChat');
+        await page.keyboard.press('Escape');
+        await search.waitFor({ state: 'hidden' });
+        await page.getByRole('button', { name: 'Close menu' }).click();
+        await dialog.waitFor({ state: 'hidden' });
+        if (
+          await page.evaluate(
+            () => getComputedStyle(document.body).overflow === 'hidden',
+          )
+        ) {
+          throw new Error(
+            'Closing search and the mobile menu left scrolling locked',
+          );
+        }
+      }
     }
     await context.close();
   }

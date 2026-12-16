@@ -207,6 +207,12 @@
     max-height: calc(100dvh - 16px);
   }
 }
+@media (max-width: 420px) {
+  .figure > .header {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+}
 @media print {
   .scrollHint {
     display: none;

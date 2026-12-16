@@ -91,3 +91,16 @@ for (const sdk of SDKS) {
     }
   });
 }
+
+test('the published npm release has current instructions in both migration guides and the article', () => {
+  const pages = [
+    listBlogPosts().find((post) => post.slug.endsWith('v-0-9-0')),
+    ...SDKS.map((sdk) => readDoc(sdk, ['migrations', 'v0-9'])),
+  ];
+
+  const pending = pages.filter((page) =>
+    page?.body.includes('once 0.9.0 is available'),
+  );
+
+  expect(pending).toHaveLength(0);
+});

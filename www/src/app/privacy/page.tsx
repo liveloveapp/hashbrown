@@ -35,7 +35,9 @@ export default async function PrivacyPage() {
     <div className={`${styles.shell} ${styles.blog}`}>
       <Header />
       <div className={styles.blogPanel}>
-        <MarkdownPage headings={headings}>{content}</MarkdownPage>
+        <main>
+          <MarkdownPage headings={headings}>{content}</MarkdownPage>
+        </main>
         <Footer />
       </div>
     </div>

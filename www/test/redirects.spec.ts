@@ -100,3 +100,17 @@ test('retired Remote MCP HTML and markdown URLs permanently redirect to each SDK
     },
   ]);
 });
+
+test('short docs URLs lead to a published introduction', async () => {
+  const redirects = await nextConfig.redirects?.();
+
+  const destinations = ['/docs', '/docs/angular', '/docs/react'].map(
+    (path) => redirects?.find(({ source }) => source === path)?.destination,
+  );
+
+  expect(destinations).toEqual([
+    '/docs/angular/start/intro',
+    '/docs/angular/start/intro',
+    '/docs/react/start/intro',
+  ]);
+});

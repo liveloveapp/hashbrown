@@ -21,6 +21,8 @@
 
 .panel {
   width: min(760px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-shot);
@@ -51,6 +53,7 @@
 .panel > form > div {
   position: relative;
   flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
 }
@@ -58,7 +61,8 @@
 .panel > form > div > input {
   width: 100%;
   min-height: var(--control-lg);
-  padding: 0 var(--space-10) 0 var(--space-4);
+  min-width: 0;
+  padding: 0 var(--control-lg) 0 var(--space-4);
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-rule);
   background: var(--color-surface);
@@ -80,13 +84,13 @@
 
 .panel > form > div > button {
   position: absolute;
-  right: 10px;
+  right: 1px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
+  width: var(--control-lg);
+  height: var(--control-lg);
+  border-radius: var(--radius-pill);
   color: var(--color-muted);
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-out);
@@ -122,16 +126,39 @@
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
-.panel > form > button:hover {
+.panel > form > button[type='submit']:enabled:hover {
   background: var(--color-accent-hover);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 24px;
+}
+
+.panel > form > button[type='button'] {
+  display: grid;
+  place-items: center;
+  padding: 0 var(--space-2);
+  font-size: 15px;
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.panel > form > button[type='button']:hover {
+  background: var(--color-surface);
+}
+
+@media screen and (max-width: 480px) {
+  .panel > form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  .panel > form > button[type='submit'] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 
 .panel > form > button:disabled {
-  cursor: progress;
+  cursor: not-allowed;
   opacity: 0.6;
 }
 
@@ -171,7 +198,8 @@
 /* <www-doc-result> / <www-api-result> */
 .result {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
+  overflow-wrap: anywhere;
   border-radius: var(--radius-input);
   text-decoration: none;
   color: var(--color-ink);
@@ -216,6 +244,7 @@
 
 .symbol {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   color: var(--color-ink);

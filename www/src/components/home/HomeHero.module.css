@@ -20,8 +20,7 @@
 .lead {
   margin: var(--space-6) 0 var(--space-8);
   max-width: 540px;
-  font:
-    400 19px/1.55 var(--font-sans);
+  font: 400 19px/1.55 var(--font-sans);
   color: var(--color-muted);
 }
 
@@ -47,8 +46,7 @@
   padding: var(--space-3) var(--space-4);
   background: var(--color-code-bg);
   border-bottom: 1px solid var(--color-code-rule);
-  font:
-    400 12px/1 var(--font-sans);
+  font: 400 12px/1 var(--font-sans);
   color: var(--color-code-fg);
 }
 
@@ -72,8 +70,7 @@
   padding: var(--space-4);
   overflow-x: auto;
   background: var(--color-code-bg);
-  font:
-    400 12.5px/1.6 var(--font-code);
+  font: 400 12.5px/1.6 var(--font-code);
 }
 
 .code :global(pre) {
@@ -92,8 +89,7 @@
   padding: var(--space-4);
   border-top: 1px solid var(--color-rule);
   background: var(--color-surface);
-  font:
-    400 14px/1.4 var(--font-sans);
+  font: 400 14px/1.4 var(--font-sans);
 }
 
 .bubble {
@@ -121,7 +117,7 @@
   padding: 2px var(--space-2);
   border-radius: 6px;
   background: var(--sunset-orange-light);
-  color: var(--indian-red-dark);
+  color: var(--chocolate-brown);
   font-size: 12px;
 }
 

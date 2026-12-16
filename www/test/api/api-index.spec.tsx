@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
+import ApiIndexPage from '../../src/app/api/page';
 import { ApiIndex } from '../../src/components/api/ApiIndex';
 import {
   filterPackages,
@@ -128,4 +129,23 @@ test('renders one kind chip per kind with its initial', () => {
   expect(html).toContain('Filter by identifier type');
   expect(html).toMatch(/class="kind Namespace[^"]*"[^>]*>N<\/span> ?Namespace/);
   expect(html).toMatch(/class="kind Function[^"]*"[^>]*>F<\/span> ?useChat/);
+});
+
+test('a pasted symbol name matches despite surrounding spaces', () => {
+  const packages = filterPackages(fixture, '', ' useChat ');
+
+  expect(names(packages)).toEqual([
+    ['@hashbrownai/react', ['useChat', 'UseChatOptions']],
+  ]);
+});
+
+test('the API index finds qualified names at both namespace depths', () => {
+  const page = <ApiIndexPage />;
+
+  const html = renderToStaticMarkup(page);
+
+  expect(html).toContain('href="/api/core/s.string"');
+  expect(html).toContain(' s.string</a>');
+  expect(html).toContain('href="/api/core/Chat.Api.AssistantMessage"');
+  expect(html).toContain(' Chat.Api.AssistantMessage</a>');
 });

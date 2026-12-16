@@ -137,9 +137,36 @@ test('isActivePath matches the link and its children, like routerLinkActive', ()
 });
 
 test('the mobile menu opens on the menu for the page being read', () => {
-  const paths = ['/api', '/api/react/useUiChat', '/docs/react/start/quick', '/'];
+  const paths = [
+    '/api',
+    '/api/react/useUiChat',
+    '/docs/react/start/quick',
+    '/',
+  ];
 
   const tabs = paths.map(mobileMenuTabFor);
 
   expect(tabs).toEqual(['api', 'api', 'docs', 'docs']);
+});
+
+test('mobile pages without sidebars offer destinations and search instead of empty tabs', () => {
+  const html = renderToStaticMarkup(
+    <MobileMenuPanel
+      id="menu"
+      sdk="react"
+      tab="docs"
+      onTabChange={() => undefined}
+      onClose={() => undefined}
+    />,
+  );
+
+  expect(hrefs(html)).toEqual(
+    expect.arrayContaining([
+      '/docs/react/start/intro',
+      '/api',
+      'https://github.com/liveloveapp/hashbrown',
+    ]),
+  );
+  expect(html).toContain('Search');
+  expect(html).not.toContain('aria-pressed');
 });

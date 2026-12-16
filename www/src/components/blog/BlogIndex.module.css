@@ -35,7 +35,7 @@
 }
 
 .filters {
-  display: none;
+  display: flex;
   align-items: center;
   gap: 8px;
 }
@@ -65,6 +65,25 @@
   border-color: var(--color-rule);
 }
 
+@media screen and (max-width: 767px) {
+  .bleed {
+    gap: var(--space-6);
+  }
+
+  .filters {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-1);
+  }
+
+  .filters > button {
+    justify-content: center;
+    min-height: var(--control-lg);
+    padding: 0 var(--space-1);
+  }
+}
+
 .posts {
   display: grid;
   grid-template-columns: 1fr;
@@ -76,10 +95,6 @@
 }
 
 @media screen and (min-width: 768px) and (max-width: 1023px) {
-  .filters {
-    display: flex;
-  }
-
   .posts {
     grid-template-columns: repeat(2, 1fr);
     row-gap: 0;
@@ -115,10 +130,6 @@
 }
 
 @media screen and (min-width: 1024px) {
-  .filters {
-    display: flex;
-  }
-
   .posts {
     grid-template-columns: repeat(3, 1fr);
     row-gap: 0;

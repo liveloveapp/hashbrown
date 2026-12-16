@@ -82,3 +82,13 @@ test('toggling a section opens it without mutating the input', () => {
   expect(closed.map((s) => s.active)).toEqual([false, false, false, false]);
   expect(sections.map((s) => s.active)).toEqual([false, false, false, false]);
 });
+
+test('an open package has one toggle that takes keyboard users back', () => {
+  const sections = toggleSection(apiMenuSections(), 'react');
+
+  const html = renderToStaticMarkup(<NavigationList sections={sections} />);
+
+  expect(html.match(/<button /g)).toHaveLength(sections.length);
+  expect(html).toContain('aria-expanded="true"');
+  expect(html).toContain('Back to packages from react');
+});
