@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '../site/SiteLink';
 import { bySdk, CAPABILITIES, capabilityDocsUrl } from './home.content';
 import { SdkSwitch } from './SdkSwitch';
 import styles from './Capabilities.module.css';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '../site/SiteLink';
 import { listBlogPosts } from '../../lib/content';
 import { formatPostDate, selectLatestPosts } from './latest-posts';
 import styles from './LatestPosts.module.css';

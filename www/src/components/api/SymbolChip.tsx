@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '../site/SiteLink';
 import { parseCanonicalReference } from '../../lib/canonical-reference';
 import styles from './chips.module.css';
 

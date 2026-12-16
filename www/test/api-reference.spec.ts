@@ -72,3 +72,16 @@ test('the public reference excludes collection APIs and provider settings', () =
     providerSettings.some(({ name }) => name === 'url' || name === 'baseUrl'),
   ).toBe(true);
 });
+
+test.each([
+  ['react', 'useRuntime'],
+  ['angular', 'createRuntime'],
+])('%s signatures link to public core types', (pkg, name) => {
+  const runtime = readSymbol(pkg, name);
+
+  const references = runtime?.members.flatMap((member) =>
+    member.excerptTokens?.map((token) => token.canonicalReference),
+  );
+
+  expect(references).toContain('@hashbrownai/core!RuntimeRef:interface');
+});

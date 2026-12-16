@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { assert, expect, test } from 'vitest';
 import {
   workbenchInspectorTabs,
   workbenchTabLayout,
@@ -53,8 +53,11 @@ const rows: readonly [string, string[], string[]][] = [
   ],
 ];
 
-const byId = (id: string) =>
-  workbenchLessons.find((lesson) => lesson.id === id)!;
+function byId(id: string) {
+  const lesson = workbenchLessons.find((lesson) => lesson.id === id);
+  assert(lesson, 'Unknown lesson ' + id);
+  return lesson;
+}
 
 test.each(rows)('%s lays out its tabs', (id, bar, more) => {
   const lesson = byId(id);

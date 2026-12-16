@@ -1935,7 +1935,7 @@ export function mountWorkbench(
       });
     });
     segments.replaceChildren(
-      ...workbenchTurnSegments(snapshot.events).map(({ turn, start, end }) => {
+      ...workbenchTurnSegments(snapshot.events).map(({ start, end }) => {
         const segment = element('div', '', 'wb-segment');
         const left = workbenchTickPercent(start, total);
         segment.style.left = `${left}%`;

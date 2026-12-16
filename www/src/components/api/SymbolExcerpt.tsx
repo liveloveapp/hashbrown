@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '../site/SiteLink';
 import { type CSSProperties, Fragment, type ReactNode } from 'react';
 import type { Excerpt, HighlightedSegment } from './excerpt';
 import type { ReferenceTarget, SymbolRenderContext } from './symbol-context';

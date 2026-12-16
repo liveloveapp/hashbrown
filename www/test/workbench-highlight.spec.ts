@@ -147,7 +147,7 @@ test('the fresh suffix is marked and the text is unchanged', () => {
   });
 
   expect(fragment.textContent).toBe(JSON.stringify(value, null, 2));
-  expect(fragment.querySelector('mark.wb-fresh')!.textContent).toBe('ord the');
+  expect(fragment.querySelector('mark.wb-fresh')?.textContent).toBe('ord the');
 });
 
 test('no fresh text renders no mark', () => {
@@ -178,7 +178,7 @@ test('text with quotes and escapes is marked correctly', () => {
   });
 
   expect(fragment.textContent).toBe(JSON.stringify(value, null, 2));
-  expect(fragment.querySelector('mark.wb-fresh')!.textContent).toBe(
+  expect(fragment.querySelector('mark.wb-fresh')?.textContent).toBe(
     'say \\"hi\\"\\n',
   );
 });
@@ -192,7 +192,7 @@ test('a settling mark carries the settle class', () => {
     { settle: true },
   );
 
-  const mark = fragment.querySelector('mark')!;
-  expect(mark.className).toBe('wb-fresh wb-fresh-settle');
-  expect(mark.textContent).toBe('llo');
+  const mark = fragment.querySelector('mark');
+  expect(mark?.className).toBe('wb-fresh wb-fresh-settle');
+  expect(mark?.textContent).toBe('llo');
 });

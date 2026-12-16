@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from './SiteLink';
 import type { ReactNode } from 'react';
 import { GitHubStarButton } from './GitHubStarButton';
 import { DEMO_URL, type Sdk } from './links';

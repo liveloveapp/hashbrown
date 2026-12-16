@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from './site/SiteLink';
 import type { ReactNode } from 'react';
 import {
   parseCanonicalReference,

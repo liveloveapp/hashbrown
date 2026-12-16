@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { SiteLink as Link } from './SiteLink';
 import type { ComponentProps } from 'react';
 import { trackCtaClick } from '../../lib/analytics/client';
 import type { AnalyticsSurface, CtaId } from '../../lib/analytics/events';
