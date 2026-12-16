@@ -53,24 +53,14 @@ export function ReadingEstimate() {
 
 The last expression is the script result. A successful response wraps it in `result`; evaluation errors use an `error` wrapper, and initialization or host failures may reject the promise. Showing the whole wrapper here makes that distinction visible. Check it before consuming the result in application logic.
 
-Each call creates a fresh QuickJS context, so variables do not persist between calls. Add host functions only when the calculation needs current application data. The workbench below demonstrates that next step with an explicitly validated read capability and cancellation.
+Each call to `runtime.run` creates a new QuickJS runtime and context. Variables do not persist between calls. Add host functions only when the calculation needs current application data. The workbench below demonstrates that next step with an explicitly validated read capability and cancellation.
 
 ## Explore it in the workbench
 
-Press **Replay** to follow a script in QuickJS. Select **Run 3** or **Run 4** and choose **Inspect** to compare a script error with a failed host call. **Run 5** shows recovery. For the full trace, open **Raw events and inspector**.
+QuickJS evaluates the same two-step plan at two rates. At 15 minutes per step the estimate is **30 minutes**. At 10 minutes it is **20 minutes**. Both scripts read the same plan without changing it. They make no model or provider request.
 
 <hb-workbench lesson="javascript-runtime">
 </hb-workbench>
-
-Let's estimate how long our plan will take. We have two steps. At 15 minutes per step, that's **30 minutes**. Change the estimate to 10 minutes per step and run it again: **20 minutes**. The plan hasn't changed. We've calculated a result from it.
-
-### Run the example
-
-Choose **Live**. On narrow screens, open the full workbench with **↗** first. Start with **15 minutes per step**, then choose **Run in QuickJS**. Next, choose **10 minutes per step** and run again.
-
-These are application-owned scripts running through the real Hashbrown React runtime API. There is no model or provider request in this lesson. Code doesn't stream into a generated component. The workbench captures the submitted source, actual host calls, and the result or error as each occurs.
-
-Use **Code** to inspect the script, **Runtime** to inspect execution, and **State** to compare the application-owned plan. Select a run to revisit its first step. Replay executes no scripts, host functions, requests, or application writes.
 
 ### Give JavaScript a narrow capability
 
@@ -133,13 +123,9 @@ A successful evaluation returns a wrapper such as:
 
 Check the wrapper before using the value. QuickJS evaluation errors return an `error` wrapper; initialization or host failures can also reject the promise. The workbench handles both. A result is application-rendered data, not a model reply or an applied plan.
 
-### Try a failure, then recover
+### Script errors and host errors
 
-Choose **Missing browser global** and run `document.title`. QuickJS reports a missing browser global. Next, **Invalid host arguments** supplies a string instead of an integer revision. Our host handler rejects it explicitly.
-
-Choose the estimate again. It still returns 30 minutes. A failed evaluation doesn't prevent the next run, and application state remains at revision zero.
-
-The extra presets let you interrupt a loop and check context lifetime. Each call to `runtime.run` creates a new QuickJS runtime and context. Variables do not persist between runs. Keep application data in your application and expose only the functions each script needs.
+`document.title` fails inside QuickJS because the browser DOM is unavailable. Passing a string revision to `readPlan` reaches the host, where the handler rejects it. Neither failure changes the plan or prevents a later calculation.
 
 ### Bound execution and handle cancellation
 
@@ -147,11 +133,11 @@ The example configures a 1,000 ms runtime deadline and forwards an AbortSignal t
 
 QuickJS checks interruption while evaluating JavaScript, including loops. Initialization also consumes the deadline. A caller's timer-based signal depends on the browser event loop; it cannot reliably interrupt synchronous code before the event loop runs. Keep the runtime deadline bounded.
 
-Timeouts don't forcibly stop arbitrary host code, roll back side effects, or impose a memory limit. Keep handlers narrow and bounded. In this example, **Stop**, navigation and disposal invalidate the run so a late outcome cannot replace the current conversation.
+Timeouts don't forcibly stop arbitrary host code, roll back side effects, or impose a memory limit. Keep handlers narrow and bounded. In this example, cancellation, navigation, and disposal invalidate the run so a late outcome cannot replace the current conversation.
 
 ### Let a model submit code
 
-Once direct execution is clear, @hashbrownai/react!useToolJavaScript:hook can wrap a runtime as a chat tool. Create a separate runtime for that integration: the workbench's `session.readPlan()` handler is bound to explicit **Run** actions and cannot be reused unchanged by a model tool.
+Once direct execution is clear, @hashbrownai/react!useToolJavaScript:hook can wrap a runtime as a chat tool. Create a separate runtime for that integration: the workbench's `session.readPlan()` handler is bound to direct execution and cannot be reused unchanged by a model tool.
 
 Use the shared `readWorkbenchJavaScriptPlan(args, application)` validator in your model-facing host handler. Read a fresh application snapshot at invocation, forward the model request's cancellation signal, and reject callbacks from inactive or superseded requests. The read-only validator checks the revision and copies the plan; your request lifecycle owns cancellation and origin checks.
 
@@ -164,4 +150,4 @@ Start with read-only functions. Add mutation capabilities only when their handle
 - [Expose tools](/docs/react/concept/functions) to read application data or perform checked actions.
 - [Use structured output](/docs/react/concept/structured-output) when the task needs typed data rather than code execution.
 
-The [conversation workbench guide](/docs/react/start/workbench#inspect-and-replay) explains the inspector, keyboard controls, and read-only playback.
+The [runtime example](/docs/react/start/workbench) runs entirely in the browser.

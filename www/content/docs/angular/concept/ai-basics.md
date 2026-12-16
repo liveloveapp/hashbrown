@@ -95,28 +95,18 @@ Send the first message, then ask **What did I name our club, and what should we 
 
 ## Explore it in the workbench
 
-Press **Replay** to follow the first exchange. Select **Turn 2** and choose **Inspect** to see which messages Hashbrown sends with the next prompt. For the full trace, open **Raw events and inspector**.
+The user names a [two-step plan](/docs/angular/start/workbench), then asks a follow-up question about it. The second request includes the first exchange.
 
 <hb-workbench lesson="conversation">
 </hb-workbench>
 
-Let's give our two-step plan a name, then ask the assistant to use it in a follow-up. The second request keeps the earlier exchange in the same conversation.
+### Request identity across turns
 
-This lesson uses text chat. There are no tools or generated components, so we can focus on the messages themselves.
-
-### Inspect the two requests
-
-Choose **Live** or [run the workbench locally](/docs/angular/start/workbench#run-the-example). On narrow screens, use **↗** to open the full workbench for Live.
-
-Press **Send** with the first prompt. Once the reply finishes, choose **Follow-up** and press **Send**. In the raw inspector, select **Requests** and open **Raw request** for each turn to compare the envelopes.
-
-| Value      | What to look for                                                     |
-| ---------- | -------------------------------------------------------------------- |
+| Value | Second request |
+| ----- | -------------- |
 | `messages` | The follow-up includes the earlier user message and assistant reply. |
 | `threadId` | The conversation keeps the same thread identity.                     |
 | `runId`    | The next run has a fresh identity.                                   |
-
-Select a turn and step through the conversation. The chat, request, text and captured state move together. Replay makes no new request.
 
 ### A message, a turn, and a request
 
@@ -128,10 +118,10 @@ The `system` option supplies feature guidance. It is not another user message. W
 
 ### Start another conversation
 
-Choose **New conversation** in the workbench. It starts with no messages and makes no request until you send one. The earlier conversation remains independently selectable in the sidebar.
+Each conversation has its own messages and thread ID. Creating an empty conversation makes no model request.
 
 The current chat instance retains its messages while it lives. A page refresh does not automatically load them again. A `threadId` identifies a conversation; it is not a database or a persistence strategy.
 
 Next, use [System instructions](/docs/angular/concept/system-instructions) to give the conversation a consistent job, then [Tool calling](/docs/angular/concept/functions) to answer with current application data.
 
-Continue with [Message history](/docs/angular/concept/message-history) when you need to save and restore messages. That is separate from the workbench's read-only inspection timeline.
+Continue with [Message history](/docs/angular/concept/message-history) when you need to save and restore messages.

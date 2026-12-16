@@ -58,13 +58,9 @@ Changing providers also means checking provider capabilities. An adapter transla
 
 ## Explore it in the workbench
 
-Open the workbench below and press **Replay**. Choose **Inspect** to follow the [Structured output](/docs/angular/concept/structured-output) lesson. The recording shows one OpenAI response. Use **Live** to try your own prompt.
+For [structured output](/docs/angular/concept/structured-output), a fluent answer can still fail validation. Compare models against the same prompts, schema, and acceptance rules. Track how often each returns a complete, usable result, including on ambiguous inputs.
 
 <hb-workbench-launcher lesson="structured-output">
 </hb-workbench-launcher>
 
-1. In **Live**, run the same first prompt with your current server model configuration. Open **Raw events and inspector** to compare **Requests** and **JSON** and record the completed result.
-2. Change the server-owned `OPENAI_MODEL`, restart the local host, and begin a fresh conversation. Reuse the prompt and response schema.
-3. Compare resolved values, completion, and the application's acceptance checks. Replay each capture to inspect it without another provider request.
-
-Keep the original responses when a model fails. A successful demonstration alone does not show how your application behaves under ambiguous input or a failed run.
+This example uses OpenAI. To isolate the effect of changing `OPENAI_MODEL`, start each comparison with the same conversation history and retain failed responses for analysis.

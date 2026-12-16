@@ -67,34 +67,26 @@ export function pinWorkbenchInput(
   value: unknown,
   lesson: WorkbenchLessonId = 'generative-ui',
 ): RunAgentInput {
-  if (
-    workbenchLessons.find((entry) => entry.id === lesson)?.host ===
-    'production-reference'
-  )
+  const definition = workbenchLessons.find((entry) => entry.id === lesson);
+  if (definition?.protocol === 'scripted')
+    throw new Error(
+      'Scripted examples run in the browser without a provider endpoint.',
+    );
+  if (definition?.host === 'production-reference')
     throw new Error('Use the separate production reference server.');
-  if (
-    workbenchLessons.find((entry) => entry.id === lesson)?.protocol === 'local'
-  )
+  if (definition?.protocol === 'local')
     throw new Error(
       'Browser-local inference does not use a hosted provider endpoint',
     );
-  if (
-    workbenchLessons.find((entry) => entry.id === lesson)?.protocol ===
-    'runtime'
-  )
+  if (definition?.protocol === 'runtime')
     throw new Error(
       'Direct runtime execution does not use a provider endpoint',
     );
-  if (
-    workbenchLessons.find((entry) => entry.id === lesson)?.protocol ===
-    'decision'
-  )
+  if (definition?.protocol === 'decision')
     throw new Error('Use the decision endpoint');
   const uiLesson =
     lesson === 'ui-kits' || lesson === 'ui-chatbot' ? lesson : null;
-  const structured =
-    workbenchLessons.find((entry) => entry.id === lesson)?.format ===
-    'structured';
+  const structured = definition?.format === 'structured';
   if (JSON.stringify(value).length > 128_000)
     throw new Error('Conversation too large');
   const input = RunAgentInputSchema.parse(value);
@@ -115,9 +107,7 @@ export function pinWorkbenchInput(
     )
   )
     throw new Error('Prompt too large');
-  const workflow =
-    workbenchLessons.find((entry) => entry.id === lesson)?.format ===
-    'workflow';
+  const workflow = definition?.format === 'workflow';
   if (workflow && !isWorkbenchWorkflowState(input.state))
     throw new Error('Invalid workflow state');
   const history =

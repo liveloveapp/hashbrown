@@ -1,0 +1,9 @@
+ANGULAR · http-retries
+
+Scripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.
+
+HTTP 429 triggers one automatic retry.
+
+Only the accepted request starts a stream.
+
+HttpTransport waits after the simulated rejection, then receives HTTP 200 on the second attempt within the same turn. Returns are accepted within 30 days with a receipt.

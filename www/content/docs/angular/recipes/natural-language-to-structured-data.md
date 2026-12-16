@@ -144,12 +144,10 @@ The labelled inputs change only the reviewed copy. **Apply** validates it again 
 
 ## Explore it in the workbench
 
-Press **Replay** to watch a generated draft become an editable form. Choose **Inspect** to compare the user’s edit with the plan the app saves. For the full trace, open **Raw events and inspector**.
+The model proposes a [two-step plan](/docs/angular/start/workbench). The user can edit the generated fields without changing the accepted plan. Only a validated submission advances the application revision.
 
 <hb-workbench lesson="natural-forms">
 </hb-workbench>
-
-Let's use a prompt to fill a form. We'll generate a two-step plan, review it in ordinary editable fields, and apply the reviewed values. Generating a response will not submit the form for us.
 
 ## Keep the values separate
 
@@ -157,23 +155,10 @@ Let's use a prompt to fill a form. We'll generate a two-step plan, review it in 
 | --------------- | ---------------------------------------------- | --------------------------------------------------- |
 | Request text    | The user                                       | Describes the desired plan.                         |
 | Generated draft | The actual model response, parsed by Hashbrown | Proposes title and step values.                     |
-| Reviewed fields | Review draft, then the user                    | Holds an editable application copy.                 |
-| Applied plan    | The validated Apply handler                    | Holds the application's accepted plan and revision. |
+| Reviewed fields | User editing a copy                    | Holds an editable application copy.                 |
+| Applied plan    | Application submit handler                    | Holds the application's accepted plan and revision. |
 
-The workbench begins with the same application-owned two-step plan at revision zero. A new draft leaves that accepted data in place. Typing, parsing a partial response, or rendering a component does not apply a replacement.
-
-## Generate, review, edit, apply
-
-1. Choose **Live** above. On narrow screens, open the full workbench with **↗** first. The [workbench guide](/docs/angular/start/workbench) covers local setup.
-2. Send the first prompt. The read-only `readContext` tool returns the current application plan and revision.
-3. Watch the JSON become a draft. **Review draft** stays disabled until the source successfully completes and the original document validates.
-4. Select **Review draft** to copy that document into **Plan title**, **First step**, and **Second step**.
-5. Edit the first step to **Outline the demo**. The applied plan has not changed.
-6. Select **Apply plan**. The handler validates the reviewed values and advances the application revision.
-7. Ask for a shorter second step. Inspect `readContext`: it returns the applied plan, including the edited first step.
-8. Review the next draft. If the model rewrote the first step, restore **Outline the demo** in the field, then apply the reviewed values explicitly.
-
-The replays for both frameworks use real OpenAI requests, real browser tool results, and their actual text and parser APIs. The model proposes data. It can rewrite a value we asked it to keep. That is why we review the next draft too. Our application owns the form and its actions.
+The browser tool `readContext` returns the current plan and revision. If the user edits the first step and saves it, a follow-up asking for a shorter second step receives the edited version. The model can still change either field, so the revised draft needs a fresh review.
 
 ## Validate both the document and the edits
 
@@ -199,13 +184,7 @@ This is application-provided context. It is not authorization for a server write
 
 Keep ordinary labelled inputs available. Users need a precise path to correct the generated draft; natural-language input does not replace usable controls or explicit submission.
 
-## Inspect and replay
-
-**Form** pairs the generated document with reviewed fields, the applied plan, and its revision. **Parser** shows actual parser values and the independent source lifecycle. **Requests** shows the browser tool result and the follow-up input.
-
-Replay uses immutable captured values. It cannot edit fields, apply a plan, rerun a tool, or call the provider. Returning to live restores the current application view. This local example does not persist a form across a page refresh.
-
-## Read the checked source
+## Implementation
 
 - [Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/authoring-workbench.ts) binds the actual SDK and framework parser.
 - [Shared authoring contract](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-authoring.ts) defines the schema, original-document validation, and explicit review actions.

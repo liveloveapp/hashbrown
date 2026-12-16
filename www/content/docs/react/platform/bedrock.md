@@ -12,7 +12,7 @@ meta:
 
 Use Amazon Bedrock when the model or inference profile belongs to your AWS environment. The adapter maps AG-UI input to ConverseStream and maps native responses back to the events Hashbrown consumes. AWS credentials, region, and model access stay with the server; the browser needs only your application's endpoint.
 
-The teaser demonstrates the OpenAI-backed client flow. It does not demonstrate a Bedrock invocation, AWS credentials, or model access.
+The client example uses OpenAI. Verify AWS credentials, model access, and native tool use against the selected Bedrock model.
 
 <hb-diagram diagram="request-boundary">
 </hb-diagram>
@@ -387,9 +387,7 @@ const stream = HashbrownBedrock.stream.text({
 
 ## Explore it in the workbench
 
-Open the workbench below and press **Replay**. Choose **Inspect** to follow the response into the card’s props. For the AG-UI request and stream, open **Raw events and inspector** and select **Requests**. This preview leaves application state unchanged.
+The [example server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) maps an OpenAI response to AG-UI events. Hashbrown resolves the streamed props against the exposed schema, and React renders `SummaryCard`. Rendering the preview leaves the saved plan unchanged.
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>
-
-The workbench's [server route](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) adds bounded lesson policy around an OpenAI adapter. Compare that route with the `Amazon Bedrock` route above: the client contract stays AG-UI, while authentication, native request options, and capability support belong to the selected provider. This exercise does not call Amazon Bedrock or verify its provider-specific behavior.

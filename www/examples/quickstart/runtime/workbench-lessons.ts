@@ -1,5 +1,7 @@
 /** The checked, server-owned workbench lessons. */
 export type WorkbenchLessonId =
+  | 'subagents'
+  | 'http-retries'
   | 'production-recovery'
   | 'local-models'
   | 'javascript-runtime'
@@ -55,7 +57,7 @@ export interface WorkbenchLesson {
     | 'selection'
     | 'workflow'
     | 'history';
-  readonly protocol: 'chat' | 'decision' | 'runtime' | 'local';
+  readonly protocol: 'chat' | 'decision' | 'runtime' | 'local' | 'scripted';
   readonly inspector:
     | 'Model'
     | 'Agent'
@@ -105,6 +107,7 @@ export const workbenchLessonGroups: readonly {
       'decisions',
       'shared-state',
       'activities',
+      'subagents',
       'interrupts',
       'message-history',
     ],
@@ -116,6 +119,7 @@ export const workbenchLessonGroups: readonly {
       'production-recovery',
       'local-models',
       'debugging',
+      'http-retries',
       'request-transformation',
       'save-text-conversations',
       'server-threads',
@@ -203,6 +207,22 @@ export const workbenchLessons: readonly WorkbenchLesson[] = [
     inspector: 'JSON',
     protocol: 'decision',
     endpoint: '/api/workbench/decisions',
+  },
+  {
+    id: 'subagents',
+    title: 'Subagents',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
+  },
+  {
+    id: 'http-retries',
+    title: 'HTTP retries',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
   },
   {
     id: 'debugging',

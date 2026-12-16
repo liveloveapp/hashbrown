@@ -51,14 +51,22 @@ export function RecordedWorkbench({
           <div className="wb-recorded-result">
             {result.facts.length > 0 && (
               <dl>
-                {result.facts.map(({ label, value }) => (
-                  <div key={label}>
+                {result.facts.map(({ label, value, status }) => (
+                  <div key={label} data-status={status}>
                     <dt>{label}</dt>
                     <dd>{value}</dd>
                   </div>
                 ))}
               </dl>
             )}
+            {result.runs?.map((run) => (
+              <article key={run.subagentRunId} data-status={run.status}>
+                <strong>
+                  {run.name} · {run.status}
+                </strong>
+                {run.reply && <p>{run.reply}</p>}
+              </article>
+            ))}
             {result.plan && <PlanCard {...result.plan} />}
             {result.text && <p>{result.text}</p>}
             {result.code && <pre>{result.code}</pre>}

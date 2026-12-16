@@ -12,8 +12,6 @@ meta:
 
 Connect your application's chat endpoint to OpenAI's Responses API. The browser sends conversation history and feature contracts as AG-UI input. Our server chooses the model, holds the key, and maps the provider's stream back to AG-UI events. This lets the same Angular screen use text, tools, and structured output through one endpoint.
 
-The teaser follows the real OpenAI-backed client flow. The server integration below is the reusable part; the inspector and timeline belong to the workbench.
-
 <hb-diagram diagram="request-boundary">
 </hb-diagram>
 
@@ -434,9 +432,7 @@ const stream = HashbrownOpenAI.stream.text({
 
 ## Explore it in the workbench
 
-Open the workbench below and press **Replay**. Choose **Inspect** to follow the response into the card’s props. For the AG-UI request and stream, open **Raw events and inspector** and select **Requests**. This preview leaves application state unchanged.
+The [example server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) maps an OpenAI response to AG-UI events. Hashbrown resolves the streamed props against the exposed schema, and Angular renders `SummaryCard`. Rendering the preview leaves the saved plan unchanged. The endpoint pins the model, instructions, and response schema. The browser needs no provider credentials.
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>
-
-The workbench's [server route](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) adds bounded lesson policy around an OpenAI adapter. Compare that route with the `OpenAI` route above: the client contract stays AG-UI, while authentication, native request options, and capability support belong to the selected provider. This is the same provider path shown in the teaser.

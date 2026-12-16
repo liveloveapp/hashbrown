@@ -1094,6 +1094,37 @@
   overflow-wrap: anywhere;
   font: 12px/20px var(--wb-mono-font);
 }
+.wb-scripted-source {
+  display: block;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.wb-recorded-result article[data-status] strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wb-recorded-result article[data-status] strong::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ad650a;
+}
+.wb-recorded-result article[data-status='complete'] strong::before {
+  background: #32835d;
+}
+.wb-recorded-result article[data-status] p {
+  margin: 4px 0 0 16px;
+}
+.wb-recorded-result [data-status='429'] dd {
+  color: #9b4915;
+}
+.wb-recorded-result [data-status='200'] dd {
+  color: #266745;
+}
 .wb-recorded-result article + article {
   padding-top: 12px;
   border-top: 1px solid var(--rule);

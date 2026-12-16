@@ -9,7 +9,7 @@ meta:
 
 Let's build a two-step plan. We'll write the card, expose its props, and ask the model to render it. One request is enough to see how generative UI works.
 
-Generative UI means the model selects a component you expose and supplies schema-shaped values for its props. It does not write the component implementation. We'll build the complete application before looking at how the workbench records the same interaction.
+Generative UI means the model selects a component you expose and supplies schema-shaped values for its props. It does not write the component implementation.
 
 <hb-diagram diagram="request-boundary"> </hb-diagram>
 
@@ -306,17 +306,11 @@ After fixing the cause, send again. Continue with [Debugging](/docs/angular/conc
 
 ## Explore it in the workbench
 
-Press **Replay** to watch the model choose `SummaryCard`. Use **Inspect** to compare the component name with the props Hashbrown parses.
+The [two-step plan](/docs/angular/start/workbench) uses the same `PlanCard` registered as `SummaryCard`. The model supplies the title and steps. Rendering the preview calls no tools and saves no application data.
 
 <hb-workbench lesson="first-plan">
 </hb-workbench>
 
-Now we have a standalone app, let's inspect a second implementation of the same component contract. The workbench above uses `PlanCard`, registered as `SummaryCard`, inside the [conversation workbench](/docs/angular/start/workbench). Its endpoint and capturing transport are specific to that teaching app; your standalone endpoint remains `/api/chat`.
-
-For the full trace, choose **Inspect**, then **Raw events and inspector**. The **UI** view shows the registered component and resolved values. **State** stays unchanged because this preview has no tools or acceptance action.
-
-Compare the declared schema with the resolved props, then return to **Steps** and select the first response. Replaying a step sends no provider request and leaves application state unchanged.
-
 ## Keep the conversation going
 
-Next, follow a second request in [Messages and turns](/docs/angular/concept/ai-basics). Then use [Exposing components](/docs/angular/concept/components) to add an explicit **Accept plan** action and [Tool calling](/docs/angular/concept/functions) to read application state.
+Next, follow a second request in [Messages and turns](/docs/angular/concept/ai-basics). Then use [Exposing components](/docs/angular/concept/components) to add an explicit acceptance action and [Tool calling](/docs/angular/concept/functions) to read application state.

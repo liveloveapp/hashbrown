@@ -831,3 +831,37 @@ for (const id of ['decisions', 'ui-selection'] as const) {
     );
   });
 }
+
+for (const lesson of ['subagents', 'http-retries'] as const) {
+  test(
+    lesson +
+      ' identifies scripted input before a run, during Live, and on replay',
+    () => {
+      const host = document.createElement('div');
+      const store = createWorkbenchStore('text', { scripted: true });
+      const shell = mountWorkbench(host, store, {
+        lesson: getWorkbenchLesson('?lesson=' + lesson),
+        framework: 'React',
+        managedChat: true,
+        send: vi.fn(),
+        stop: vi.fn(),
+        reset: vi.fn(),
+      });
+      onTestFinished(() => shell.dispose());
+      const ui = within(host);
+
+      expect(ui.getByText(/Scripted (AG-UI|HTTP)/)).toBeDefined();
+      store.send('Explain the returns policy.');
+      store.record('request', { attempt: 1, input: { runId: 'r' } });
+      expect(ui.getByText(/Scripted (AG-UI|HTTP)/)).toBeDefined();
+      const frames = store.getSnapshot().events;
+      store.settle('cancelled');
+      store.load(frames);
+
+      expect(ui.getByText(/Scripted (AG-UI|HTTP)/)).toBeDefined();
+      expect(host.querySelector('.wb-result-prompt')?.textContent).toBe(
+        'Explain the returns policy.',
+      );
+    },
+  );
+}

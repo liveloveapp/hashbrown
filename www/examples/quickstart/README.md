@@ -87,9 +87,11 @@ memory and reset on refresh. No real device is controlled.
 
 ## Canonical workbench lessons
 
-Both frameworks offer 28 lessons on the shared host. The production recovery example adds a 29th recording and uses a dedicated TypeScript/Postgres server for Live.
+Both frameworks offer 30 lessons on the shared host. The production recovery example adds a 31st recording and uses a dedicated TypeScript/Postgres server for Live.
 
 - `?lesson=generative-ui`: real UI-chat, trusted SummaryCard, streamed props.
+- `?lesson=subagents` follows two overlapping invocations and their replies in a scripted AG-UI stream.
+- `?lesson=http-retries` exercises the SDK retry policy after a simulated HTTP 429. Both scripted lessons run entirely in the browser.
 - `?lesson=tools`: the same conversation, initially focused on requests and readContext.
 - `?lesson=structured-output`: real structured-chat, plain title/steps data, application-owned rendering.
 - `?lesson=streaming`: partial title text and resolved step values.
@@ -190,7 +192,7 @@ completion events may be paced only for filming; TypeSafe decisions arrive whole
 Replay reads immutable frames, never repeats a request or action, and disables
 handlers while rendering the captured Markdown or trusted view registry.
 
-All twenty-eight lessons (56 framework paths) are covered by `npx nx workbench-e2e www`.
+All thirty lessons (60 framework paths) are covered by `npx nx workbench-e2e www`.
 The optional selected-lesson filter is also available for local verification.
 
 ### Canonical onboarding

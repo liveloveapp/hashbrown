@@ -2,7 +2,7 @@
 title: 'Prose in Angular: Streaming Markdown'
 meta:
   - name: description
-    content: 'Render streamed assistant Markdown, handle completion and citations, then inspect the recorded workbench conversation.'
+    content: 'Render streaming Markdown, resolve footnote citations, and distinguish parser completion from request success.'
 ---
 
 # Prose in Angular
@@ -60,24 +60,10 @@ The fixed prompt keeps this screen small. Replace it with a labelled composer fo
 
 ## Explore it in the workbench
 
-Press **Replay** below to watch Prose render a recorded reply about a two-step plan. Choose **Inspect** to compare the incoming Markdown with the formatted reply. Replay never calls the model or runs a tool.
+The browser’s `readContext` tool supplies a [two-step plan](/docs/angular/start/workbench) to `/api/workbench/prose`. The response streams Markdown through AG-UI events. Prose can render a heading before the list is complete and resolve a footnote when its URL arrives.
 
 <hb-workbench lesson="prose">
 </hb-workbench>
-
-`chatResource` owns the conversation. `Prose` formats the assistant’s text as it arrives. The application supplies a fixed plan through the browser’s `readContext` tool. The reply leaves that plan unchanged.
-
-## Run the workbench
-
-Choose **Live** to try a new conversation, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On mobile, open the full workbench with **↗** to use Live.
-
-## Follow the reply
-
-1. In the first recorded turn, watch the heading appear before the list is complete.
-2. Select the numbered footnote to see the reference URL without leaving the workbench.
-3. Choose **Turn 2** and press **Replay** to see the shorter explanation. Open **Source** to follow the Angular code as each step plays.
-
-In **Live**, press **Send** to submit the sample prompt or your own question to `/api/workbench/prose`. Once the reply finishes, choose **Follow-up**, then **Send**.
 
 ## Give a reference a clear meaning
 
@@ -93,15 +79,11 @@ export const workbenchMarkdownSource = 'https://hashbrown.dev';
 
 The citation does not verify the explanation or prove that the model retrieved the page. It demonstrates a reference rendered from the supplied Markdown. An unresolved marker has no usable source URL yet and cannot open source details.
 
-The click handler records the renderer's actual citation ID, number, URL, and originating message. It does not guess references from the raw text. During replay, citation handlers cannot navigate or change live state.
+The citation event includes the reference ID, number, and URL. Associate it with the originating message so a follow-up can reuse the same footnote number.
 
 ## Finalize parsing separately from success
 
 `isComplete` tells Prose that the current text has ended. It does not mean the answer succeeded. Finalize a stopped or failed partial reply too, and report the request outcome separately.
-
-In **Live**, choose **Stop** to cancel a request and keep the partial explanation visible. To retry, enter the prompt again and press **Send**.
-
-To examine individual chunks, open **Inspect**, choose **Raw events and inspector**, then turn on **Raw events** in the player. The AG-UI transport carries each chunk of Markdown inside a JSON event.
 
 ## Use the framework API
 
@@ -125,9 +107,7 @@ The checked client connects the lesson to the real SDK:
 
 </hb-code-example>
 
-## Read the checked example
-
-The [workbench guide](/docs/angular/start/workbench) explains setup, conversation lifetime, and playback. The framework client uses the real SDK renderer for both live text and captured history.
+## Implementation
 
 - [Framework client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/prose-workbench.ts).
 - [Shared recipe contracts](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-recipes.ts).

@@ -15,6 +15,38 @@ export interface DocsDemoMedia {
 
 /** Recorded documentation demos, shared across React and Angular guides. */
 export const DOCS_DEMOS = {
+  'canonical-workbench-subagents-react': {
+    title: 'React workbench: subagents.',
+    caption:
+      'Research checks the return window while Review checks whether the customer needs a receipt.',
+    recording:
+      'Hashbrown React processes scripted AG-UI events in the browser. Each reply is matched to its subagent run ID. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-subagents-angular': {
+    title: 'Angular workbench: subagents.',
+    caption:
+      'Research checks the return window while Review checks whether the customer needs a receipt.',
+    recording:
+      'Hashbrown Angular processes scripted AG-UI events in the browser. Each reply is matched to its subagent run ID. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-http-retries-react': {
+    title: 'React workbench: HTTP retries.',
+    caption:
+      'A simulated endpoint rejects the first attempt with HTTP 429 and accepts the automatic retry.',
+    recording:
+      'Hashbrown React uses HttpTransport with a scripted endpoint in the browser. Only the accepted request starts a stream. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-http-retries-angular': {
+    title: 'Angular workbench: HTTP retries.',
+    caption:
+      'A simulated endpoint rejects the first attempt with HTTP 429 and accepts the automatic retry.',
+    recording:
+      'Hashbrown Angular uses HttpTransport with a scripted endpoint in the browser. Only the accepted request starts a stream. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
   'canonical-workbench-production-recovery-react': {
     title: 'React workbench: durable recovery with b4.run.',
     caption:

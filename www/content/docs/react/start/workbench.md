@@ -7,32 +7,26 @@ meta:
 
 # Conversation workbench
 
-I use one small example to follow a conversation from a prompt to a working interface. Ask for a two-step plan. Watch the JSON arrive, inspect the props, and accept the plan. Then ask for a shorter second step.
+The [conversation workbench](https://workbench.hashbrown.dev/react.html) pairs model responses with the React code that renders them. Both framework clients use the same plan and capture format.
 
-The React and Angular versions use the same example, styles, and capture model. Each version uses its own Hashbrown API and component renderer.
+## From request to application state
 
-## Understand what an inspector can show
-
-An application can observe several layers of one interaction: the user's message, request input, protocol events, parsed values, rendered components, and application state. Those layers answer different questions. A parsed value tells us what became available; an application receipt tells us what was saved.
+The request identifies the tools and response schema available to the model. AG-UI events describe the run. Parsed values determine what can render, while the application revision identifies what the user has accepted.
 
 <hb-diagram diagram="workbench-observations"> </hb-diagram>
 
-Use the normal Hashbrown APIs to build the interface first. The [Quickstart](/docs/react/start/quick) supplies a complete standalone implementation. An inspector and a recording store are optional application tooling, not prerequisites for using the SDK.
+The [Quickstart](/docs/react/start/quick) implements the client and endpoint without a recording store.
 
 ## Explore it in the workbench
 
-Press **Replay** to follow `SummaryCard` from the model’s response to the rendered card.
+The browser tool `readContext` returns the current plan and revision. Hashbrown sends that result in a continuation. The model selects `SummaryCard` and supplies the props that React renders. Acceptance advances the revision. The next request reads the saved plan.
 
 <hb-workbench lesson="generative-ui">
 </hb-workbench>
 
-Select a step to pause there. **Inspect** replaces the steps with the data for that moment. **Source** follows the same step in the framework code. Choose **Steps** to return to the list. On a narrow screen, choose **All steps** to expand it.
-
 ## Run the example
 
-Open [workbench.hashbrown.dev/react.html](https://workbench.hashbrown.dev/react.html) to start with a recording. For example, `/react.html?lesson=tools` opens the Tools example at its first step. Choose **Live** to try a prompt or add `&mode=live` to the lesson URL. Return to the recording with **Example**. On narrow screens, use **↗** in the docs to open the full workbench for Live.
-
-The hosted server rate-limits requests per visitor. For **Server threads** and **Public endpoints**, run Live on the local server below. Their demo sessions live in one process.
+The hosted service rate-limits requests per visitor. Server threads and public endpoints require a local server because the example keeps session and thread records in one process.
 
 The [production recovery reference](/docs/react/platform/b4run) uses a separate TypeScript/Postgres server. Run that host to restore native checkpoints and approvals; the public anonymous backend does not expose its endpoints.
 
@@ -42,17 +36,13 @@ To run it yourself, clone the [Hashbrown repository](https://github.com/livelove
 npx nx workbench-serve www
 ```
 
-Open `http://127.0.0.1:4370/react.html`. The Angular version is available at `/angular.html` on the same server.
+The local clients are [React](http://127.0.0.1:4370/react.html) and [Angular](http://127.0.0.1:4370/angular.html).
 
 The local server uses the real OpenAI adapter, keeps the model and output limit on the server, and cancels the provider request when the browser disconnects. It does not provide production identity, durable storage, or shared admission control.
 
-## Choose one teaching focus
+## Lesson reference
 
-Open the sidebar with its toggle, Cmd+B or Ctrl+B to browse the twenty-eight lessons under Get started, Concepts, Production and Recipes. Each recording starts at the first step. Selecting a turn takes you to its first step, even if you have already watched it.
-
-The lessons are:
-
-| Lesson                                                                            | Local URL                                    | Follow                                                                     |
+| Lesson                                                                            | Local URL                                    | Behavior                                                                   |
 | --------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
 | [First plan](/docs/react/start/quick)                                             | `/react.html?lesson=first-plan`              | One tool-free request and a trusted preview; no application write.         |
 | [Messages and turns](/docs/react/concept/ai-basics)                               | `/react.html?lesson=conversation`            | Retained messages, stable thread identity and fresh run identity.          |
@@ -64,17 +54,20 @@ The lessons are:
 | [Schemas](/docs/react/concept/schema)                                             | `/react.html?lesson=schemas`                 | The exact response contract and application validation.                    |
 | [Decisions](/docs/react/concept/decisions)                                        | `/react.html?lesson=decisions`               | Complete typed choices, confidence and explicit application.               |
 | [Debugging](/docs/react/concept/debugging)                                        | `/react.html?lesson=debugging`               | Local HTTP denial, same-conversation recovery, and captured evidence.      |
+| [HTTP retries](/docs/react/migrations/v0-9#retry-a-rejected-request)              | `/react.html?lesson=http-retries`            | One rejected request and an automatic retry before streaming.              |
 | [Request transformation](/docs/react/concept/transform-request-options)           | `/react.html?lesson=request-transformation`  | Actual server callback, added instructions, and preserved provider fields. |
 | [Prose](/docs/react/recipes/prose)                                                | `/react.html?lesson=prose`                   | Streamed Markdown and actual source-reference selection.                   |
 | [Predictive suggestions](/docs/react/recipes/predictive-actions)                  | `/react.html?lesson=predictions`             | Current-context completions and explicit acceptance or dismissal.          |
 | [UI selection](/docs/react/recipes/ui-selection)                                  | `/react.html?lesson=ui-selection`            | Whole candidate decisions, app-owned views, and manual choice.             |
 | [Shared agent state](/docs/react/concept/shared-agent-state)                      | `/react.html?lesson=shared-state`            | Explicit local state replacement, agent drafts, commit, and rollback.      |
 | [Activities](/docs/react/concept/activities)                                      | `/react.html?lesson=activities`              | Actual agent progress messages, links, and fresh activity IDs.             |
+| [Subagents](/docs/react/concept/activities#follow-native-subagent-invocations)    | `/react.html?lesson=subagents`               | Overlapping runs and replies linked by `subagentRunId`.                    |
 | [Interrupt and resume](/docs/react/concept/interrupt-and-resume)                  | `/react.html?lesson=interrupts`              | Complete approval batches and continuation within the same user turn.      |
 | [Message history](/docs/react/concept/message-history)                            | `/react.html?lesson=message-history`         | Keep completed text, clear SDK history, restore and continue.              |
 | [Save text conversations](/docs/react/recipes/browser-history)                    | `/react.html?lesson=save-text-conversations` | Explicit browser saves, hard refresh and validated text loading.           |
 | [Server-owned threads](/docs/react/recipes/threads)                               | `/react.html?lesson=server-threads`          | Explicit server saves, refresh and version conflicts.                      |
 | [Public endpoints](/docs/react/recipes/public-endpoint)                           | `/react.html?lesson=public-endpoint`         | Identity and ownership checks before provider work.                        |
+| [Production recovery](/docs/react/platform/b4run)                                 | `/react.html?lesson=production-recovery`     | Pending approvals restored from Postgres after a restart.                  |
 | [Decisions in agents](/docs/react/recipes/decisions-in-agents)                    | `/react.html?lesson=agent-decisions`         | Server route decisions and fixed read-only handlers.                       |
 | [JSON parser](/docs/react/recipes/json-parser)                                    | `/react.html?lesson=json-parser`             | Raw JSON, real parser values and final document validation.                |
 | [Natural language forms](/docs/react/recipes/natural-language-to-structured-data) | `/react.html?lesson=natural-forms`           | Review, edit and explicitly apply a generated draft.                       |
@@ -83,41 +76,11 @@ The lessons are:
 | [JavaScript runtime](/docs/react/concept/runtime)                                 | `/react.html?lesson=javascript-runtime`      | Actual QuickJS code, validated host calls, results and errors.             |
 | [Local models](/docs/react/recipes/local-models)                                  | `/react.html?lesson=local-models`            | Native model preparation, local structured chat and explicit acceptance.   |
 
-Selecting a lesson opens a fresh page without sending a model request. Live conversations remain in memory within the current page.
-
-Prose, predictive suggestions, and UI selection begin with the same application-owned plan at revision zero. Prose explains it without changing it. Predictive suggestions apply only after explicit acceptance. UI selection chooses a trusted view, and **Use view** or a manual choice commits that view. Predictions use completion snapshots; UI selection uses whole TypeSafe decisions. UI Kits and UI chatbot begin without an accepted plan; an explicit acceptance creates one.
-
-The onboarding lessons keep the first steps small. **First plan** streams a trusted preview without tools or acceptance. **Messages and turns** uses plain text to follow history. **System instructions** compares browser configuration with policy observed at the provider boundary. Their **State** views remain unchanged.
-
-The workflow lessons use real text chat wrapped by the checked local AG-UI agent. **Shared state** separates local form edits from SDK state and agent updates. **Activities** reports context validation and provider completion, rather than claiming the plan steps ran. **Interrupt and resume** asks two approval questions, continues the same user turn, and gives the next turn a fresh batch. Their State, Activities, and Interrupts inspectors follow actual SDK observations. The accepted application plan stays separate.
-
-The JavaScript runtime lesson executes visible application-owned scripts against the plan without a model request. Code, host calls and outcomes are captured together; estimates never apply a plan.
-
-## Follow a Generative UI turn
-
-1. In **Live**, press **Send** with the first prompt. `useUiChat` starts a real request.
-2. The `readContext` browser tool returns the current plan and revision. Reading context does not change it.
-3. Hashbrown sends the tool result in a continuation. The model selects the exposed `SummaryCard`.
-4. Choose **Inspect** to see the incoming JSON and the props Hashbrown resolves. React renders those values in the trusted component.
-5. Accept the plan after a successful response. This explicit action updates application state and advances its revision.
-
-The next prompt stays in the conversation. Its tool call reads the accepted plan. A revised component is another proposal; rendering it does not apply it.
-
 ## Inspect and replay
 
-Press **Replay** to play the current turn. Click a step or use the arrow buttons to move through the run. With focus outside a control, Space plays or pauses, the left and right arrows move by step, and Shift with an arrow changes turns. JavaScript runtime groups steps by run.
+Recordings contain immutable snapshots of each turn. Playback makes no provider requests, executes no tools, and cannot commit application changes. The subagent and HTTP retry examples run the SDK against scripted responses in the browser. QuickJS executes application scripts locally.
 
-Playback reads captured data without calling the provider, running a tool or accepting a plan. While reviewing an earlier step in **Live**, choose **Latest** to return to the current conversation.
-
-For individual events, open **Inspect**, then **Raw events and inspector**. Use **Requests** for HTTP and tool details, **State** for the selected snapshot and **More** for additional views. In Generative UI, compare **Streaming** and **Schema** in **UI**. Select **JSON** to switch between **Raw**, **Parsed** and **Resolved**. Choose **Back to steps** to close the inspector.
-
-Use Tab to reach the active inspector tab. Left and right arrows switch views; Home and End go to the first and last view. Press Tab again to leave the tab strip and reach the panel controls or its readable content. The request-detail tabs use the same keys. Switching a view doesn't send a request or apply a plan.
-
-In the raw inspector, turn on **Raw events** to put every captured frame on the scrubber. Focus it to step with the arrow keys or jump to the start or end with Home or End.
-
-The Requests tab is a table of requests grouped by turn. It follows the player's playhead, so use the bottom scrubber to move through the run. Each row shows status, start, duration, events, and a waterfall, and tool calls sit under the request that called them. Select a request to open Overview, Messages, Tools, State, Raw request (as captured), and Response (every streamed event). Tool rows show Call, Result, and Raw. A failed HTTP request shows Overview and Raw. Press Escape or select **Close request detail** to go back to the table.
-
-**New conversation** at the top of the lesson list starts an independent session; select a session under Conversations to return to it. Select **Keep open** to pin the list beside the chat. Sessions are kept in memory and clear on refresh.
+A refresh clears in-memory conversations. A saved text exchange can restore user and assistant messages. Resuming pending work requires a server checkpoint.
 
 ## Read the code
 
@@ -132,14 +95,6 @@ Set `WORKBENCH_LIVE=1` with your server credentials and model to verify the real
 
 Continue with [Exposing components](/docs/react/concept/components), [Tool calling](/docs/react/concept/functions), or [Streaming](/docs/react/concept/streaming) to focus on one part of the conversation.
 
-## Keep and Restore Completed Text
+## Threadplane integration
 
-Open `/react.html?lesson=message-history&mode=live` to keep, clear, and restore a completed exchange. The History inspector distinguishes the SDK transcript from the app's in-memory text copy. Open `/react.html?lesson=save-text-conversations&mode=live` to save Lighthouse and Harbor explicitly, refresh, and load text into a new runtime.
-
-Only successful completed text is saved. Browser slots do not restore shared state, activities, tools, or pending interrupts. The timeline after refresh starts a new capture; replay never requests or writes storage. See [Message history](/docs/react/concept/message-history) and [Save text conversations](/docs/react/recipes/browser-history).
-
-## Add a chat screen with Threadplane
-
-The [Threadplane walkthrough](/docs/react/recipes/threadplane) uses the same two-step plan in a separately installed application. Its recording keeps Threadplane's actual chat controls inside the canonical inspector and timeline. Inspect the streamed text, request history, and unchanged application state together.
-
-Threadplane is an installed integration pair alongside the 28 bundled lessons. It isn't another `?lesson=` route in the hosted workbench. Follow the checked installation instructions to run the consumer locally.
+The [Threadplane example](/docs/react/recipes/threadplane) uses a separately installed chat client. It shares the two-step plan scenario and has its own runtime and deployment requirements.

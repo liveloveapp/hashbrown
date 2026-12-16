@@ -1,10 +1,10 @@
 # Documentation media inventory
 
-Updated 2026-10-30. This inventory describes the current guides and their recording sources. Pre-canonical recordings were deleted on 2026-10-30; only the media listed below is published.
+Updated 2026-12-15. This inventory describes the current guides and their recording sources. Pre-canonical recordings were deleted on 2026-10-30; only the media listed below is published.
 
 ## Current canonical coverage
 
-The workbench has 28 lessons, each implemented in Angular and React: 56 framework paths. The shared two-step plan, LLA styling, chat feed, paired inspector and bottom playback keep the teaching context consistent.
+The shared workbench has 30 lessons in Angular and React, for 60 framework paths. The separately hosted production recovery lesson also uses the same player.
 
 Each lesson below has a separate recording per framework. The media ID is `canonical-workbench-<recording>-<sdk>`, where `<sdk>` is `angular` or `react`. A lesson can introduce more than one guide without requiring another recording.
 
@@ -20,6 +20,8 @@ Each lesson below has a separate recording per framework. The media ID is `canon
 | Schemas                 | `schemas`                 | `concept/schema`                                   |
 | Decisions               | `decisions`               | `concept/decisions`                                |
 | Shared agent state      | `shared-state`            | `concept/shared-agent-state`                       |
+| Subagents               | `subagents`               | Release blog, linked from `concept/activities`       |
+| HTTP retries            | `http-retries`            | Release blog, linked from `migrations/v0-9`          |
 | Activities              | `activities`              | `concept/activities`                               |
 | Interrupt and resume    | `interrupts`              | `concept/interrupt-and-resume`                     |
 | Message history         | `message-history`         | `concept/message-history`                          |
@@ -42,6 +44,8 @@ Each lesson below has a separate recording per framework. The media ID is `canon
 Every new canonical recording includes MP4, WebM, a poster, a result screenshot, measured WebVTT captions and a text walkthrough. Files live under `www/public/video/docs`; the media registry is `www/src/components/elements/docs-demo-media.ts`.
 
 ## Recording provenance
+
+The Subagents and HTTP retries recordings run the React and Angular SDKs against browser-local scripted responses. A controlled AG-UI stream produces overlapping runs. A simulated HTTP endpoint rejects the first request so the real SDK retry policy handles the rejection. Neither scenario calls a provider.
 
 The local-model pair uses actual native Chrome inference through each framework structured-chat client. The pre-existing dedicated v4 test configuration had an available model; no new model was downloaded and that browser configuration does not establish model identity or default-device availability. Its footage runs at actual speed with reading pauses. Native EOF emits SDK terminal events; original JSON and application acceptance are checked separately. Separate labelled native API fixtures test unsupported states and recovery; they are never published as inference footage.
 
@@ -68,7 +72,7 @@ The latest authoring recordings preserve actual outcomes: a 0.74 agent choice us
 
 Threadplane completes the primary standalone guide rollout. Its separately installed Angular and React consumers use the same two-step trusted UI plan, follow-up, LLA workbench shell, paired inspector and bottom timeline. They retain Threadplane's own transcript and composer. The media IDs are `canonical-workbench-threadplane-{angular,react}`.
 
-These are two installed integration paths alongside the 28 bundled lessons / 56 framework paths. They do not add a hosted `?lesson=threadplane` route or force external package installation into the normal workbench build. The optional shell is built separately after installed-consumer compilation and served by checked local hosts. Public documentation embeds the recordings; installation instructions reproduce the actual consumer.
+These are two installed integration paths alongside the 30 bundled lessons / 60 framework paths. They do not add a hosted `?lesson=threadplane` route or force external package installation into the normal workbench build. The optional shell is built separately after installed-consumer compilation and served by checked local hosts. Public documentation embeds the recordings; installation instructions reproduce the actual consumer.
 
 Both replacement recordings use real provider output through the actual Hashbrown OpenAI server adapter. React retains Hashbrown `useChat` behind Threadplane `TextTranscript` / `ChatInput`; Angular uses Threadplane's AG-UI frontend and `ChatComponent`. Actual protocol JSON and streamed text are distinct views. No generated component or parsed plan is claimed, and application state stays at revision zero. Replay makes no requests or writes. Footage runs at actual speed with measured captions and reading pauses.
 
@@ -82,7 +86,7 @@ The pre-canonical WelcomeCard, conversation, persistence, workflow, UI Kit, ligh
 
 ## Accessibility and consistency checks
 
-The 60 active recordings are reused by 44 canonical video teasers and 96 inline workbench panels. The two ATC case-study pages retain their separate ATC teaser. Their caption intervals are ordered, nonempty and at most 20 characters per displayed second. The initial overview, generative UI, tools, schemas, streaming, structured output, debugging, request transformation, decisions and UI-selection captions were shortened where needed, without retiming or replacing footage. Text walkthroughs and recorder sources use the same concise descriptions. Runtime ownership and source disclosures are preserved.
+The 64 recordings cover the workbench and installed Threadplane integrations. The two SDK guides include 50 video teasers and 100 workbench panels or launchers. The two ATC case-study pages retain their separate ATC teaser. Their caption intervals are ordered, nonempty and at most 20 characters per displayed second. The initial overview, generative UI, tools, schemas, streaming, structured output, debugging, request transformation, decisions and UI-selection captions were shortened where needed, without retiming or replacing footage. Text walkthroughs and recorder sources use the same concise descriptions. Runtime ownership and source disclosures are preserved.
 
 Video players keep native controls and captions, with a visible caption associated to each player and a context-specific text-walkthrough link. Workbench tab strips use one Tab stop with arrow/Home/End navigation; request-detail rebuilds preserve keyboard focus. The bottom range names its turn, event, milestone and elapsed time. Lifecycle status is polite and deduplicated; stream tokens and JSON panels are not live regions. Playback shortcuts leave focused links and interactive controls alone.
 
@@ -124,7 +128,7 @@ The two production-reference recordings now include matching `-capture.json` com
 
 ## Teaching order
 
-Authored Angular and React guides now open with a relevant recorded teaser. The prose introduces the concept and an ordinary application implementation before the separate workbench walkthrough and its inline Replay/Live panel where supported. Architecture flows explain data and ownership boundaries where useful. Provider teasers retain their actual source disclosure; a client recording is not evidence that another provider or a historical SDK version was run.
+Angular and React guides with an inline example introduce the concept before the workbench. Other guides may open with a recorded teaser. Architecture flows explain data and ownership boundaries where useful. Provider teasers retain their actual source disclosure; a client recording is not evidence that another provider or a historical SDK version was run.
 
 `npx nx check-docs-examples www` extracts the introductory application examples from Markdown and compiles them against the public APIs, including strict Angular templates. It runs as a dependency of the docs tests. Its manifest covers the new concept and recipe modules; installed Threadplane consumers, the existing standalone local-model applications, historical migrations, and full Quickstart setups retain their separate checks. Workbench excerpts remain checked against the canonical source.
 

@@ -6,6 +6,7 @@ export type WorkbenchExchangeKind = 'request' | 'tool';
 /** The names a request row can carry; tool rows carry the tool's name. */
 export type WorkbenchExchangeName =
   | 'Model request'
+  | 'Scripted request'
   | 'Decision request'
   | 'Continuation'
   | 'Resume'
@@ -154,7 +155,9 @@ export function workbenchExchanges(
       const name: string = !sameTurn
         ? decisionLesson
           ? 'Decision request'
-          : 'Model request'
+          : payload?.['source'] === 'scripted'
+            ? 'Scripted request'
+            : 'Model request'
         : marker === 'tool'
           ? 'Continuation'
           : marker === 'resume'

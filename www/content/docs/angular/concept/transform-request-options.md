@@ -41,26 +41,12 @@ Spreading `options` preserves `input`, `tools`, `text.format`, and other mapped 
 
 ## Explore it in the workbench
 
-Press **Replay** to follow the browser request to the provider. Choose **Inspect** on each transformation to compare the options before and after the server callback. For the full trace, open **Raw events and inspector**.
+For this [two-step plan](/docs/angular/start/workbench#run-the-example), `transformRequestOptions` adds workspace instructions after the adapter maps each provider request. The callback returns the complete options, including the original model, tools, response format, storage setting, and output limit.
 
 <hb-workbench lesson="request-transformation">
 </hb-workbench>
 
-Our browser knows the conversation. Our server may know workspace context that belongs in the model request. Let’s add that context to the same two-step plan and inspect exactly what changed.
-
-`transformRequestOptions` runs on the server after the adapter maps the Hashbrown request to provider options. It receives the mapped request, including tools and the response format. Return the complete options object the provider should receive.
-
-### Run the workbench
-
-Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. Select **Transform** in the raw inspector.
-
-Send the first prompt. The model reads the current plan through `readContext`, then streams a trusted `SummaryCard`. Choose **Accept plan** after successful completion, and send the follow-up to shorten the second step. The accepted plan stays at revision 1 until you explicitly accept another proposal.
-
-### Inspect the actual callback
-
-The Transform view compares the mapped options before and after the actual callback. It shows the model, tool names, response format, storage setting, output limit, and added instructions. **Preserved mapped** shows which mapped fields were preserved, and **Raw** shows the sanitized trace.
-
-The server records a separate trace for each provider request. Select either transformation step and choose **Inspect** to compare the mapped options before and after the actual callback.
+The initial request and the continuation after `readContext` each pass through the callback. Both use the same workspace policy.
 
 The sample exposes only fixed public demo context. The trace omits message input, headers, and credentials. Do not copy private workspace instructions or user content into a browser inspector or log.
 
@@ -88,7 +74,7 @@ export async function transformWorkbenchRequest(
 
 Spreading `options` preserves fields already mapped by Hashbrown. This function appends the workspace policy to existing instructions rather than replacing the chat’s system instructions. It returns a new object and does not mutate its input.
 
-The asynchronous signature also lets your server await context from an application service. The canonical example uses fixed public context so the replay is easy to follow.
+The asynchronous signature also lets your server await context from an application service.
 
 ### Keep the adapter’s contract
 
@@ -132,7 +118,7 @@ The shared host sets a server-owned output cap before applying the lesson transf
 | `max_output_tokens` | Keep the server’s output limit.                                                          |
 | `input`             | Keep the mapped conversation and tool results.                                           |
 
-The example emits a `workbench.request-transformation` custom event with the sanitized before/after trace. This event supports the workbench inspector; it is not required to use `transformRequestOptions` in your application.
+The example emits a `workbench.request-transformation` custom event with the sanitized before/after trace. Emitting this diagnostic event is optional.
 
 ### Keep trust and recovery explicit
 
@@ -142,7 +128,7 @@ If context loading or transformation fails, fail closed: let the request report 
 
 An HTTP 401 or HTTP 403 may come from your endpoint before provider work starts. A provider error may instead arrive as a `RUN_ERROR` event after HTTP 200. Use [Debugging](/docs/angular/concept/debugging) to follow the request, response, and terminal event before trying again. A retry may repeat tool execution, so check earlier effects before repeating a write.
 
-### Read the complete example
+### Implementation
 
 - [Shared transform](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-transform.ts): public workspace policy and sanitized trace fields.
 - [OpenAI boundary](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-openai.ts): real adapter callback and iterator disposal.

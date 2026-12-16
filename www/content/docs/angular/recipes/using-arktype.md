@@ -54,9 +54,7 @@ For a preview that grows one character at a time, mark the field with [`s.stream
 
 ## Explore it in the workbench
 
-Press **Replay** in the [tool calling](/docs/angular/concept/functions) example below. When the browser returns the result, choose **Source** to see the handler. Here `readContext` takes no arguments. In the order lookup above, the handler checks `order(input)` before calling `findOrder`.
+The [tool calling](/docs/angular/concept/functions) example reads the [two-step plan](/docs/angular/start/workbench) with `readContext`, which takes no arguments. The order lookup above accepts model-generated input, so its handler runs `order(input)` before calling `findOrder`.
 
 <hb-workbench lesson="tools">
 </hb-workbench>
-
-You can also [run the workbench locally](/docs/angular/start/workbench#run-the-example).

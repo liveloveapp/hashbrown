@@ -1,6 +1,6 @@
 # Guided workbench rollout
 
-All 29 lessons share the result and steps player in React and Angular. The original `tools` and `prose` lessons cover tool calls and Markdown citations. Each row below identifies what to check in the other 27 lessons. The production recovery recording uses the same player and its Live session requires a separate host.
+All 31 lessons share the result and steps player in React and Angular. The original `tools` and `prose` lessons cover tool calls and Markdown citations. The table covers the six rollout waves. Two scripted scenarios follow. The production recovery recording uses the same player and its Live session requires a separate host.
 
 | Wave | Lesson ID                 | Evidence to show and verify                                                                                                           |
 | ---- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -32,6 +32,11 @@ All 29 lessons share the result and steps player in React and Angular. The origi
 | 6    | `server-threads`          | After reload, show the competing save, stale 409 and explicit reload. Preserve unsaved chat until reload.                             |
 | 6    | `production-recovery`     | The entire post-reload capture is turn zero. Show the paused recovery, explicit resume and revision-one application receipt.          |
 
+The release post also embeds two browser-local scenarios. Both run the SDK against scripted responses. Neither sends a prompt to a provider.
+
+- `subagents` links the overlapping Research and Review runs to their replies by `subagentRunId`. Research finishes while Review is still running.
+- `http-retries` runs `HttpTransport` against a simulated rejection. The first attempt returns HTTP 429. The second starts the response stream after HTTP 200.
+
 ## Add a lesson
 
 1. Start with failing tests alongside `www/test/workbench-core-steps.spec.ts`, `workbench-advanced-steps.spec.ts` and `workbench-results.spec.ts`. Read both SDK captures from `www/public/video/docs/canonical-workbench-<media>-<sdk>-capture.json`. Check the lesson and framework inside each file. Include incomplete, failed and cancelled runs.
@@ -41,7 +46,7 @@ All 29 lessons share the result and steps player in React and Angular. The origi
 
 ## Verify a change
 
-- Exercise `/<sdk>.html?lesson=<id>` with and without `&mode=live`, docs panels and launchers, and existing blog embeds. Update nearby instructions. Docs and standalone replay start manually. Only opted-in blog recordings may start when the bottom enters view. Respect reduced motion and manual control. Preserve video fallback and after-reload notices.
+- Exercise `/<sdk>.html?lesson=<id>` with and without `&mode=live`, docs panels and launchers, and existing blog embeds. Keep surrounding copy focused on the behavior the lesson demonstrates. Docs and standalone replay start manually. Only opted-in blog recordings may start when the bottom enters view. Respect reduced motion and manual control. Preserve video fallback and after-reload notices.
 - Test desktop, narrow screens and keyboard control. Revisit each turn at step one. Steps, Inspect and Source must retain the same frame, highlight the matching lines and keep the player still. Replay must never send a prompt, run code, prepare a model, submit approvals or write application state.
 - Run `www/src/tools/verify-guided-workbench.ts` via the browser check below. It walks every recorded step on the public URL, checks source highlighting, and switches between Live and Example. Keep `&mode=debug` for checks that require the raw shell.
 - Keep `public-endpoint` and `server-threads` Live on loopback. Preserve the separate `production-reference` host and setup link for `production-recovery`. The full guided check includes both recovery recordings. The hosted fixture suite excludes that backend. `www/test/production-reference-captures.spec.ts` checks the recovery evidence.

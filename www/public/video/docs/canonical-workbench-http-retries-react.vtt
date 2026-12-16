@@ -1,0 +1,7 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:07.806
+HTTP 429 triggers one automatic retry.
+
+00:00:07.806 --> 00:00:16.000
+Only the accepted request starts a stream.

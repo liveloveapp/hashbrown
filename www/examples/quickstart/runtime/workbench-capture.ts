@@ -1,6 +1,7 @@
 import type { WorkbenchEvent, WorkbenchSnapshot } from './workbench';
 import { workbenchEventKinds } from './workbench-event-kinds';
 import { type WorkbenchLessonId, workbenchLessons } from './workbench-lessons';
+import { isWorkbenchReleaseResult } from './workbench-release-result';
 import { workbenchMilestones } from './workbench-timeline';
 
 /** The current capture schema version. */
@@ -111,6 +112,9 @@ export function parseWorkbenchCapture(value: unknown): WorkbenchCapture | null {
       isFiniteNumber(event['elapsedMs']) &&
       (workbenchEventKinds as readonly unknown[]).includes(event['kind']) &&
       typeof event['source'] === 'string' &&
+      (event['release'] === undefined ||
+        (isWorkbenchReleaseResult(event['release']) &&
+          event['release'].kind === value['lesson'])) &&
       Array.isArray(event['messages']) &&
       isRecord(event['application']),
   );

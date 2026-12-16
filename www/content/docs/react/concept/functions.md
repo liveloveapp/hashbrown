@@ -68,22 +68,14 @@ The model chooses whether to call a tool; the system instruction makes the looku
 
 ## Explore it in the workbench
 
-Press **Replay** below to follow a recorded `readContext` call from the model to the browser and back. Choose **Inspect** to see the data at each step. Replay never calls the model or runs a tool.
+For a [two-step plan](/docs/react/start/workbench), the model needs to know what the user has already accepted. The browser exposes `readContext` as a read-only tool. The server controls the tool declaration, response schema, and credentials.
 
 <hb-workbench lesson="tools">
 </hb-workbench>
 
-In **Turn 1**, the browser has no saved plan. Select **Turn 2** and press **Replay** to see how the browser returns the accepted two-step plan and its revision number. [Generative UI](/docs/react/concept/components) shows how the same conversation produces a card.
-
-### Run the same conversation
-
-Choose **Live** to try your own prompt, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On mobile, open the full workbench with **↗** to use Live.
-
-The server keeps the model credentials, instructions and response schema. Refreshing the page clears the conversation and the saved plan.
-
 ### Read application state
 
-`useTool()` describes a function the model can call. This handler reads the current application snapshot. Recording the result makes it inspectable; reading context does not change the plan.
+`useTool()` describes a function the model can call. This handler reads the current application snapshot.
 
 <hb-code-example header="react/src/Workbench.tsx" moment="tool-readcontext-1">
 
@@ -105,21 +97,17 @@ const readContext = useTool({
 
 The React version uses `deps` to keep handler dependencies current; the Angular version reads the session store inside its handler. Both pass this tool in the `tools` collection supplied to `useUiChat()`.
 
-### Follow the round trip
+### How the tool result changes across turns
 
-1. In **Live**, press **Send** with the sample prompt. The model asks to call `readContext`.
-2. Hashbrown runs the browser handler. Its result contains `revision: 0` and `plan: null`.
-3. Hashbrown sends that result back to the model, which proposes a plan.
-4. Review the card and select **Accept plan** to save it and advance the revision to `1`.
-5. Choose **Follow-up**, then **Send**. The next tool result contains revision `1` and the accepted plan.
+On the first turn, the handler returns `revision: 0` and `plan: null`. Hashbrown sends the result to the model in a continuation of that same turn. The model can now propose a plan.
 
-For the complete exchange, open **Inspect**, then **Raw events and inspector**. In **Requests**, select a tool row for its **Call** and **Result**, or a request for its **Raw request** and **Response**.
+Accepting the proposal saves revision `1`. On the next turn, the browser returns the accepted plan and its revision, including any changes since the previous request.
 
 ### Keep reads and writes deliberate
 
 A handler runs when the model calls it. Keep a read like `readContext` separate from a write like accepting the plan. A schema describes values; application code decides whether an action is allowed.
 
-The workbench checks the current turn, application revision, successful completion, and plan rules before accepting. A cancelled or failed response cannot be accepted. Historical playback is read-only, including when you revisit a tool result.
+The workbench checks the current turn, application revision, successful completion, and plan rules before accepting. A cancelled or failed response cannot be accepted.
 
 For a remote write, enforce identity, authorization, and validation on the server. See [Securing a public endpoint](/docs/react/recipes/public-endpoint).
 
@@ -375,7 +363,7 @@ Tools you register with @hashbrownai/react!useTool:function keep appearing in
 
 ### Next steps
 
-Read the [complete React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/Workbench.tsx), or return to the [workbench](/docs/react/start/workbench). Continue with [Structured output](/docs/react/concept/structured-output) to use the same tool with typed plan data, or [Generative UI](/docs/react/concept/components) to focus on the trusted component.
+Read the [complete React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/Workbench.tsx), or see the [workbench implementation](/docs/react/start/workbench). Continue with [Structured output](/docs/react/concept/structured-output) to use the same tool with typed plan data, or [Generative UI](/docs/react/concept/components) to focus on the trusted component.
 
 ### Connect tools to native subagents
 

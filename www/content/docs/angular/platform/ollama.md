@@ -12,7 +12,7 @@ meta:
 
 Run model inference through Ollama while keeping Hashbrown's normal client APIs. Your server receives AG-UI input, selects an installed model, and translates the Ollama chat stream into AG-UI events. Choose a model with the capabilities your application needs: streaming text alone does not establish support for tools or structured output.
 
-The teaser demonstrates the OpenAI-backed client flow. It does not demonstrate the server-side Ollama adapter. The separate Local models lesson uses a browser-native transport and is a different integration.
+The client example uses OpenAI. Test tool calls and schema handling against the installed Ollama model. Browser-native inference uses a separate transport.
 
 <hb-diagram diagram="request-boundary">
 </hb-diagram>
@@ -358,11 +358,7 @@ const stream = HashbrownOllama.stream.text({
 
 ## Explore it in the workbench
 
-Open the workbench below and press **Replay**. Choose **Inspect** to follow the response into the card’s props. For the AG-UI request and stream, open **Raw events and inspector** and select **Requests**. This preview leaves application state unchanged.
+The [example server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) maps an OpenAI response to AG-UI events. Hashbrown resolves the streamed props against the exposed schema, and Angular renders `SummaryCard`. Rendering the preview leaves the saved plan unchanged. For inference inside the browser, see [Local models](/docs/angular/recipes/local-models).
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>
-
-The workbench's [server route](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-app.ts) adds bounded lesson policy around an OpenAI adapter. Compare that route with the `Ollama` route above: the client contract stays AG-UI, while authentication, native request options, and capability support belong to the selected provider. This exercise does not call Ollama or verify its provider-specific behavior.
-
-For a local deployment, verify the same request against your running Ollama server and installed model. The [Local models recipe](/docs/angular/recipes/local-models) explores browser-native inference separately; it does not test this server adapter.

@@ -23,7 +23,9 @@ test.each(['react', 'angular'])(
     );
     expect(body).toContain(`/docs/${sdk}/start/workbench#run-the-example`);
     expect(body).not.toContain('npx nx workbench-serve www');
-    expect(body).toContain('actual callback');
+    expect(body).toContain(
+      'continuation after `readContext` each pass through the callback',
+    );
     expect(body).toContain('authorization');
     expect(body).toContain('reasoning.encrypted_content');
     expect(body).toContain('fail closed');

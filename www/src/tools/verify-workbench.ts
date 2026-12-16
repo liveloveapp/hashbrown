@@ -1,3 +1,5 @@
+import { requiresWorkbenchOpenAI } from './workbench-scripted-recording';
+import { verifyScriptedWorkbench } from './verify-scripted-workbench';
 import { verifyGuidedWorkbench } from './verify-guided-workbench';
 import { workbenchLessons as guidedLessons } from '../../examples/quickstart/runtime/workbench-lessons';
 import {
@@ -328,9 +330,7 @@ const apiKey = process.env['OPENAI_API_KEY'];
 const model = process.env['OPENAI_MODEL'];
 if (
   live &&
-  !['javascript-runtime', 'local-models'].includes(
-    process.env['WORKBENCH_LESSONS'] ?? '',
-  ) &&
+  requiresWorkbenchOpenAI(process.env['WORKBENCH_LESSONS']) &&
   (!apiKey || !model)
 )
   throw new Error(
@@ -904,6 +904,21 @@ try {
         } finally {
           await page.close();
         }
+      }
+      if (lesson.id === 'subagents' || lesson.id === 'http-retries') {
+        report.push(
+          await verifyScriptedWorkbench({
+            browser,
+            framework,
+            lesson: lesson.id,
+            origin: `http://127.0.0.1:${address.port}`,
+            work,
+            live,
+            recording,
+          }),
+        );
+        saveCheckpoint();
+        continue;
       }
       if (lesson.id === 'local-models') {
         report.push(

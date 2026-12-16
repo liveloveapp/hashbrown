@@ -10,7 +10,7 @@ meta:
 <hb-docs-demo demo="canonical-workbench-threadplane-angular">
 </hb-docs-demo>
 
-The teaser shows the separately installed Threadplane client flow. Its provider output is scripted at the native Responses HTTP boundary; the UI and Hashbrown server adapter are real. It does not demonstrate every feature an existing chat screen may need.
+This migration example uses a scripted Responses endpoint. Verify provider access and storage migration separately.
 
 Let's keep the Hashbrown server and replace our custom Angular chat screen with Threadplane's `<chat>`. The browser will use Threadplane's AG-UI adapter to talk to the same endpoint.
 
@@ -72,6 +72,4 @@ Verify any restored conversation, tools, and approvals before removing the old i
 
 ## Explore it in the workbench
 
-The [Threadplane recipe](/docs/angular/recipes/threadplane) runs a separate installed consumer with the canonical inspector and timeline. Follow its Angular installation and mounting instructions, send a shipping question, and continue with a follow-up. This is not a `?lesson=` route in the hosted workbench.
-
-Compare the first request, streamed reply, and follow-up history in **Requests**. **State** remains unchanged: this bounded text flow does not accept a plan or execute a business action. The scripted provider boundary makes the recorded exchange repeatable; it does not establish live provider access, storage migration, or support for the tool and generated-UI features listed above.
+The [Threadplane recipe](/docs/angular/recipes/threadplane) uses a separately installed client. A follow-up carries the previous exchange in the request history. This text-only integration leaves application state unchanged.

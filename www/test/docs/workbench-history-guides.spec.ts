@@ -88,9 +88,11 @@ test.each(SDKS)(
   (sdk) => {
     const body = readDoc(sdk, ['concept', 'message-history'])?.body ?? '';
 
-    expect(body).toContain('Keep completed text');
-    expect(body).toContain('Clear messages');
-    expect(body).toContain('Restore kept text');
+    expect(body).toContain('copy of the completed exchange');
+    expect(body).toContain(
+      'Clearing the SDK transcript leaves that copy intact',
+    );
+    expect(body).toContain('fresh message IDs without calling the model');
     expect(body).toMatch(/final|last/);
     expect(body).toContain('user');
     expect(body).toContain('initial');

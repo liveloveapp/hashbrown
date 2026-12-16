@@ -10,7 +10,7 @@ meta:
 <hb-docs-demo demo="canonical-workbench-interrupts-angular">
 </hb-docs-demo>
 
-This recorded teaser is a client replay of interrupt controls and explicit continuation in the workbench. It does not run the ASP.NET Core starter, native .NET approvals or PostgreSQL session ownership. Run the separate application below to explore those server responsibilities.
+This client replay shows a pending approval and its continuation. It does not run the ASP.NET Core starter, native .NET approvals or PostgreSQL session ownership.
 
 <hb-diagram diagram="dotnet-agent-boundary">
 </hb-diagram>
@@ -94,6 +94,6 @@ After ambiguous delivery, timeout, disconnect or conflict, refresh instead of re
 
 ## Qualification boundaries
 
-The existing workbench teasers remain client replays and do not run this starter or establish native PostgreSQL behavior. Read actual current command reports for candidate build, browser and live-provider results. The historical published npm `0.8.3` / NuGet preview.1 evidence remains separate from candidate acceptance.
+Read actual current command reports for candidate build, browser and live-provider results. The historical published npm `0.8.3` / NuGet preview.1 evidence remains separate from candidate acceptance.
 
 Cloud-hosted managed identity qualification, .NET 8/9 support and mixed-version rolling upgrades remain follow-ups; this starter makes no new support promise for them. For the breaking npm renderer rename, follow [Magic Text to prose](/docs/angular/migrations/prose). Browse the [C# factory](/api/dotnet/Hashbrown.AspNetCore.NativeSessionAgentFactory) and [journal](/api/dotnet/Hashbrown.AspNetCore.PostgresNativeSessionJournal) references for signatures and authored API documentation.

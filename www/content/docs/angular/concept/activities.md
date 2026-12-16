@@ -45,18 +45,12 @@ On the producer side, send `ACTIVITY_SNAPSHOT` with a unique message ID, an acti
 
 ## Explore it in the workbench
 
-Press **Replay** to follow the agent’s progress. Choose **Inspect** to see which run each activity belongs to and when its status changes.
+The [local AG-UI agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts) validates the [two-step plan](/docs/angular/start/workbench) and reports progress while the provider generates an explanation. Each turn gets a fresh activity ID. The [Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/workflow-workbench.ts) updates the same activity as its status changes.
 
 <hb-workbench lesson="activities">
 </hb-workbench>
 
-Let's explain our two-step plan and show the work around the reply. The agent validates the plan context, creates an activity, and updates that activity when the provider finishes its explanation. A second turn gets a new activity ID.
-
-These stages describe work the agent performed. They do not mean the demo was outlined or recorded. The plan remains application data.
-
-Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. The replay uses the [checked Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/workflow-workbench.ts) and [local agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts).
-
-The client makes real Hashbrown requests. The local AG-UI agent explicitly maps shared state into model instructions and wraps the provider's streamed text with workflow events. Direct provider adapters do not create these events or approval decisions automatically.
+The agent maps shared state into model instructions and emits workflow events around the streamed reply. A direct provider adapter does not create those events automatically.
 
 ### Let the Agent Report Progress
 
@@ -86,7 +80,7 @@ The activity starts before the assistant message, so its `links` identify the ru
 
 ### Render Actual Activity Messages
 
-Hashbrown exposes each activity as a `role: 'activity'` entry in `chat.value()`. Switch on `activityType` and validate `content` before rendering it. The workbench accepts only its two known progress stages and a bounded text label.
+Hashbrown exposes each activity as a `role: 'activity'` entry in `chat.value()`. Switch on `activityType` and validate `content` before rendering it. The client accepts only its two known progress stages and a bounded text label.
 
 <hb-code-example header="runtime/workbench-workflows.ts">
 
@@ -110,10 +104,6 @@ An ID must be unique within the thread. Reusing an ID in another run updates the
 `links` capture the run, most recent assistant message, tool call, and subagent run when the activity first arrives. Later updates preserve those links. Restored activity links are recomputed from message order, except for `subagentRunId`, which cannot be inferred from position.
 
 Activities remain in local history but are omitted from outgoing model conversation. A `MESSAGES_SNAPSHOT` containing activities replaces the activity set; one containing none retains existing activities. `reload` keeps activities before the reloaded answer and removes those after it.
-
-### Inspect the Work Across Turns
-
-Open **Inspect**, then **Raw events and inspector**. In **Activities**, compare the activity messages with their validated stages and links. Choose **Raw** for the full SDK observation. Replay never calls the agent.
 
 An activity does not execute an action or prove an external task succeeded. Emit stages when the underlying work actually reaches them. Continue with [Tools](/docs/angular/concept/functions) or [Shared Agent State](/docs/angular/concept/shared-agent-state).
 
@@ -177,6 +167,8 @@ Any AG-UI backend can emit activity events. A delta for an unknown ID or a patch
 Hashbrown adapters also offer an explicit `activities` option. See [Sending activities](/docs/angular/platform/openai#sending-activities). Use it when your server owns the progress; the model does not emit progress simply because the client renders an activity card.
 
 ### Follow native subagent invocations
+
+In the [subagents example](https://workbench.hashbrown.dev/angular.html?lesson=subagents), two invocations overlap. The SDK uses `subagentRunId` to associate each reply with the invocation that produced it, regardless of arrival order.
 
 A producer can attribute concurrent work with native [AG-UI subagent events](https://docs.ag-ui.com/concepts/subagents). Hashbrown exposes that provenance and lifecycle; the producer still schedules and executes the child agents. Direct provider adapters do not invent these events.
 

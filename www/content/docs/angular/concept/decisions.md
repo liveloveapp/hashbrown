@@ -67,20 +67,12 @@ Input changes trigger decisions; editing a draft should not send requests unless
 
 ## Explore it in the workbench
 
-Press **Replay** to see the model suggest a next action. Use **Inspect** to compare its confidence with the choice the user applies. For the full trace, open **Raw events and inspector**.
+The outline for a [two-step plan](/docs/angular/start/workbench) is complete. The model chooses one of three next actions, `record`, `review`, or `clarify`, and returns a confidence score with the choice.
 
 <hb-workbench lesson="decisions">
 </hb-workbench>
 
-Our application already owns a two-step plan: outline the trusted UI demo, then record it. The outline is complete. What should we do next?
-
-Let’s ask a closed question. The allowed answers are `record`, `review`, and `clarify`. The model returns a typed choice and confidence. It does not generate the plan, write component props, or stream text.
-
-### Run the workbench
-
-Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live.
-
-A local run also needs `TYPESAFE_API_KEY` and `TYPESAFE_MODEL` in the server environment. The replay pins `jev-1.14.0`; see [TypeSafe models](https://docs.typesafe.ai/models.md) for supported versions. Credentials stay on the server. Without those settings, the decision endpoint reports that it is unavailable; the generation lessons still work with OpenAI.
+The decision endpoint requires `TYPESAFE_API_KEY` and `TYPESAFE_MODEL` on the server. This example uses `jev-1.14.0`. See the [TypeSafe integration](/docs/angular/platform/typesafe) for configuration and the [model catalog](https://docs.typesafe.ai/models.md) for supported versions.
 
 ### Ask one useful question
 
@@ -145,22 +137,17 @@ export const workbenchDecisionSchema = s.object(
 
 Read the [complete Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/decision-workbench.ts) for request lifetime, captured results, cancellation, and the application-owned result card.
 
-### Follow the two requests
+### Decisions use the current snapshot
 
-1. Send “The outline is complete. What should I do next?” The decision returns `record` with confidence.
-2. Inspect **JSON** and its **Typed choice and confidence** section. This is one complete response, not a stream of generated text.
-3. Select **State**, then **Use suggestion**. The explicit action saves `nextAction: record` and advances the revision to `1`.
-4. Send “The demo is recorded. What should I do next?” The new input includes the current application snapshot, and the decision returns `review`.
+The first response proposes `record`. Accepting the suggestion saves `nextAction: record` and advances the revision to `1`. When the user reports that recording is complete, the next request includes that updated state and the model proposes `review`.
 
-Decisions evaluate the input snapshot supplied for each request. They do not automatically load a chat history. The workbench keeps both requests in one feed so we can inspect what changed.
+Each decision evaluates a supplied snapshot. The client must include any prior context the model needs.
 
 ### Treat confidence as application policy
 
-The workbench enables **Use suggestion** at confidence `0.75` or higher, after a fresh successful response. That threshold is our policy. Confidence is model metadata, not a calibrated probability that the choice is correct. Evaluate the policy against representative inputs from your own feature.
+The application accepts a suggestion at confidence `0.75` or higher, after a fresh successful response. That threshold is our policy. Confidence is model metadata, not a calibrated probability that the choice is correct. Evaluate the policy against representative inputs from your own feature.
 
 Below the threshold, the interface asks us to review the plan manually. Errors and cancellation also preserve application state and offer retry or manual review. A response from an older request cannot authorize a new turn, and an already used suggestion cannot be applied again.
-
-Select the decision step and compare it with the later application action in **Inspect**. Replay shows captured choices, confidence, and state. It cannot make another decision or apply a suggestion.
 
 ### Choose a decision or generation
 

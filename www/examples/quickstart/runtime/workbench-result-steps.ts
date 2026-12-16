@@ -1,3 +1,4 @@
+import { releaseSteps } from './workbench-release-steps';
 import { advancedSteps } from './workbench-advanced-steps';
 import { coreSteps } from './workbench-core-steps';
 import type { ResultLesson } from './workbench-guided-lessons';
@@ -339,6 +340,10 @@ export function resultSteps(
   );
   const evidence = { frames, complete, framework, add };
   switch (lesson) {
+    case 'subagents':
+    case 'http-retries':
+      releaseSteps(lesson, evidence);
+      break;
     case 'tools':
       toolSteps(evidence);
       break;
@@ -380,7 +385,9 @@ export function resultSteps(
       'prompt',
       'Hashbrown',
       'Sends your prompt',
-      'Waiting for the first response from the model.',
+      lesson === 'subagents' || lesson === 'http-retries'
+        ? 'Waiting for the scripted response.'
+        : 'Waiting for the first response from the model.',
     );
   }
   // An SDK can publish its initial state before a user or server action.

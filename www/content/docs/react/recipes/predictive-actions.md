@@ -69,27 +69,12 @@ Before offering **Accept**, require a successful completed request, a known acti
 
 ## Explore it in the workbench
 
-Press **Replay** to see a suggestion dismissed. Select **Turn 2** and use **Inspect** to see the new context ID and the action the user accepts.
+`useStructuredCompletion` sends a snapshot of the [two-step plan](/docs/react/start/workbench), a prompt, and a fresh `contextId` to `/api/workbench/predictions`. Each completion depends on that snapshot. The application supplies any history it needs.
 
 <hb-workbench lesson="predictions">
 </hb-workbench>
 
-Let's suggest what to do next with our two-step plan. The model can propose recording, reviewing, or clarifying progress. Our application owns those actions. **Only Accept applies one.**
-
-The workbench uses `useStructuredCompletion`. Each request receives an explicit snapshot of the current context. This is a structured completion, not a chat API that preserves the earlier conversation for us.
-
-## Run the workbench
-
-Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. The endpoint is `/api/workbench/predictions`. No request starts until you send a prompt.
-
-## Review, dismiss, and accept
-
-1. Press **Send** with the first prompt. The request captures a fresh `contextId`, your prompt, and the application snapshot.
-2. Inspect the completion JSON. Wait for a complete, successful, valid result before offering an action.
-3. Choose **Dismiss** for the recording proposal. It hides that proposal for this reply. The application revision remains 0.
-4. Choose **First prompt**, then press **Send** again. This is a fresh request with a new context ID and the same unchanged plan. Choose **Accept** on its new recording proposal; the accepted action is saved and the revision advances to 1.
-5. Older proposals are now stale. Request fresh suggestions instead of applying an earlier snapshot. The first proposal stays marked as dismissed; accepting a later proposal does not rewrite its history.
-6. Choose **Follow-up**, then press **Send**. The third snapshot includes the accepted action, so it cannot be applied again. The model can now suggest reviewing the recorded demo.
+Dismissing a suggestion hides it for that response. The plan stays at revision `0`, so a new request can suggest the same action. Accepting a fresh suggestion advances the revision to `1`. Earlier proposals are now stale, and the next snapshot excludes the accepted action from consideration.
 
 ## Keep the catalogue in the application
 
@@ -158,14 +143,12 @@ const completion = useStructuredCompletion({
 
 Keep the initial completion input `null` until the user requests suggestions. Give each explicit request a fresh context ID, including repeated prompts. Copy the current application snapshot rather than reading changing state halfway through the response.
 
-The workbench records each request in the feed so we can inspect its lifetime. The actual completion input contains the current snapshot. It does not claim that prior assistant replies are model conversation history.
+Each completion receives the current application snapshot. Previous suggestions remain visible in the transcript but are excluded from the model input.
 
 Changing application state does not silently apply or regenerate suggestions. A new request is explicit. When accepting an item, recheck the current context and revision inside the handler, even if the button was enabled when it rendered.
 
 ## Handle replacement and failure
 
-Partial, malformed, stale, failed, early, or cancelled output cannot apply an action. **Stop** invalidates the current result. Send the prompt again to retry. When a replacement request starts, the earlier result is no longer actionable.
-
-The bottom player replays captured completion JSON, proposals, dismissal, and acceptance. Historical controls are inert. Replay makes no requests and performs no application writes.
+The application accepts suggestions only from a complete, valid response for the current snapshot. Cancellation or a replacement request immediately invalidates the previous result.
 
 Read the [framework client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/PredictionsWorkbench.tsx) and [shared recipe contracts](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-recipes.ts). Continue with [Structured output](/docs/react/concept/structured-output) for schema-driven responses and [UI selection](/docs/react/recipes/ui-selection) for choosing an application-owned view.

@@ -73,18 +73,10 @@ Provider chunk sizes vary. Several fields may resolve together. Use ordinary str
 
 ## Explore it in the workbench
 
-Press **Replay** to watch the title grow before the first step resolves. Use **Inspect** to see which fields are available at each point. For the full trace, open **Raw events and inspector**.
+The title of a [two-step plan](/docs/react/start/workbench) can appear before the string is complete. Each step appears when its string resolves. The [structured output](/docs/react/concept/structured-output) schema determines which partial values reach the application.
 
 <hb-workbench lesson="streaming">
 </hb-workbench>
-
-We do not need to wait for the whole two-step plan before showing useful feedback. Let’s stream the title, then show steps as their values resolve. We’ll keep **Accept plan** disabled until the response finishes successfully.
-
-I use the same conversation in [Structured output](/docs/react/concept/structured-output). Here, we’ll slow down and follow the boundary between raw text, parsed values, and application state.
-
-### Run the workbench
-
-Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live.
 
 ### Choose what can appear early
 
@@ -113,8 +105,6 @@ The title uses `s.streaming.string`, so the interface can display it before its 
 
 ### Follow one response
 
-Choose **Inspect** to follow the partial plan. In the raw inspector, **JSON** shows the response and **Typed plan** lists the values the SDK has resolved.
-
 | Moment                               | Preview                  | Application state                  |
 | ------------------------------------ | ------------------------ | ---------------------------------- |
 | Waiting for output                   | No new plan              | Unchanged.                         |
@@ -123,13 +113,7 @@ Choose **Inspect** to follow the partial plan. In the raw inspector, **JSON** sh
 | Successful completion and validation | Reviewable two-step plan | Accept plan becomes available.     |
 | Explicit acceptance                  | The same plan            | Revision advances from 0 to 1.     |
 
-Provider chunk sizes and timing vary. Several values may arrive together. The replay uses real React SDK requests and OpenAI output, with unchanged provider events paced at 20 ms for filming and footage slowed to half speed for readability. It does not script provider output; the normal host adds no event delay.
-
-### Follow the second turn
-
-Accept the first plan, choose **Follow-up**, and send “Make the second step shorter.” The browser tool reads the accepted plan before the model proposes a revision. The first step stays the same; the second becomes shorter.
-
-Step back through the title, resolved steps and acceptance. Choose **Raw events** in the raw inspector to see every frame. Replay cannot call a model, run a tool or accept a plan.
+Provider chunk sizes and timing vary. A single chunk may resolve several fields. On a follow-up, the browser tool reads the accepted plan while the revised preview streams separately.
 
 ### Keep previews separate from writes
 

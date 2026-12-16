@@ -12,8 +12,6 @@ meta:
 
 Your components and client APIs stay in your application. Choose where the model runs, then connect that runtime to Hashbrown. Let's separate streaming chat, decisions, and browser-local inference so each setup has a clear starting point.
 
-The teaser shows a real OpenAI-backed client. The integration guides below explain the other runtimes separately; the recording does not verify those providers.
-
 <hb-diagram diagram="request-boundary"> </hb-diagram>
 
 ## Stream through a server adapter
@@ -45,8 +43,6 @@ TypeSafe is a decision service, so it does not replace the streaming chat endpoi
 
 [Local Models](/docs/angular/recipes/local-models) covers Chrome and Edge transports and an application-owned WebLLM engine. These use browser-side inference instead of the server adapters above. Availability, preparation, downloads and fallback behavior belong in the application flow; the checked recipe begins with an explicit preparation action.
 
-The local-model recording uses real Chrome inference. The guide distinguishes that verified path from the other runtime options.
-
 ## Use another server
 
 For ASP.NET Core, use the [tested .NET AG-UI integration](/docs/angular/platform/dotnet). For another provider or agent runtime, [create a custom adapter](/docs/angular/platform/custom) that produces the AG-UI events your client needs. Start from the event contract and verify tool continuation and structured output as part of that integration.
@@ -55,9 +51,7 @@ If you need a complete chat interface, [Threadplane](/docs/angular/recipes/threa
 
 ## Explore it in the workbench
 
-The [workbench](/docs/angular/start/workbench) uses an OpenAI server adapter for its public streaming lessons. Open the workbench below and press **Replay**. Choose **Inspect** to follow the streamed response, then use a provider guide to configure your own endpoint.
+The [streaming example](/docs/angular/start/workbench) uses the OpenAI adapter. TypeSafe returns a complete decision in one response, while Chrome can run inference on the user’s device. The [production recovery reference](/docs/angular/platform/b4run) requires a separate server with Postgres.
 
 <hb-workbench-launcher lesson="first-plan">
 </hb-workbench-launcher>
-
-For the separate runtime paths, open **Decisions** for an actual TypeSafe request or **Local models** for the checked Chrome inference path. The [production recovery reference](/docs/angular/platform/b4run) runs a separate opt-in server with Postgres; it is not part of the anonymous public backend.

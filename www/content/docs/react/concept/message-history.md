@@ -87,28 +87,12 @@ For asynchronous storage, validate the entire saved envelope and confirm the sel
 
 ## Explore it in the workbench
 
-Press **Replay** to watch the app keep, clear and restore a conversation. Choose **Inspect** to compare the restored text with the original messages.
+The application keeps a copy of the completed exchange that names the [two-step plan](/docs/react/start/workbench) **Lighthouse**. Clearing the SDK transcript leaves that copy intact. Restoring it assigns fresh message IDs without calling the model.
 
 <hb-workbench lesson="message-history">
 </hb-workbench>
 
-Let's name our two-step plan **Lighthouse**. We'll ask the assistant to explain it, keep the completed text, clear the chat, and restore that exchange. Then we'll ask a follow-up. The next request should contain the conversation we restored.
-
-In **Inspect**, open **Raw events and inspector** and choose **History**. This view keeps the SDK transcript beside the app's retained copy. Clear removes the current messages. It leaves the retained copy alone. Restore puts that text back into the SDK; it does not replay the earlier request or execute a plan step.
-
-Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. The replay uses the [checked React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/HistoryWorkbench.tsx) and real provider streaming. The model's wording can vary.
-
-### Follow the Conversation
-
-Hashbrown includes the current transcript in the next request. Read it from `chat.messages`. Choose Requests in the inspector to see the actual request body, including the earlier user and assistant messages.
-
-1. Send the prompt that names the plan Lighthouse. Wait for the reply to finish.
-2. Select **Keep completed text**. The app holds a narrow text copy in memory.
-3. Select **Clear messages**. The SDK transcript becomes empty without a model request.
-4. Select **Restore kept text**. The SDK assigns fresh message IDs to the restored text.
-5. Ask which plan we're working on. The new request includes the restored exchange.
-
-Step through the recorded actions to compare the snapshots. Replay never calls the model, replaces live messages or writes to storage.
+The next request includes the restored user and assistant messages. The [React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/HistoryWorkbench.tsx) keeps the copy in memory, so a page refresh discards it.
 
 ### Seed Once, Replace Explicitly
 

@@ -399,6 +399,17 @@ export function createWorkbenchResults(options: {
   evidence.append(hint, compare, comparison, reference);
   const content = node('div', 'wb-result-content');
   const reply = node('div', 'wb-result-reply');
+  if (meta?.protocol === 'scripted') {
+    reply.append(
+      node(
+        'span',
+        'wb-scripted-source',
+        lesson === 'subagents'
+          ? 'Scripted AG-UI events'
+          : 'Scripted HTTP endpoint',
+      ),
+    );
+  }
   reply.append(activity, saved, output, empty);
   content.append(ask, welcome, reply);
   preview.append(content, evidence);

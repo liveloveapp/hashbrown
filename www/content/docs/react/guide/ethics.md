@@ -84,11 +84,9 @@ Review the feature with keyboard and screen-reader navigation, small viewports, 
 
 ## Explore it in the workbench
 
-Open the workbench below and press **Replay**. Choose **Inspect** to compare the generated draft with the user’s edits before **Apply plan**.
+A second model response can overwrite a correction the user made to the first draft. Keep generated values separate from reviewed fields and require a fresh confirmation before replacing the saved plan.
 
 <hb-workbench-launcher lesson="natural-forms">
 </hb-workbench-launcher>
 
-In **Inspect**, open **Raw events and inspector** and select **State**. Compare the model’s overwrite with the user’s correction and the final saved plan. Replay cannot apply changes or send another request.
-
-This is a small example of an interaction boundary, not a complete policy for your product. Continue with [Natural language forms](/docs/react/recipes/natural-language-to-structured-data), [Public endpoints](/docs/react/recipes/public-endpoint), and the [production recovery reference](/docs/react/platform/b4run) for the corresponding implementation details.
+See [Natural language forms](/docs/react/recipes/natural-language-to-structured-data) for draft validation, [Public endpoints](/docs/react/recipes/public-endpoint) for authorization, and the [production recovery reference](/docs/react/platform/b4run) for pending approvals.

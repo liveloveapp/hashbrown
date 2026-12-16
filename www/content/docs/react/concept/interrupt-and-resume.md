@@ -98,18 +98,12 @@ The start button sends an ordinary request through this same chat instance. The 
 
 ## Explore it in the workbench
 
-Press **Replay** to follow the pause and resume within one turn. Select **Turn 2** and choose **Inspect** to see the next batch awaiting approval.
+The [local AG-UI agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts) requests two approvals before explaining the [two-step plan](/docs/react/start/workbench). The [React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/WorkflowWorkbench.tsx) submits both decisions in a single continuation of the original turn. Approval authorizes the explanation only. Neither step runs.
 
 <hb-workbench lesson="interrupts">
 </hb-workbench>
 
-Let's explain the same two-step plan, pause for two approvals, and continue once both answers are ready. The chat keeps the original user turn. Resume sends decisions; it does not add a pretend user message.
-
-Approval in this example permits another explanation. It does not execute either plan step, record a video, or write a file. A later user turn creates a fresh approval batch with fresh form choices.
-
-Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. The replay uses the [checked React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/WorkflowWorkbench.tsx) and [local agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts).
-
-The client makes real Hashbrown requests. The local AG-UI agent explicitly maps shared state into model instructions and wraps the provider's streamed text with workflow events. Direct provider adapters do not create these events or approval decisions automatically.
+The agent maps shared state into model instructions and emits workflow events around the streamed reply. A direct provider adapter does not create those events automatically.
 
 ### Read the Whole Pending Batch
 
@@ -129,8 +123,6 @@ A pending batch has an opaque local `id` and an immutable `interrupts` array. Ea
 Hashbrown preserves `responseSchema` as data. Your form must validate answers; the server must validate them again. Hashbrown checks JSON compatibility and batch ownership rather than compiling a JSON Schema validator.
 
 ### Submit Every Answer Together
-
-In **Inspect**, open **Raw events and inspector** and choose **Interrupts**. This view shows the SDK batch beside the application form and request outcome. Raw retains the full selected SDK observation.
 
 Keep form drafts attached to the original displayed `batchId`. Do not replace it with a newer batch ID when submitting an old form. One unanswered question holds up the whole batch.
 
@@ -156,13 +148,13 @@ The workbench builds a complete `resume` argument from the original batch:
 
 </hb-code-example>
 
-A resolved answer with `{ approved: false }` is a denial. A cancelled entry has `status: 'cancelled'` and no payload. **Cancel approvals** submits cancellation for the whole batch; **Stop** aborts a running request. They have different meanings.
+A resolved answer with `{ approved: false }` is a denial. A cancelled entry has `status: 'cancelled'` and no payload. Cancelling the batch submits a decision for each pending item. Stopping a running request aborts it.
 
 The SDK rejects missing, partial, duplicate, stale, or foreign local batch entries synchronously. The local batch token is not sent over the wire: the endpoint receives the protocol interrupt IDs and decisions. The server independently checks IDs, expiry, payloads, and whether decisions were consumed.
 
 ### Resume the Same Turn
 
-Call `resume` once with the complete batch. The SDK claims it synchronously and locks state before scheduling the request. `isResuming` distinguishes this continuation from an ordinary send. The workbench records resume intent before invoking the SDK, so even an immediate request stays in the original turn.
+Call `resume` once with the complete batch. The SDK claims it synchronously and locks state before scheduling the request. `isResuming` distinguishes this continuation from an ordinary send.
 
 Our server claims the decisions atomically before delegating. If both answers approve, it asks the model for another brief explanation. A denial or cancellation finishes without another provider call. A later ordinary user message starts a new run and creates a fresh approval batch.
 
@@ -170,13 +162,9 @@ Our server claims the decisions atomically before delegating. If both answers ap
 
 Before a matching `RUN_STARTED` acknowledges resume, a failed attempt can release its claim and leave the batch available to retry. A synchronous validation error also leaves the pending form intact.
 
-After acknowledgement, an error or cancellation can require a new thread. Respect the SDK recovery state and offer **New conversation**. Clearing messages or reusing the same thread ID does not reset an acknowledged failure.
+After acknowledgement, an error or cancellation can require a new thread. Clearing messages or reusing the same thread ID does not reset an acknowledged failure.
 
 Pending batches and form drafts are local runtime state, not durable persisted checkpoints. The example's server approval store is bounded, expires after five minutes, and exists only in that process. Production agents need authenticated ownership, durable checkpoints, and their own policy for retries and protected work. This example does not promise exactly-once execution.
-
-### Replay Without Resubmitting
-
-Select the paused frame to inspect its original batch and the form choices captured at that moment. The controls are disabled during replay. Choose **Latest** when reviewing a live turn to return to its current batch. Replay never submits another decision.
 
 Continue with [Shared Agent State](/docs/react/concept/shared-agent-state) and [Message History](/docs/react/concept/message-history).
 

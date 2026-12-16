@@ -61,6 +61,11 @@ const text = (runtime: string) =>
     [angular('prose-workbench.ts')],
     ['server/workbench-app.ts', runtime],
   );
+const release = lesson(
+  [react('ReleaseWorkbench.tsx')],
+  [angular('release-workbench.ts')],
+  ['runtime/workbench-release.ts'],
+);
 const uiKit = lesson(
   [react('UiKitWorkbench.tsx')],
   [angular('ui-kit-workbench.ts')],
@@ -126,6 +131,8 @@ export const WORKBENCH_LESSON_FILES: Readonly<
 > = {
   'generative-ui': chat,
   tools: chat,
+  subagents: release,
+  'http-retries': release,
   debugging: lesson(
     [react('Workbench.tsx')],
     [angular('workbench.ts')],
@@ -461,8 +468,9 @@ const isWorkbenchHeader = (header: unknown): header is string =>
  * @param sdk - The SDK whose docs are rendering (blog posts use `react`).
  * @param page - Names the page in errors, for example
  *   `react/concept/functions`.
- * @returns The page data, or `undefined` for a page without a workbench.
- * @throws When the page has more than one lesson, a snippet fails
+ * @returns The shared source data, or `undefined` when no page-wide lesson applies.
+ * Blog posts can embed independent lessons without page-wide snippets.
+ * @throws When a docs page or a page with snippets has multiple lessons, a snippet fails
  *   {@link buildWorkbenchSource}, or a `moment` is not in the capture; the
  *   message starts with the page label.
  */
@@ -472,13 +480,17 @@ export function workbenchPageData(
   page: string,
 ): WorkbenchPageData | undefined {
   try {
-    return pageData(tree, sdk);
+    return pageData(tree, sdk, page.startsWith('blog/'));
   } catch (error) {
     throw new Error(`${page}: ${(error as Error).message}`, { cause: error });
   }
 }
 
-function pageData(tree: Root, sdk: string): WorkbenchPageData | undefined {
+function pageData(
+  tree: Root,
+  sdk: string,
+  blog: boolean,
+): WorkbenchPageData | undefined {
   const all = elements(tree);
   const lessons = [
     ...new Set(
@@ -513,6 +525,19 @@ function pageData(tree: Root, sdk: string): WorkbenchPageData | undefined {
     return undefined;
   }
   if (lessons.length > 1) {
+    // Each blog panel builds its own source for both frameworks. Inline
+    // workbench snippets still need an unambiguous page-wide lesson.
+    if (
+      blog &&
+      !all.some(
+        (node) =>
+          node.tagName === 'hb-code-example' &&
+          isWorkbenchHeader(node.properties['header']),
+      )
+    ) {
+      lessons.forEach(assertWorkbenchLesson);
+      return undefined;
+    }
     throw new Error(
       `A docs page shows one workbench lesson per page; found ${lessons.join(', ')}`,
     );

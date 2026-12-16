@@ -1,7 +1,13 @@
 import type { WorkbenchLessonId } from './workbench-lessons';
 
+/** The fixed input shared by the in-browser scripted transports. */
+export const workbenchScriptedPrompt = 'Explain the returns policy.';
+
 /** Short Live introductions describe the actual first action and the evidence to follow. */
 export const lessonPrompts: Record<WorkbenchLessonId, string> = {
+  subagents:
+    'Two subagents check the return window and receipt policy in parallel.',
+  'http-retries': 'The endpoint rejects the first attempt with HTTP 429.',
   tools: 'Draft a plan, then accept it to use it in a follow-up.',
   prose: 'Include a URL to try inline citations.',
   'first-plan': 'Describe a goal to stream a two-step plan.',

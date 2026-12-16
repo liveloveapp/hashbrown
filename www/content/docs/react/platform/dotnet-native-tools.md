@@ -10,7 +10,7 @@ meta:
 <hb-docs-demo demo="canonical-workbench-interrupts-react">
 </hb-docs-demo>
 
-The teaser shows the workbench's client interrupt controls and explicit continuation. It does not demonstrate .NET native mixed tools, Microsoft Agent Framework approvals, or PostgreSQL session ownership. Those need the separate server configuration and verification below.
+The client example uses a local AG-UI agent. Native .NET tool dispatch and Microsoft Agent Framework approvals require a separate integration test.
 
 <hb-diagram diagram="dotnet-agent-boundary">
 </hb-diagram>
@@ -364,9 +364,7 @@ The compiled documentation check is configured to compare identical framework C#
 
 ## Explore it in the workbench
 
-Open the workbench below and press **Replay**. Choose **Inspect** to see the pending batch and the continuation within the same turn. Choose **Live** to submit your own decisions.
+The client submits the complete pending batch and continues the same user turn. Native .NET approvals require the matching Microsoft Agent Framework contract. Verify dispatch across workers with the installed package and PostgreSQL configuration.
 
 <hb-workbench-launcher lesson="interrupts">
 </hb-workbench-launcher>
-
-The lesson uses the checked local AG-UI agent around text chat; it does not run the native .NET composition or prove dispatch fencing across workers. Use the installed package, PostgreSQL configuration, and conformance reference above to verify native approvals and mixed calls. A generic client decision payload is not interchangeable with a MAF approval contract.

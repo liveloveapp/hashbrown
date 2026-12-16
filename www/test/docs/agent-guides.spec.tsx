@@ -58,7 +58,7 @@ test.each(SDKS)(
       'whole',
       'fixed handler',
       'Cancellation',
-      'Replay',
+      'route ID',
     ])
       expect(body).toContain(required);
     expect(body).toContain(`/docs/${sdk}/recipes/ui-selection`);

@@ -65,34 +65,16 @@ Inspect `lastRunFinishReason` when a response ends early: `length`, `content_fil
 
 ## Explore it in the workbench
 
-Press **Replay** to follow a failed request. Choose **Inspect** to see the HTTP 403 response, then select **Turn 2** to compare the retry. For the full trace, open **Raw events and inspector**.
+The first request for a [two-step plan](/docs/angular/start/workbench) fails with HTTP 403. The example endpoint deliberately rejects it before it reaches the provider. No tool runs and the application stays at revision `0`.
 
 <hb-workbench lesson="debugging">
 </hb-workbench>
 
-When a card does not appear, I want to find where the turn stopped before changing the code. Let’s follow the same two-step plan through a failed request, recovery, and a follow-up.
-
-### Run the workbench
-
-Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live.
-
-### Follow a failed request
-
-In **Live**, leave **Deny requests for this demo** checked and press **Send**. The demo server returns HTTP 403 before invoking the provider. The plan stays at revision 0.
-
-This is an intentional local demo denial, not authentication or a provider outage. The checkbox only demonstrates the failure path. Your application still needs its own authentication and authorization.
-
-1. In **Requests**, find the failed row. Its status shows in the table, and the workbench opens its detail so you can read the HTTP response and the captured URL. **Raw** shows the request and response as captured.
-2. Return to **Steps**. If you are reviewing a past step, choose **Latest**. Clear **Deny requests for this demo**, choose **First prompt**, then press **Send** to retry.
-3. Watch the real model call `readContext` and stream the trusted `SummaryCard`. After successful completion, choose **Accept plan**. Application state advances to revision 1.
-4. Send the follow-up to shorten the second step. The next tool call reads the accepted plan; the revised card remains a proposal.
-5. Select **Turn 1** and choose the HTTP 403 step to revisit the original failure. Choose **Latest** to continue your live conversation.
-
-Playback does not send requests, execute tools, or apply a plan. The demo checkbox and acceptance control are disabled while inspecting historical frames.
+Once the endpoint allows the request, the model can call `readContext` and propose a `SummaryCard`. Acceptance advances the revision to `1`. A follow-up reads that saved plan.
 
 ### Inspect the request and response
 
-Use the workbench Requests view and the browser Network panel together. Select the request for the current turn, then open **Response** to see its HTTP response and every streamed event. The browser panel also helps identify failures before a response reaches Hashbrown.
+Check the HTTP status first, then the terminal AG-UI event. A browser network trace can also reveal requests that failed before the endpoint responded.
 
 - **404:** check the configured endpoint path and development proxy. Restart the frontend server after changing its proxy configuration.
 - **401 or 403:** inspect your endpoint's authentication response and server logs. If the endpoint rejected a provider request, check the server-side credentials and model access.
@@ -129,7 +111,7 @@ Partial output also matters: a component without a fallback may wait for valid p
 
 Set `debugName` when creating the chat. The [Messages and turns](/docs/angular/concept/ai-basics) example uses `debugName: 'onboarding'` and includes the required system instructions.
 
-Hashbrown reports runtime actions to [Redux DevTools](https://chromewebstore.google.com/detail/lmhkpmbekcpmknklioeibfkpmmfibljd), where you can inspect the named chat. This is separate from the workbench inspector above.
+Hashbrown reports runtime actions to [Redux DevTools](https://chromewebstore.google.com/detail/lmhkpmbekcpmknklioeibfkpmmfibljd), where you can inspect the named chat.
 
 For a tool failure, inspect the tool name, generated arguments, and handler result. `Invalid tool arguments for …` points to argument parsing or schema validation. Confirm that the model supplied the fields declared by the tool, then inspect the handler if validation passed. A browser handler needs to return the information the model requires to continue.
 
@@ -156,6 +138,6 @@ Changing to a different thread retires local interrupt ownership; it does not ca
 
 ### Try again after fixing the cause
 
-After fixing the cause, send the prompt again in the workbench. In your application, decide whether to send a new message or reload the previous response. `chat.reload()` removes the last assistant response and resends the previous user message; it can repeat tool execution.
+After fixing the cause, decide whether to send a new message or reload the previous response. `chat.reload()` removes the last assistant response and resends the previous user message; it can repeat tool execution.
 
 Use [Message history](/docs/angular/concept/message-history) when you need to inspect, restore, or prune the conversation before another request. For the full request path, see [How Hashbrown works](/docs/angular/start/how-it-works).

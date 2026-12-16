@@ -36,6 +36,19 @@ for (const sdk of ['react', 'angular'] as const) {
     sdk + ' teaching excerpts carry actual SDK, runtime and server lines',
     async () => {
       const examples = [
+        ['subagents', 'request', 'EventType.SUBAGENT_STARTED'],
+        [
+          'subagents',
+          'progress',
+          sdk === 'react' ? 'chat.subagents' : 'chat.subagents()',
+        ],
+        ['subagents', 'handler', 'message.subagentRunId'],
+        ['subagents', 'ready', 'EventType.SUBAGENT_FINISHED'],
+        ['subagents', 'render', 'run.reply'],
+        ['http-retries', 'response', '429'],
+        ['http-retries', 'policy', 'shouldRetry'],
+        ['http-retries', 'ready', 'RUN_STARTED'],
+        ['http-retries', 'render', 'reply'],
         ['first-plan', 'component', 'SummaryCard'],
         ['conversation', 'request', 'chat'],
         ['production-recovery', 'resume', 'resume'],

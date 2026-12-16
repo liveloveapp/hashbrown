@@ -33,12 +33,20 @@ import { PlanCard } from './plan-card';
         @if (view.facts.length) {
           <dl>
             @for (fact of view.facts; track fact.label) {
-              <div>
+              <div [attr.data-status]="fact.status">
                 <dt>{{ fact.label }}</dt>
                 <dd>{{ fact.value }}</dd>
               </div>
             }
           </dl>
+        }
+        @for (run of view.runs; track run.subagentRunId) {
+          <article [attr.data-status]="run.status">
+            <strong>{{ run.name }} · {{ run.status }}</strong>
+            @if (run.reply) {
+              <p>{{ run.reply }}</p>
+            }
+          </article>
         }
         @if (view.plan; as plan) {
           <app-plan-card [title]="plan.title" [steps]="plan.steps" />

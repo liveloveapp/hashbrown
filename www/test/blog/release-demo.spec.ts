@@ -1,6 +1,6 @@
 import { EventType } from '@ag-ui/core';
 import { expect, test } from 'vitest';
-import { createReleaseDemoTransport } from '../../src/components/elements/release-demo-transport';
+import { createReleaseDemoTransport } from '../../examples/quickstart/runtime/workbench-release';
 
 async function collect<T>(events: AsyncIterable<T>) {
   const result: T[] = [];

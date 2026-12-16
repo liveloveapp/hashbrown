@@ -18,6 +18,7 @@ function reactDispatch(format: string, id?: string, search = '?mode=debug') {
     },
   }).outputText;
   const names = [
+    'ReleaseWorkbenchConversation',
     'ProductionWorkbenchConversation',
     'LocalModelsWorkbenchConversation',
     'RuntimeWorkbenchConversation',
@@ -57,11 +58,11 @@ function reactDispatch(format: string, id?: string, search = '?mode=debug') {
       ) => ({ type, children }),
     },
     (initial: unknown) => [initial, () => undefined],
-    // The root reads the lesson's id, format and host (loopback lessons).
+    // Match the catalog metadata read by the root.
     () => ({
       format,
       id,
-      host: workbenchLessons.find((lesson) => lesson.id === id)?.host,
+      ...workbenchLessons.find((lesson) => lesson.id === id),
     }),
     { location: { search } },
     isRecordedSession,
@@ -89,21 +90,25 @@ test('React root dispatch preserves all prior lessons and binds the three author
 
   expect(selected).toEqual(
     workbenchLessons.map((lesson) =>
-      lesson.id === 'production-recovery'
-        ? 'ProductionWorkbenchConversation'
-        : lesson.id === 'local-models'
-          ? 'LocalModelsWorkbenchConversation'
-          : lesson.id === 'javascript-runtime'
-            ? 'RuntimeWorkbenchConversation'
-            : ['ui-kits', 'ui-chatbot'].includes(lesson.id)
-              ? 'UiKitWorkbenchConversation'
-              : ['server-threads', 'public-endpoint'].includes(lesson.id)
-                ? 'ServerWorkbenchConversation'
-                : ['agent-decisions', 'json-parser', 'natural-forms'].includes(
-                      lesson.id,
-                    )
-                  ? 'AuthoringWorkbenchConversation'
-                  : expected[lesson.format],
+      lesson.protocol === 'scripted'
+        ? 'ReleaseWorkbenchConversation'
+        : lesson.id === 'production-recovery'
+          ? 'ProductionWorkbenchConversation'
+          : lesson.id === 'local-models'
+            ? 'LocalModelsWorkbenchConversation'
+            : lesson.id === 'javascript-runtime'
+              ? 'RuntimeWorkbenchConversation'
+              : ['ui-kits', 'ui-chatbot'].includes(lesson.id)
+                ? 'UiKitWorkbenchConversation'
+                : ['server-threads', 'public-endpoint'].includes(lesson.id)
+                  ? 'ServerWorkbenchConversation'
+                  : [
+                        'agent-decisions',
+                        'json-parser',
+                        'natural-forms',
+                      ].includes(lesson.id)
+                    ? 'AuthoringWorkbenchConversation'
+                    : expected[lesson.format],
     ),
   );
   expect(selected).toHaveLength(workbenchLessons.length);
@@ -122,6 +127,8 @@ test('Angular root registers history independently and retains the previous disp
   );
   const root = source.slice(source.indexOf("selector: 'app-workbench'"));
 
+  expect(root).toContain('ReleaseWorkbenchConversation,');
+  expect(root).toContain('<app-release-workbench-conversation');
   expect(root).toContain('HistoryWorkbenchConversation,');
   expect(root).toContain("format === 'history'");
   expect(root).toContain('ServerWorkbenchConversation,');

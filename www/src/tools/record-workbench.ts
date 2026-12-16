@@ -1,4 +1,8 @@
 /** Records the verified live lesson clients and publishes their local documentation media. */
+import {
+  requiresWorkbenchOpenAI,
+  workbenchScriptedRecordingCues,
+} from './workbench-scripted-recording';
 import { workbenchLocalRecordingCues } from './workbench-local-recording';
 import { workbenchJavaScriptRecordingCues } from './workbench-javascript-recording';
 import { workbenchUiRecordingCues } from './workbench-ui-recording';
@@ -30,9 +34,7 @@ import {
 } from './workbench-recording-cues';
 
 if (
-  !['javascript-runtime', 'local-models'].includes(
-    process.env['WORKBENCH_LESSONS'] ?? '',
-  ) &&
+  requiresWorkbenchOpenAI(process.env['WORKBENCH_LESSONS']) &&
   (!process.env['OPENAI_API_KEY'] || !process.env['OPENAI_MODEL'])
 )
   throw new Error(
@@ -99,18 +101,23 @@ const staging = resolve(work, 'encoded');
 mkdirSync(staging, { recursive: true });
 const publishIds: string[] = [];
 for (const report of reports) {
+  const protocol = workbenchLessons.find(
+    ({ id }) => id === report.lesson,
+  )?.protocol;
   if (
     !report.passed ||
-    (report.lesson === 'local-models'
-      ? report.source !== 'native-local' ||
-        report.provider !== 'chrome-prompt-api'
-      : report.lesson === 'javascript-runtime'
-        ? report.source !== 'runtime' || report.provider !== 'none'
-        : report.source !== 'provider') ||
+    (protocol === 'scripted'
+      ? report.source !== 'scripted' || report.provider !== 'none'
+      : report.lesson === 'local-models'
+        ? report.source !== 'native-local' ||
+          report.provider !== 'chrome-prompt-api'
+        : report.lesson === 'javascript-runtime'
+          ? report.source !== 'runtime' || report.provider !== 'none'
+          : report.source !== 'provider') ||
     !recordable(report.lesson)
   )
     throw new Error(
-      'Only successful allowlisted provider recordings can be published.',
+      'Only successful recordings with a verified lesson source can be published.',
     );
   if (
     ['decisions', 'ui-selection', 'agent-decisions'].includes(report.lesson) &&
@@ -225,6 +232,7 @@ for (const report of reports) {
     `${base}-result.png`,
   );
   const cues =
+    workbenchScriptedRecordingCues(report, duration) ??
     workbenchLocalRecordingCues(report, duration) ??
     workbenchJavaScriptRecordingCues(report, duration) ??
     workbenchUiRecordingCues(report, duration) ??
@@ -292,10 +300,17 @@ for (const report of reports) {
       )
       .join('\n');
   writeFileSync(`${base}.vtt`, vtt);
-  writeFileSync(
-    `${base}-transcript.txt`,
-    `${report.framework.toUpperCase()} · ${report.lesson}\n\nThis is a real provider recording of the checked canonical workbench. Footage is slowed to half speed for readability. ${['decisions', 'ui-selection', 'agent-decisions'].includes(report.lesson) ? 'Decision responses arrive whole.' : 'Unchanged provider events are paced at 20 milliseconds for filming; the normal host does not add this delay.'} ${report.lesson === 'debugging' ? 'The initial HTTP 403 is a deliberate local demo denial before provider work, not authentication or a provider failure. Recovery uses the same SDK conversation.' : report.lesson === 'request-transformation' ? 'The sanitized transformation trace is captured inside the actual provider callback after request mapping.' : ''} There is no narration.\n\n${cues.map(([, , text]) => text).join('\n\n')}\n\n${['message-history', 'save-text-conversations'].includes(report.lesson) ? `The source is real OpenAI plain text through the Hashbrown SDK. No browser tools or generated UI are registered. The fixed application plan stays unchanged. Application text copies omit SDK IDs and do not restore checkpoints. Restored text gets fresh SDK message IDs. ${report.lesson === 'save-text-conversations' ? 'Only a subsequent successful generation enables saving again. Saved Lighthouse and Harbor are independent origin-local browser documents, separate from SDK identity. This demonstration uses a hard page reload; only events from the current page appear in replay. Explicit storage actions and replay make no provider requests. These documents are unencrypted; do not store secrets.' : 'Keep completed text creates an application memory copy. Clear messages and Restore kept text call the public SDK setter without new requests or browser storage writes. A new successful generation is required before keeping another copy. Replay is read-only.'}` : ['shared-state', 'activities', 'interrupts'].includes(report.lesson) ? 'The source is real OpenAI text through the Hashbrown SDK, wrapped by the checked local AG-UI agent. The agent authors state, activity and approval protocol events around unchanged provider text. There are no browser tools, generated UI schemas or executed plan steps. Shared SDK state is separate from the accepted application plan. Approval permits another explanation only; the bounded expiring process-local store does not provide production authentication or durable recovery. Replay is read-only. Interrupt footage resumes the complete original batch in the same user turn, then pauses on a fresh batch in the next turn.' : ['first-plan', 'conversation', 'system-instructions'].includes(report.lesson) ? `The source is OpenAI through the real Hashbrown SDK. No browser tools are registered and application state stays at revision 0. ${report.lesson === 'first-plan' ? 'The UI chat renders the exposed SummaryCard as a preview with no acceptance action.' : report.lesson === 'conversation' ? 'Plain text chat retains earlier messages, a stable conversation ID and a fresh run ID for each turn. Local history is not durable storage.' : 'The browser garden declaration is replaced by the fixed server application policy. Public policy evidence is captured from the actual OpenAI adapter mapping callback on both turns. Instructions do not authorize application actions.'}` : report.lesson === 'ui-selection' ? 'The source is TypeSafe through the real Hashbrown UI decision SDK. The application owns the plan, candidate components and props. The model chooses a known ID. Use view is explicit; low confidence and failures preserve state and offer manual choice. The recording finishes with an explicit manual steps choice at revision 2, without lowering the model-confidence threshold.' : report.lesson === 'decisions' ? 'The source is TypeSafe through the real Hashbrown decision SDK. The application supplies the fixed plan; the model selects only record, review or clarify. Confidence below 0.75, errors and cancellation preserve state and show manual review guidance. Use suggestion is an explicit application action.' : `The source is OpenAI through the real Hashbrown SDK${report.lesson === 'predictions' ? '. This completion registers no browser tools' : ', including the browser readContext tool'}. ${report.lesson === 'prose' ? 'The text-chat API streams plain Markdown into the real SDK Prose renderer. The supplied source is a reference, not proof of retrieval or correctness. The plan remains unchanged.' : report.lesson === 'predictions' ? 'The structured-completion API receives an explicit current-context snapshot. Only fresh completed validated proposals can be accepted; dismissal does not apply an action. The model does not execute code or invent catalogue IDs.' : ['structured-output', 'streaming', 'schemas'].includes(report.lesson) ? 'The structured-chat API returns plain typed data; the application renders the card.' : 'The UI-chat API renders the exposed SummaryCard from resolved props.'} ${['prose', 'predictions'].includes(report.lesson) ? '' : 'Accept plan is an explicit application action.'}`} ${report.lesson === 'save-text-conversations' ? 'Refresh clears local SDK sessions and captures but preserves explicitly saved browser text.' : 'Refresh clears local sessions.'}\n`,
-  );
+  if (report.source === 'scripted') {
+    writeFileSync(
+      `${base}-transcript.txt`,
+      `${report.framework.toUpperCase()} · ${report.lesson}\n\nScripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.\n\n${cues.map(([, , text]) => text).join('\n\n')}\n\n${report.lesson === 'subagents' ? 'Research reports a 30-day return window. Review finishes independently and confirms that a receipt is required.' : 'HttpTransport waits after the simulated rejection, then receives HTTP 200 on the second attempt within the same turn. Returns are accepted within 30 days with a receipt.'}\n`,
+    );
+  } else {
+    writeFileSync(
+      `${base}-transcript.txt`,
+      `${report.framework.toUpperCase()} · ${report.lesson}\n\nThis is a real provider recording of the checked canonical workbench. Footage is slowed to half speed for readability. ${['decisions', 'ui-selection', 'agent-decisions'].includes(report.lesson) ? 'Decision responses arrive whole.' : 'Unchanged provider events are paced at 20 milliseconds for filming; the normal host does not add this delay.'} ${report.lesson === 'debugging' ? 'The initial HTTP 403 is a deliberate local demo denial before provider work, not authentication or a provider failure. Recovery uses the same SDK conversation.' : report.lesson === 'request-transformation' ? 'The sanitized transformation trace is captured inside the actual provider callback after request mapping.' : ''} There is no narration.\n\n${cues.map(([, , text]) => text).join('\n\n')}\n\n${['message-history', 'save-text-conversations'].includes(report.lesson) ? `The source is real OpenAI plain text through the Hashbrown SDK. No browser tools or generated UI are registered. The fixed application plan stays unchanged. Application text copies omit SDK IDs and do not restore checkpoints. Restored text gets fresh SDK message IDs. ${report.lesson === 'save-text-conversations' ? 'Only a subsequent successful generation enables saving again. Saved Lighthouse and Harbor are independent origin-local browser documents, separate from SDK identity. This demonstration uses a hard page reload; only events from the current page appear in replay. Explicit storage actions and replay make no provider requests. These documents are unencrypted; do not store secrets.' : 'Keep completed text creates an application memory copy. Clear messages and Restore kept text call the public SDK setter without new requests or browser storage writes. A new successful generation is required before keeping another copy. Replay is read-only.'}` : ['shared-state', 'activities', 'interrupts'].includes(report.lesson) ? 'The source is real OpenAI text through the Hashbrown SDK, wrapped by the checked local AG-UI agent. The agent authors state, activity and approval protocol events around unchanged provider text. There are no browser tools, generated UI schemas or executed plan steps. Shared SDK state is separate from the accepted application plan. Approval permits another explanation only; the bounded expiring process-local store does not provide production authentication or durable recovery. Replay is read-only. Interrupt footage resumes the complete original batch in the same user turn, then pauses on a fresh batch in the next turn.' : ['first-plan', 'conversation', 'system-instructions'].includes(report.lesson) ? `The source is OpenAI through the real Hashbrown SDK. No browser tools are registered and application state stays at revision 0. ${report.lesson === 'first-plan' ? 'The UI chat renders the exposed SummaryCard as a preview with no acceptance action.' : report.lesson === 'conversation' ? 'Plain text chat retains earlier messages, a stable conversation ID and a fresh run ID for each turn. Local history is not durable storage.' : 'The browser garden declaration is replaced by the fixed server application policy. Public policy evidence is captured from the actual OpenAI adapter mapping callback on both turns. Instructions do not authorize application actions.'}` : report.lesson === 'ui-selection' ? 'The source is TypeSafe through the real Hashbrown UI decision SDK. The application owns the plan, candidate components and props. The model chooses a known ID. Use view is explicit; low confidence and failures preserve state and offer manual choice. The recording finishes with an explicit manual steps choice at revision 2, without lowering the model-confidence threshold.' : report.lesson === 'decisions' ? 'The source is TypeSafe through the real Hashbrown decision SDK. The application supplies the fixed plan; the model selects only record, review or clarify. Confidence below 0.75, errors and cancellation preserve state and show manual review guidance. Use suggestion is an explicit application action.' : `The source is OpenAI through the real Hashbrown SDK${report.lesson === 'predictions' ? '. This completion registers no browser tools' : ', including the browser readContext tool'}. ${report.lesson === 'prose' ? 'The text-chat API streams plain Markdown into the real SDK Prose renderer. The supplied source is a reference, not proof of retrieval or correctness. The plan remains unchanged.' : report.lesson === 'predictions' ? 'The structured-completion API receives an explicit current-context snapshot. Only fresh completed validated proposals can be accepted; dismissal does not apply an action. The model does not execute code or invent catalogue IDs.' : ['structured-output', 'streaming', 'schemas'].includes(report.lesson) ? 'The structured-chat API returns plain typed data; the application renders the card.' : 'The UI-chat API renders the exposed SummaryCard from resolved props.'} ${['prose', 'predictions'].includes(report.lesson) ? '' : 'Accept plan is an explicit application action.'}`} ${report.lesson === 'save-text-conversations' ? 'Refresh clears local SDK sessions and captures but preserves explicitly saved browser text.' : 'Refresh clears local sessions.'}\n`,
+    );
+  }
   if (
     ['agent-decisions', 'json-parser', 'natural-forms'].includes(report.lesson)
   ) {

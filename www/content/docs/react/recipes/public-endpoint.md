@@ -47,24 +47,12 @@ Use the [checked application endpoint](https://github.com/liveloveapp/hashbrown/
 
 ## Explore it in the workbench
 
-Press **Replay** to compare three requests. Choose **Inspect** to see the anonymous 401, the authorized chat and the 404 for another user’s thread. For the full trace, open **Raw events and inspector**.
+The endpoint verifies the caller and the thread owner before invoking the provider. An anonymous request returns `401`. A request for someone else’s thread returns the same `404` as an unknown thread.
 
 <hb-workbench lesson="public-endpoint">
 </hb-workbench>
 
-Who can start a reply? Let's make that boundary visible. We'll reject an anonymous request, load our own thread through a local demo session, and stream a real reply. Then we'll try a thread owned by someone else.
-
-## Follow one request
-
-[Run the workbench locally](/docs/react/start/workbench#run-the-example), open **Public endpoints** and choose **Live**.
-
-1. Try the anonymous request. It returns **401** before any provider work.
-2. Start a **local demo session** and load Lighthouse. The server resolves the session and authorizes the thread.
-3. Send a message. The actual Hashbrown SDK receives a streamed OpenAI reply.
-4. Try the foreign thread. It returns **404**, just like an unknown thread, without calling the provider.
-5. Select the captured operation in the inspector to compare the statuses with the successful chat request.
-
-The replay uses real provider output. The sign-in action is a local demonstration integration, not a production identity verifier. Its HttpOnly session cookie contains an unpredictable server-issued token; owner identity comes from the server's session lookup.
+The [local demo session](/docs/react/start/workbench#run-the-example) uses an opaque token in an HttpOnly cookie. The server resolves the owner from the session. A production deployment needs a trusted identity verifier.
 
 ## Put the checks before the provider
 
@@ -113,7 +101,7 @@ Before opening the stream, failures can return a regular HTTP status. After resp
 
 A browser disconnect aborts the provider signal. The endpoint disposes its iterator and respects response backpressure. Avoid logging raw provider errors, session cookies, or authorization headers in the inspector.
 
-The **Access** view shows safe operation metadata: method, path, status, and source. The chat capture retains the actual request and decoded stream. A denied access check is an application operation; it is not a model response or a successful SDK generation.
+For denied requests, log the method, path, and status separately from model activity. The provider never receives those requests.
 
 ## Deploy the application integrations
 
@@ -121,9 +109,7 @@ The local session and process-memory repository make this boundary easy to inspe
 
 Authorization also belongs on every browser tool or application action that changes data. A permitted generation does not grant permission to execute a plan.
 
-Replay is read-only. Moving through the captured access checks does not mint a session, send a request, or repeat a write.
-
-## Read the checked source
+## Implementation
 
 - [React client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/ServerWorkbench.tsx) uses the actual framework chat SDK.
 - [Shared controller](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-server-history.ts) records safe HTTP observations and guards async operations.
@@ -132,5 +118,3 @@ Replay is read-only. Moving through the captured access checks does not mint a s
 - [Provider composition](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/thread-server.ts) demonstrates server-owned OpenAI configuration.
 
 Continue with [Persist and Resume Threads](/docs/react/recipes/threads) to inspect explicit saves and conflict recovery. This text persistence format does not restore a durable agent checkpoint.
-
-The [conversation workbench guide](/docs/react/start/workbench#inspect-and-replay) explains the inspector, keyboard controls, and read-only playback.

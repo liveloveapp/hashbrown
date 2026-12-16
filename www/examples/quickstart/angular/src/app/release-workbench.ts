@@ -1,0 +1,124 @@
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  input,
+  viewChild,
+} from '@angular/core';
+import { chatResource } from '@hashbrownai/angular';
+import {
+  createReleaseWorkbenchTransport,
+  observeRelease,
+  releaseDisplayResult,
+} from '../../../runtime/workbench-release';
+import { workbenchScriptedPrompt } from '../../../runtime/workbench-lesson-prompts';
+import { getWorkbenchLesson } from '../../../runtime/workbench-lessons';
+import {
+  stopWorkbench,
+  type WorkbenchNavigation,
+} from '../../../runtime/workbench-view';
+import { createRecipeWorkbenchSession } from './recipe-workbench-session';
+
+/** Uses Angular chatResource to observe scripted AG-UI events and real HTTP retry behavior. */
+@Component({
+  selector: 'app-release-workbench-conversation',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div #shell></div>
+    <div #live class="wb-recorded-result">
+      @let frame = session.snapshot().frame;
+      @let result = displayResult();
+      @if (result?.kind === 'subagents') {
+        @for (run of result.runs; track run.subagentRunId) {
+          <article [attr.data-status]="run.status">
+            <strong>{{ run.name }} · {{ run.status }}</strong>
+            @if (run.reply) {
+              <p>{{ run.reply }}</p>
+            }
+          </article>
+        }
+      } @else if (result?.kind === 'http-retries') {
+        <dl>
+          @for (status of result.statuses; track $index) {
+            <div [attr.data-status]="status">
+              <dt>Attempt {{ $index + 1 }}</dt>
+              <dd>HTTP {{ status }}</dd>
+            </div>
+          }
+        </dl>
+        @if (result.reply) {
+          <p>{{ result.reply }}</p>
+        }
+      }
+      @if (frame?.status === 'error') {
+        <p role="alert">The scripted request failed.</p>
+      }
+      @if (frame?.status === 'cancelled') {
+        <p role="status">Run stopped.</p>
+      }
+    </div>`,
+})
+export class ReleaseWorkbenchConversation implements AfterViewInit {
+  readonly active = input.required<boolean>();
+  readonly navigation = input.required<WorkbenchNavigation>();
+  private readonly shell = viewChild.required<ElementRef<HTMLElement>>('shell');
+  private readonly live = viewChild.required<ElementRef<HTMLElement>>('live');
+  private previousError: unknown;
+  protected readonly session = createRecipeWorkbenchSession(
+    'scripted',
+    this.active,
+    this.navigation,
+    {
+      send: () => {
+        this.previousError = this.chat.error();
+        this.chat.sendMessage(this.session.store.send(workbenchScriptedPrompt));
+      },
+      stop: () => this.stop(),
+      reset: () => {
+        this.stop();
+        this.chat.setMessages([]);
+      },
+    },
+  );
+  protected readonly displayResult = computed(() =>
+    releaseDisplayResult(this.session.snapshot().frame),
+  );
+  private readonly transport = createReleaseWorkbenchTransport(
+    this.session.store,
+    getWorkbenchLesson(window.location.search).id,
+  );
+  private readonly chat = chatResource({
+    system: 'Demonstrate the returns policy.',
+    debounce: 0,
+    transport: this.transport,
+  });
+  constructor() {
+    effect(() => {
+      if (this.chat.error()) {
+        if (this.chat.error() !== this.previousError)
+          this.session.store.settle('error');
+        return;
+      }
+      observeRelease(
+        this.session.store,
+        this.transport,
+        this.chat.value(),
+        this.chat.subagents(),
+        this.chat.isLoading(),
+        this.chat.lastRunFinishReason(),
+      );
+    });
+  }
+  private stop(): void {
+    stopWorkbench(this.session.store, {
+      isLoading: this.chat.isLoading(),
+      isResuming: this.chat.isResuming(),
+      stop: () => this.chat.stop(),
+    });
+  }
+  ngAfterViewInit(): void {
+    this.session.mount(this.shell().nativeElement, this.live().nativeElement);
+  }
+}

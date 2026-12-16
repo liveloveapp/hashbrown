@@ -11,7 +11,6 @@ import { BackendCodeExample } from './elements/BackendCodeExample';
 import { Carousel } from './elements/Carousel';
 import { ConceptDiagram } from './elements/ConceptDiagram';
 import { DocsDemoVideo } from './elements/DocsDemoVideo';
-import { ReleaseDemo } from './elements/ReleaseDemo';
 import { ProseDemo } from './elements/ProseDemo';
 import { ScrollTable } from './elements/ScrollTable';
 import { Expander } from './Expander';
@@ -116,8 +115,6 @@ export function docsComponents(
     'hb-workbench': DocsWorkbench,
     'hb-workbench-launcher': DocsWorkbenchLauncher,
     'hb-prose-demo': ProseDemo,
-    'hb-subagent-demo': () => <ReleaseDemo kind="subagents" />,
-    'hb-http-retry-demo': () => <ReleaseDemo kind="http-retries" />,
     'hb-next-steps': NextSteps,
     'hb-next-step': DocsNextStep,
     'hb-expander': Expander,

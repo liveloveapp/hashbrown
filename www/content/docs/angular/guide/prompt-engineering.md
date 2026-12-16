@@ -20,7 +20,7 @@ Let's start with a support assistant. Its job is to explain a supplied order sta
 
 ## Describe a bounded task
 
-Keep the durable instruction separate from the user's latest request. This constant can be used in an ordinary Angular application; it has no workbench dependency.
+Keep the durable instruction separate from the user's latest request.
 
 ```ts
 export const supportInstructions = `
@@ -96,11 +96,9 @@ A schema-shaped response can still contain an incorrect claim. Check important f
 
 ## Explore it in the workbench
 
-Open the workbench below and press **Replay**. Choose **Inspect** to compare the browser instruction with the effective provider policy for the two-step plan.
+The browser and server declare different tasks for the same conversation. To verify which instructions reached the provider, check the mapped request. A plausible reply alone cannot establish that the server applied its policy.
 
 <hb-workbench-launcher lesson="system-instructions">
 </hb-workbench-launcher>
-
-In **Live**, send a request that conflicts with the configured task and observe the actual response. The capture shows what reached that boundary; a model's response alone does not prove that server policy was applied.
 
 Continue with [Debugging](/docs/angular/concept/debugging) to follow failures and [Request transformation](/docs/angular/concept/transform-request-options) to inspect server-owned customization.

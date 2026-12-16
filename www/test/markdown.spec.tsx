@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { docsComponents } from '../src/components/docs-components';
-import { readDoc } from '../src/lib/content';
+import { listBlogPosts, readDoc } from '../src/lib/content';
 import { renderMarkdown } from '../src/lib/markdown';
 
 // next/dynamic resolves asynchronously outside Next; render the client panel
@@ -149,9 +149,10 @@ test('gives each code example a stable id from its order and header', async () =
   expect(second).toBe(first);
 });
 
-test('the release post embeds both lessons with independent framework selectors', async () => {
+test('the release post renders every lesson with its own framework selector', async () => {
   const md =
-    '<hb-workbench-launcher lesson="tools">\n</hb-workbench-launcher>\n\n<hb-workbench lesson="prose">\n</hb-workbench>';
+    listBlogPosts().find(({ slug }) => slug === '2026-12-15-hashbrown-v-0-9-0')
+      ?.body ?? '';
   const { renderDocsMarkdown } =
     await import('../src/components/docs-markdown');
 
@@ -159,6 +160,8 @@ test('the release post embeds both lessons with independent framework selectors'
   const html = renderToStaticMarkup(post.content);
 
   expect(html).toContain('aria-label="Tools framework"');
+  expect(html).toContain('aria-label="Subagents framework"');
+  expect(html).toContain('aria-label="HTTP retries framework"');
   expect(html).toContain('aria-label="Prose framework"');
   expect(html).not.toContain('Try this in the workbench');
 });

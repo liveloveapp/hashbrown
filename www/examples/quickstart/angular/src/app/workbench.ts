@@ -1,3 +1,4 @@
+import { ReleaseWorkbenchConversation } from './release-workbench';
 import { RecordedWorkbench } from './recorded-workbench';
 import { isRecordedSession } from '../../../runtime/workbench-guided-lessons';
 import { ProductionWorkbenchConversation } from './production-workbench';
@@ -355,6 +356,7 @@ export class WorkbenchConversation implements AfterViewInit {
   selector: 'app-workbench',
   imports: [
     RecordedWorkbench,
+    ReleaseWorkbenchConversation,
     WorkbenchConversation,
     RuntimeWorkbenchConversation,
     UiKitWorkbenchConversation,
@@ -374,6 +376,12 @@ export class WorkbenchConversation implements AfterViewInit {
   template: `@for (conversation of conversations(); track conversation.id) {
     @if (recorded(conversation.id)) {
       <app-recorded-workbench
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (scripted) {
+      <app-release-workbench-conversation
         [hidden]="conversation.id !== activeId()"
         [active]="conversation.id === activeId()"
         [navigation]="navigation(conversation.id)"
@@ -474,6 +482,8 @@ export class Workbench {
       isRecordedSession(window.location.search, id)
     );
   }
+  protected readonly scripted =
+    getWorkbenchLesson(window.location.search).protocol === 'scripted';
   readonly production =
     getWorkbenchLesson(window.location.search).id === 'production-recovery';
   protected readonly javascriptRuntime =
@@ -496,7 +506,7 @@ export class Workbench {
   protected readonly structured =
     getWorkbenchLesson(window.location.search).format === 'structured';
   protected readonly conversations = signal([
-    { id: '1', label: 'Two-step plan' },
+    { id: '1', label: this.scripted ? 'Returns policy' : 'Two-step plan' },
   ]);
   private readonly workspace = {};
   protected readonly activeId = signal('1');

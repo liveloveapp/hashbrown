@@ -1,6 +1,8 @@
 # Documentation demo media
 
-Current guides use 60 canonical recordings: the 28 Angular/React workbench lesson pairs, the production-recovery pair, and the separately installed Threadplane pair. Each recording has MP4, WebM, a poster, a result screenshot, measured WebVTT captions, and a plain-text walkthrough. See [the media inventory](../../../../docs/docs-media-inventory.md) for current guide paths and source boundaries.
+The site publishes 64 canonical recordings across the 30 Angular/React workbench lesson pairs, the production-recovery pair, and the separately installed Threadplane pair. Each recording has MP4, WebM, a poster, a result screenshot, measured WebVTT captions, and a plain-text walkthrough. See [the media inventory](../../../../docs/docs-media-inventory.md) for current guide paths and source boundaries.
+
+Subagents and HTTP retries exercise the React and Angular SDKs against scripted browser responses. They require no provider credentials.
 
 The standard recorder is `npx nx workbench-demo www`, with `WORKBENCH_LESSONS` selecting the teaching focus. Provider keys and model settings stay in the server environment. Hosted chat clips use actual provider output, with unchanged events paced at 20 ms and footage slowed to half speed. Decisions arrive whole. JavaScript runtime clips show real application-owned QuickJS execution without a model request. Local-model and Threadplane clips run at actual speed with reading pauses. None has narration.
 
@@ -58,7 +60,7 @@ for review, preserves editable controls, and applies validated fields explicitly
 against the current source/turn/revision. Its actual readContext tool supplies the
 applied plan to the follow-up. Parser and agent lessons preserve application state.
 
-All twenty-eight lessons have two framework paths (56 total). Each new ID has both
+All thirty bundled lessons have two framework paths (60 total). Each new ID has both
 codecs, measured captions, poster/result and a truthful walkthrough. Unchanged
 protocol event pacing and half-speed footage are disclosed. Replay performs no
 requests or writes. Unique ignored capture directories retain masters/reports.

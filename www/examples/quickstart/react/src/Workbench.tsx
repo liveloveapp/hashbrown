@@ -1,3 +1,4 @@
+import { ReleaseWorkbenchConversation } from './ReleaseWorkbench';
 import { RecordedWorkbench } from './RecordedWorkbench';
 import { isRecordedSession } from '../../runtime/workbench-guided-lessons';
 import { ProductionWorkbenchConversation } from './ProductionWorkbench';
@@ -305,7 +306,11 @@ export function Workbench() {
   const lesson = getWorkbenchLesson(search);
   const LiveConversation = liveClient(lesson);
   const [conversations, setConversations] = useState([
-    { id: '1', label: 'Two-step plan' },
+    {
+      id: '1',
+      label:
+        lesson.protocol === 'scripted' ? 'Returns policy' : 'Two-step plan',
+    },
   ]);
   const [workspace] = useState(() => ({}));
   const [activeId, setActiveId] = useState('1');
@@ -354,6 +359,9 @@ function liveClient({
 }: ReturnType<typeof getWorkbenchLesson>) {
   if (host === 'loopback') return ServerWorkbenchConversation;
   switch (id) {
+    case 'subagents':
+    case 'http-retries':
+      return ReleaseWorkbenchConversation;
     case 'production-recovery':
       return ProductionWorkbenchConversation;
     case 'local-models':

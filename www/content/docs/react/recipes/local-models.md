@@ -80,7 +80,7 @@ Local inference does not make a whole application offline or private by itself. 
 
 ## Before we start
 
-Start with the [React Quickstart](/docs/react/start/quick). The recorded workbench’s [complete native client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/LocalModelsWorkbench.tsx), [preparation controller](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-local-controls.ts), and [local transport](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-local-models.ts) show the complete wiring. The application needs no hosted model key or new dependency for native Chrome inference.
+Start with the [React Quickstart](/docs/react/start/quick). The [complete native client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/LocalModelsWorkbench.tsx), [preparation controller](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-local-controls.ts), and [local transport](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-local-models.ts) show the complete wiring. The application needs no hosted model key or new dependency for native Chrome inference.
 
 Use a supported **desktop** Chrome on HTTPS or localhost. Check [Chrome's current Prompt API requirements](https://developer.chrome.com/docs/ai/prompt-api) and let **Prepare model** check the actual device. Browser version alone does not establish availability: model installation, languages, device resources and browser policy also matter.
 
@@ -549,26 +549,12 @@ The recorder separately checks unavailable APIs, download progress/failure, canc
 
 ## Explore it in the workbench
 
-Press **Replay** to follow a recorded Chrome session without preparing a model. Choose **Inspect** to compare the native request, parsed plan and accepted revision. For the full trace, open **Raw events and inspector**.
+This [two-step plan](/docs/react/start/workbench) uses real Chrome inference through `experimental_chrome`. Preparation checks device eligibility and may require a download. The browser creates the model session locally, so there is no HTTP model response.
 
 <hb-workbench lesson="local-models">
 </hb-workbench>
 
-Let's build the same two-step plan on the user's device. First, prepare the model. Then ask it to outline and record a trusted UI demo. We'll inspect the local request, follow the JSON into a typed preview, and explicitly accept the plan before asking for a shorter second step.
-
-The replay uses real Chrome inference through the actual React client and `experimental_chrome` transport. Each framework has its own recording. The existing dedicated test profile had a model available under its requested v4 browser configuration; that configuration does not identify the loaded model or establish availability on another device. No new model download, scripted answer, or hosted model request supplies this footage. Playback runs at actual speed, with pauses for reading and no narration.
-
-## Follow the local turn
-
-Choose **Live** in a supported desktop Chrome browser. Choose **Prepare model**. Generation stays disabled until preparation succeeds.
-
-1. Send the first prompt. Hashbrown sends the request to the browser's native model.
-2. Inspect **Requests**. The row says **LOCAL Chrome Prompt API**, with the effective SDK envelope and native stream events. There is no HTTP model response.
-3. Follow **JSON** and **UI**. Parsed fields are a preview while the native stream is active.
-4. Select **Accept plan** after a valid response completes. **State** advances to revision one.
-5. Send the follow-up. Its explicit application context contains the accepted plan and revision. Review and accept the revised proposal separately.
-
-**Model** separates preparation from inference and shows actual allowlisted transport metadata when available. The bottom timeline follows captured preparation, requests, JSON, UI, and application state. Replay opens no sessions, sends no prompts or requests, starts no downloads, and applies no changes.
+After the user accepts a valid plan, the application includes that plan and revision in the follow-up request. The revised proposal needs separate validation and acceptance.
 
 ## Connect a structured chat
 
@@ -601,9 +587,9 @@ Acceptance separately checks successful current completion, the original JSON do
 
 ## Handle unavailable models and recovery
 
-If the API is missing or unavailable, explain the issue and keep generation disabled. **Prepare model** is an explicit retry. If preparation fails, is stopped, or completes after navigation, its old callbacks cannot mark the new conversation ready.
+If the API is missing or unavailable, explain the issue and keep generation disabled. Retry preparation only after a user action. If preparation fails, is stopped, or completes after navigation, its old callbacks cannot mark the new conversation ready.
 
-During generation, **Stop** cancels the current SDK run. Partial fields can remain visible as an unavailable preview. Send a fresh request to recover; the cancelled run cannot apply state or replace the new result. Changing conversations also stops active preparation and inference.
+Stopping generation cancels the current SDK run. Partial fields can remain visible as an unavailable preview. Send a fresh request to recover; the cancelled run cannot apply state or replace the new result. Changing conversations also stops active preparation and inference.
 
 There is **no automatic hosted fallback**. Sending a prompt off-device should be an explicit application choice.
 
@@ -1007,5 +993,3 @@ The local-only real-worker suite checks structured output, nested trusted UI, an
 ## Next steps
 
 Read [Skillet schemas](/docs/react/concept/schema) and [Structured output](/docs/react/concept/structured-output) to develop the data contract. Use [Ollama](/docs/react/platform/ollama) for a model behind a localhost server. The [local conformance instructions](https://github.com/liveloveapp/hashbrown/tree/main/tools/conformance#local-model-suites) explain native checks, deterministic contracts, and application-owned WebLLM test runs.
-
-The [conversation workbench guide](/docs/react/start/workbench#inspect-and-replay) explains the inspector, keyboard controls, and read-only playback.

@@ -65,10 +65,30 @@ test.each(
 
 test.each(
   pages.filter(({ source }) => source.includes('<hb-workbench-launcher ')),
-)('$path points at its launcher, not a lesson URL', ({ source }) => {
-  expect(source).toMatch(/workbench below/);
-  expect(source).not.toMatch(/\.html\?lesson=/);
-  expect(source).not.toContain('npx nx workbench-serve www');
+)(
+  '$path keeps embedded examples independent of standalone lesson URLs',
+  ({ source }) => {
+    const introduction = source
+      .split('<hb-workbench-launcher ')[0]
+      .trim()
+      .split('\n\n')
+      .at(-1);
+    expect(introduction).toMatch(/^[A-Z`].+[.!]$/);
+    expect(source).not.toMatch(/\.html\?lesson=/);
+    expect(source).not.toContain('npx nx workbench-serve www');
+  },
+);
+
+test('embedded lessons explain the example without player instructions', () => {
+  const instructions =
+    /\b(?:press|click|choose|select|open|switch to|return to|in) \*\*(?:Replay|Inspect|Turn \d+|Live|Steps|Source|Raw events and inspector|Latest|Follow-up|All steps)\*\*|open the workbench below|bottom (?:timeline|scrubber)/i;
+
+  const violations = pages
+    .filter(({ source }) => /<hb-(?:workbench|docs-demo)/.test(source))
+    .filter(({ source }) => instructions.test(source))
+    .map(({ path }) => path);
+
+  expect(violations).toEqual([]);
 });
 
 test.each(pages.filter(({ path }) => /\/(concept|recipes)\//.test(path)))(

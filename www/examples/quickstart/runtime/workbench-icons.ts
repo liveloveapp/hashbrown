@@ -19,6 +19,7 @@ export type WorkbenchIconName =
   | 'activity'
   | 'file-code'
   | 'branch'
+  | 'retry'
   | 'bug'
   | 'transform'
   | 'model'
@@ -160,6 +161,7 @@ const icons: Readonly<Record<WorkbenchIconName, readonly IconElement[]>> = {
     path('M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z'),
     path('M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1'),
   ],
+  retry: [path('M3 11a9 9 0 1 1 2 7'), polyline('3 4 3 11 10 11')],
   scroll: [
     path('M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4'),
     path('M19 17V5a2 2 0 0 0-2-2H4'),
@@ -191,6 +193,8 @@ export const workbenchLessonIcons: Readonly<
   'system-instructions': 'scroll',
   'shared-state': 'braces',
   activities: 'activity',
+  subagents: 'branch',
+  'http-retries': 'retry',
   interrupts: 'square-check',
   'agent-decisions': 'branch',
   'json-parser': 'braces',

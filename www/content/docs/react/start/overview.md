@@ -27,7 +27,7 @@ New to Hashbrown? Build the two-step plan in the [Quickstart](/docs/react/start/
 | Choose among named options                         | @hashbrownai/react!useDecision:function             | Current input | [Decisions](/docs/react/concept/decisions)                          |
 | Narrow the components available to a chat          | @hashbrownai/react!useUiDecision:function           | Chat mode     | [UI Selection](/docs/react/recipes/ui-selection)                    |
 
-The API links open the reference for exact options and return values. For UI selection, the recipe starts with application-owned views and props. Use the UI decision API's chat mode when a decision should narrow the components a UI chat can generate; its standalone mode can also select among supplied components.
+For UI selection, the recipe starts with application-owned views and props. Use the UI decision API's chat mode when a decision should narrow the components a UI chat can generate; its standalone mode can also select among supplied components.
 
 ## Chat or completion?
 
@@ -51,16 +51,14 @@ For on-device inference, follow [Local Models](/docs/react/recipes/local-models)
 
 ## Explore it in the workbench
 
-Open the workbench below and press **Replay**. Choose **Inspect** to see the values that populate the trusted component. The [workbench guide](/docs/react/start/workbench) also covers **Messages and turns** for text and **Structured output** for typed data.
+In this [two-step plan](/docs/react/start/workbench), the model selects an exposed component and supplies its props. With structured output, the model supplies the same data and the application chooses the layout. In either case, the application controls writes.
 
 <hb-workbench-launcher lesson="generative-ui">
 </hb-workbench-launcher>
 
-From **Inspect**, open **Raw events and inspector** to compare **Requests** and **JSON** with the rendered component and application **State**. A different output API changes how the response is interpreted; it does not grant permission to apply it. The teaser demonstrates generative UI with real OpenAI output, not every API in the table.
-
 ## Follow one learning path
 
-- **Typed data:** [Skillet schemas](/docs/react/concept/schema) → [Structured output](/docs/react/concept/structured-output) → [Streaming](/docs/react/concept/streaming) → [Natural language forms](/docs/react/recipes/natural-language-to-structured-data). Each guide first teaches the application contract, then applies it to the canonical plan.
+- **Typed data:** [Skillet schemas](/docs/react/concept/schema) → [Structured output](/docs/react/concept/structured-output) → [Streaming](/docs/react/concept/streaming) → [Natural language forms](/docs/react/recipes/natural-language-to-structured-data).
 - **A conversation with components:** [Messages and turns](/docs/react/concept/ai-basics) → [Tool calling](/docs/react/concept/functions) → [Exposing components](/docs/react/concept/components) → [UI chatbot](/docs/react/recipes/ui-chatbot).
 - **An agent with shared state or approvals:** [Tool calling](/docs/react/concept/functions) → [Shared agent state](/docs/react/concept/shared-agent-state) → [Interrupt and resume](/docs/react/concept/interrupt-and-resume) → [Durable recovery](/docs/react/platform/b4run). This path needs an AG-UI agent that produces state events and checkpoints, beyond the Quickstart's direct provider adapter.
 - **A production endpoint:** [Request customization](/docs/react/concept/transform-request-options) → [Securing a public endpoint](/docs/react/recipes/public-endpoint) → [Threads](/docs/react/recipes/threads).

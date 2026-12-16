@@ -97,6 +97,4 @@ The [README](https://github.com/liveloveapp/hashbrown/blob/main/examples/atc/REA
 
 ## Explore it in the workbench
 
-ATC combines multiple features in a full application. The [canonical workbench](/docs/angular/start/workbench) separates those features into focused lessons using one plan. Open **Tools** to follow a read and continuation, **Generative UI** to inspect component props, and **Decisions** to observe a whole choice.
-
-Compare the application-owned aircraft data and actions above with the workbench's application-owned plan and explicit acceptance. The domain changes; the boundary between model output and application behavior stays visible. Both teaching tools offer inspection, but their request traces and recordings belong to their own runs.
+ATC reads aircraft data already held by the application. The [workbench examples](/docs/angular/start/workbench) use the same pattern with a saved plan. In both cases, a browser tool supplies current data and the application controls which actions can change it.

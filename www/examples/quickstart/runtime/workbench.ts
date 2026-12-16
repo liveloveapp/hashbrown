@@ -1,3 +1,7 @@
+import {
+  isWorkbenchReleaseResult,
+  type WorkbenchReleaseResult,
+} from './workbench-release-result';
 import type { ProductionClientState } from './workbench-production-client';
 import {
   normalizeWorkbenchLocalModelObservation,
@@ -87,6 +91,7 @@ import {
 export { workbenchEventKinds, type WorkbenchEventKind };
 /** A frame captures everything needed for read-only historical playback. */
 export interface WorkbenchFrame {
+  readonly release?: WorkbenchReleaseResult;
   readonly localModel?: WorkbenchLocalModelObservation;
   readonly uiComponent?: WorkbenchUiComponent;
   readonly uiKit?: WorkbenchUiKitObservation;
@@ -384,6 +389,7 @@ export function createWorkbenchStore(
     | 'workflow'
     | 'history' = 'ui',
   options: {
+    readonly scripted?: boolean;
     readonly localModel?: boolean;
     readonly authoringMode?: 'parser' | 'form';
     readonly uiLesson?: WorkbenchUiLesson;
@@ -398,7 +404,7 @@ export function createWorkbenchStore(
         'selection',
         'workflow',
         'history',
-      ].includes(format)
+      ].includes(format) && !options.scripted
         ? {
             revision: 0,
             plan: copy(workbenchDecisionPlan),
@@ -553,8 +559,15 @@ export function createWorkbenchStore(
         { ...previous, id, role: 'assistant', content: json },
       ];
     }
+    const release =
+      options.scripted && kind === 'parsed' && isWorkbenchReleaseResult(payload)
+        ? payload
+        : kind === 'user'
+          ? undefined
+          : events.at(-1)?.release;
     const frame: WorkbenchFrame = freeze(
       copy({
+        ...(release ? { release } : {}),
         ...(localModel ? { localModel } : {}),
         ...(uiKit ? { uiKit } : {}),
         ...(uiComponent ? { uiComponent } : {}),

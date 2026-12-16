@@ -10,8 +10,6 @@ meta:
 <hb-docs-demo demo="canonical-workbench-prose-react">
 </hb-docs-demo>
 
-The replay shows the current prose renderer using an existing OpenAI capture. It does not run the earlier APIs in the table below.
-
 Hashbrown 0.9.0 renames Magic Text to **Prose**. The old exports have no aliases. Rendering, streaming, parser completion and citations work as before. See [Upgrade to v0.9](/docs/react/migrations/v0-9) for package requirements and the other breaking changes.
 
 ## Update imports and templates

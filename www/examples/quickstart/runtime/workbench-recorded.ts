@@ -4,7 +4,11 @@ import { workbenchActionLabels } from './workbench-recipes';
 
 /** Read-only view data. No SDK client, executor or application callbacks are needed. */
 export interface RecordedResult {
-  readonly facts: readonly { label: string; value: string }[];
+  readonly facts: readonly { label: string; value: string; status?: number }[];
+  readonly runs?: Extract<
+    WorkbenchFrame['release'],
+    { kind: 'subagents' }
+  >['runs'];
   readonly plan?: { title: string; steps: string[] };
   readonly text?: string;
   readonly code?: string;
@@ -40,6 +44,17 @@ export function recordedResult(
   const last = frame.messages.at(-1);
   const answer = last?.role === 'assistant' ? last.content : undefined;
   const confidence = (value: number) => Math.round(value * 100) + '%';
+  if (lesson === 'subagents' && frame.release?.kind === lesson)
+    return { facts, runs: frame.release.runs };
+  if (lesson === 'http-retries' && frame.release?.kind === lesson)
+    return {
+      facts: frame.release.statuses.map((status, index) => ({
+        label: 'Attempt ' + (index + 1),
+        value: 'HTTP ' + status,
+        status,
+      })),
+      text: frame.release.reply,
+    };
   if (lesson === 'production-recovery') {
     fact('Recovery', production?.disposition);
     fact('Revision', production?.application?.revision);

@@ -253,8 +253,8 @@ test.each(['react', 'angular'] as const)(
     expect(body).toContain(`<hb-workbench lesson="json-parser">`);
     expect(body).toContain('original JSON');
     expect(body).toContain('Source lifecycle');
-    expect(body).toContain('Stop');
-    expect(body).toContain('real OpenAI');
+    expect(body).toContain('Cancellation aborts the SDK request');
+    expect(body).toContain('OpenAI response');
   },
 );
 

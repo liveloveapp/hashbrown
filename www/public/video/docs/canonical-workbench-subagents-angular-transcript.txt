@@ -1,0 +1,9 @@
+ANGULAR · subagents
+
+Scripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.
+
+Research and Review start separate runs.
+
+Each reply belongs to its own subagent run ID.
+
+Research reports a 30-day return window. Review finishes independently and confirms that a receipt is required.

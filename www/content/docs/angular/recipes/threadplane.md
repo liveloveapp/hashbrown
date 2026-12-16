@@ -126,31 +126,21 @@ ng serve --proxy-config proxy.conf.json
 
 This standalone screen doesn't need `provideHashbrown`; retain that provider if other mounted components still use Hashbrown resources.
 
-## Try the conversation
+## Conversation history and cancellation
 
-Type **Create a two-step plan for a trusted UI demo.** and select **Send message**. You should see the question and a streaming assistant reply. Then send **Make the second step shorter. Keep the title and first step exactly the same.** The adapter sends the earlier conversation with this follow-up to the same endpoint.
+The first request asks for a two-step plan. The follow-up asks for a shorter second step while keeping the title and first step intact. The adapter includes the earlier conversation with the follow-up to the same endpoint.
 
-Enter sends; Shift+Enter adds a line. Accepted sends clear the draft and return focus to the composer. The welcome composer becomes the conversation's composer after the first message.
-
-Select **Stop generating** during a response to cancel the active request. Text already received stays in the conversation with the tested Threadplane **0.3.3** adapter. Wait for **Send message** to return, then send a new message explicitly when you're ready to continue.
-
-No request is required to display an empty chat. A failed run is displayed through the adapter's error state. Check the frontend proxy, server process, and provider configuration before sending another message.
+With the Threadplane **0.3.3** adapter, cancellation aborts the active request. Text already received stays in the conversation. A failed request sets the adapter’s error state.
 
 ## Explore it in the workbench
 
-<img src="/video/docs/canonical-workbench-threadplane-angular-result.png" alt="The Angular Threadplane chat shows the two-step trusted UI plan and its shorter second step beside the captured requests, state and bottom timeline." width="1600" height="1000" loading="lazy" />
+<img src="/video/docs/canonical-workbench-threadplane-angular-result.png" alt="The Angular Threadplane chat shows the two-step trusted UI plan and its shorter second step alongside the requests and conversation state." width="1600" height="1000" loading="lazy" />
 
-The recording uses the actual separately installed Angular consumer, the Hashbrown OpenAI server adapter, and real provider output. The canonical workbench adds the request inspector and synchronized timeline around Threadplane's own chat controls. Footage runs at actual speed with reading pauses and no narration.
+The installed Angular consumer uses the Hashbrown OpenAI adapter. The [example](/docs/angular/start/workbench) captures real provider output and the actual protocol events. The follow-up request to `/api/chat` includes the original user message, the completed assistant reply, and the new prompt.
 
-This is a text conversation. The **JSON** view shows actual protocol events. It doesn't turn the reply into a typed plan or apply it to application state. **Replay** follows captured text and requests without sending another message.
+The reply is text. The application revision stays at zero because explaining the plan leaves it unchanged.
 
-Follow the two turns in the workbench. **Text** shows the response as it arrives. **Requests** shows the actual `/api/chat` envelope, response, and decoded events. Inspect the second request: it includes the first user message, the completed assistant reply, and the follow-up.
-
-Select **UI** to see which components display the conversation and which runtime owns it. Select **State**: the application revision stays at zero. Explaining a plan doesn't accept it. Use the bottom timeline to revisit a turn; the live composer is hidden while replay is selected. Return to live to continue.
-
-The server instructions ask for a short title, two numbered steps, and a follow-up that preserves the title and first step. The recording checks that the second step is shorter. Your model's wording can vary; inspect the actual response before relying on its content.
-
-The workbench shell is an optional teaching layer around the installed consumer. The component and mounting code above work without it. Its [capture and playback source](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-threadplane.ts) observes the actual response bytes; it doesn't supply replies. The [checked server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/threadplane-consumers/server/threadplane-app.ts) pins this lesson's plan instructions after request mapping.
+The [capture and playback source](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/runtime/workbench-threadplane.ts) observes response bytes. The [checked server](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/threadplane-consumers/server/threadplane-app.ts) pins this lesson's plan instructions after request mapping.
 
 ## Keep policy on the server
 
@@ -163,5 +153,3 @@ The chat can display capabilities the backend emits. Replacing the UI doesn't tr
 ## Next steps
 
 Use [Migrate chat presentation to Threadplane](/docs/angular/migrations/threadplane) for an existing app. Review [Message history](/docs/angular/concept/message-history) before restoring conversations, and Threadplane's [AG-UI documentation](https://threadplane.ai/docs/ag-ui/getting-started/quickstart) for adapter-specific configuration.
-
-The [conversation workbench guide](/docs/angular/start/workbench#inspect-and-replay) explains the inspector, keyboard controls, and read-only playback.

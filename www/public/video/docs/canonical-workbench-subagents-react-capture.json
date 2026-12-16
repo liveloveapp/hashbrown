@@ -1,0 +1,1028 @@
+{
+  "version": 1,
+  "lesson": "subagents",
+  "framework": "react",
+  "commit": "f64346fe8dfb128b39f809e08bf2aedc7e9d4a22",
+  "recordedAt": "2026-12-16T05:27:54.759Z",
+  "events": [
+    {
+      "sequence": 1,
+      "turn": 1,
+      "kind": "user",
+      "payload": {
+        "id": "workbench-0-1",
+        "role": "user",
+        "content": "Explain the returns policy."
+      },
+      "source": "Application",
+      "elapsedMs": 0,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 2,
+      "turn": 1,
+      "kind": "request",
+      "payload": {
+        "url": "/api/chat",
+        "requestId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f",
+        "attempt": 1,
+        "source": "scripted",
+        "input": {
+          "threadId": "87244778-85aa-4814-a36c-d44ab5645542",
+          "runId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f",
+          "messages": [
+            {
+              "id": "c5260bbd-cc3d-4b24-b274-3b906445cfae",
+              "role": "system",
+              "content": "Demonstrate the returns policy."
+            },
+            {
+              "id": "workbench-0-1",
+              "role": "user",
+              "content": "Explain the returns policy."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        }
+      },
+      "source": "Browser transport",
+      "elapsedMs": 41,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 3,
+      "turn": 1,
+      "kind": "source",
+      "payload": { "source": "scripted" },
+      "source": "Application",
+      "elapsedMs": 41,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 4,
+      "turn": 1,
+      "kind": "response",
+      "payload": {
+        "source": "scripted",
+        "requestId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f",
+        "url": "/api/chat",
+        "attempt": 1,
+        "status": 200
+      },
+      "source": "Application",
+      "elapsedMs": 42,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 5,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "RUN_STARTED",
+        "threadId": "87244778-85aa-4814-a36c-d44ab5645542",
+        "runId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 396,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "sequence": 6,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "SUBAGENT_STARTED",
+        "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+        "name": "Research"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 747,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 7,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 749,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 8,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "SUBAGENT_STARTED",
+        "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+        "name": "Review"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 750,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": ""
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 9,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": ""
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 751,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": ""
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 10,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_START",
+        "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+        "messageId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+        "role": "assistant"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1100,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": ""
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 11,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_CONTENT",
+        "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+        "messageId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+        "delta": "The return window is 30 days."
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1102,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        }
+      ],
+      "json": "The return window is 30 days.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 12,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1104,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        }
+      ],
+      "json": "The return window is 30 days.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 13,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_END",
+        "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+        "messageId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1104,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        }
+      ],
+      "json": "The return window is 30 days.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "running",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 14,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "SUBAGENT_FINISHED",
+        "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1105,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        }
+      ],
+      "json": "The return window is 30 days.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 15,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1106,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        }
+      ],
+      "json": "The return window is 30 days.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 16,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_START",
+        "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+        "messageId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review-reply",
+        "role": "assistant"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1452,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        }
+      ],
+      "json": "",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": ""
+          }
+        ]
+      },
+      "sequence": 17,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_CONTENT",
+        "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+        "messageId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review-reply",
+        "delta": "The policy also requires a receipt."
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1454,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review-reply",
+          "role": "assistant",
+          "content": "The policy also requires a receipt."
+        }
+      ],
+      "json": "The policy also requires a receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": "The policy also requires a receipt."
+          }
+        ]
+      },
+      "sequence": 18,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": "The policy also requires a receipt."
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1455,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review-reply",
+          "role": "assistant",
+          "content": "The policy also requires a receipt."
+        }
+      ],
+      "json": "The policy also requires a receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": "The policy also requires a receipt."
+          }
+        ]
+      },
+      "sequence": 19,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "TEXT_MESSAGE_END",
+        "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+        "messageId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review-reply"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1455,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review-reply",
+          "role": "assistant",
+          "content": "The policy also requires a receipt."
+        }
+      ],
+      "json": "The policy also requires a receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "running",
+            "reply": "The policy also requires a receipt."
+          }
+        ]
+      },
+      "sequence": 20,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "SUBAGENT_FINISHED",
+        "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1456,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review-reply",
+          "role": "assistant",
+          "content": "The policy also requires a receipt."
+        }
+      ],
+      "json": "The policy also requires a receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "complete",
+            "reply": "The policy also requires a receipt."
+          }
+        ]
+      },
+      "sequence": 21,
+      "turn": 1,
+      "kind": "parsed",
+      "payload": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "complete",
+            "reply": "The policy also requires a receipt."
+          }
+        ]
+      },
+      "source": "SDK parsed output",
+      "elapsedMs": 1457,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review-reply",
+          "role": "assistant",
+          "content": "The policy also requires a receipt."
+        }
+      ],
+      "json": "The policy also requires a receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "complete",
+            "reply": "The policy also requires a receipt."
+          }
+        ]
+      },
+      "sequence": 22,
+      "turn": 1,
+      "kind": "event",
+      "payload": {
+        "type": "RUN_FINISHED",
+        "metadata": { "hashbrown": { "finishReason": "stop" } },
+        "threadId": "87244778-85aa-4814-a36c-d44ab5645542",
+        "runId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f"
+      },
+      "source": "Browser transport",
+      "elapsedMs": 1805,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review-reply",
+          "role": "assistant",
+          "content": "The policy also requires a receipt."
+        }
+      ],
+      "json": "The policy also requires a receipt.",
+      "props": null,
+      "status": "loading"
+    },
+    {
+      "release": {
+        "kind": "subagents",
+        "runs": [
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research",
+            "name": "Research",
+            "status": "complete",
+            "reply": "The return window is 30 days."
+          },
+          {
+            "subagentRunId": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review",
+            "name": "Review",
+            "status": "complete",
+            "reply": "The policy also requires a receipt."
+          }
+        ]
+      },
+      "sequence": 23,
+      "turn": 1,
+      "kind": "complete",
+      "payload": { "status": "complete", "finishReason": "stop" },
+      "source": "Application",
+      "elapsedMs": 1808,
+      "application": { "revision": 0, "plan": null },
+      "dismissedPredictions": [],
+      "messages": [
+        {
+          "id": "workbench-0-1",
+          "role": "user",
+          "content": "Explain the returns policy."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-research-reply",
+          "role": "assistant",
+          "content": "The return window is 30 days."
+        },
+        {
+          "id": "a01d23e3-0bb2-43c2-ae8d-9b2f4ee8ac5f-review-reply",
+          "role": "assistant",
+          "content": "The policy also requires a receipt."
+        }
+      ],
+      "json": "The policy also requires a receipt.",
+      "props": null,
+      "status": "complete"
+    }
+  ],
+  "milestones": [
+    { "id": "prompt-1", "index": 0, "label": "Prompt" },
+    { "id": "request-1", "index": 1, "label": "Request" },
+    { "id": "streaming-text-1", "index": 10, "label": "Streaming text" },
+    { "id": "parsed-output-1", "index": 20, "label": "Parsed output" },
+    { "id": "complete-1", "index": 22, "label": "Complete" }
+  ]
+}

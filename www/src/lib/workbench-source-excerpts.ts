@@ -128,6 +128,83 @@ function lessonPoints(
   });
 
   switch (lesson) {
+    case 'subagents':
+    case 'http-retries': {
+      const transport = file('runtime/workbench-release.ts');
+      const common = { ...chat(), error: error() };
+      if (lesson === 'subagents')
+        return {
+          ...common,
+          request: transport(
+            'Start two invocations',
+            'const research = runId',
+            "name: 'Review'",
+            'type: EventType.SUBAGENT_STARTED',
+            "name: 'Review'",
+          ),
+          progress: sdk(
+            'Read active subagents',
+            'observeRelease(',
+            ');',
+            'chat.subagents',
+          ),
+          handler: transport(
+            'Match each reply to its invocation',
+            'const reply = messages.find(',
+            ')?.content;',
+            'message.subagentRunId',
+          ),
+          ready: transport(
+            'Finish each invocation',
+            '...reply(research',
+            'EventType.SUBAGENT_FINISHED, subagentRunId: review',
+            'EventType.SUBAGENT_FINISHED, subagentRunId: review',
+          ),
+          render: sdk(
+            'Render each subagent',
+            react ? 'result.runs.map' : '@for (run of result.runs',
+            '</article>',
+            'run.reply',
+            '</p>',
+          ),
+        };
+      return {
+        ...common,
+        request: sdk(
+          'Connect the transport',
+          react
+            ? 'const chat = useChat({'
+            : 'private readonly chat = chatResource({',
+          '});',
+          'transport',
+        ),
+        response: transport(
+          'Simulate a rate limit',
+          'fetchImpl: async',
+          'return new Response(',
+          'return new Response(',
+        ),
+        policy: transport(
+          'Bound the retry',
+          'const transport = new HttpTransport',
+          'shouldRetry:',
+          'maxRetries:',
+          'shouldRetry:',
+        ),
+        ready: transport(
+          'Start the accepted stream',
+          'onResponse(200)',
+          'type: EventType.RUN_STARTED',
+        ),
+        render: sdk(
+          'Render the attempts and reply',
+          '<dl>',
+          '</p>',
+          'result.reply',
+          '</p>',
+        ),
+      };
+    }
     case 'tools':
     case 'prose': {
       const section =

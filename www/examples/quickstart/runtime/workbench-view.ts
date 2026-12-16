@@ -10,6 +10,7 @@ import { workbenchJavaScriptInspection } from './workbench-javascript-inspection
 import { workbenchJavaScriptScripts } from './workbench-javascript';
 import { workbenchUiInspection } from './workbench-ui-inspection';
 import { getWorkbenchUiPrompts } from './workbench-ui-kits';
+import { workbenchScriptedPrompt } from './workbench-lesson-prompts';
 import { workbenchAuthoringInspection } from './workbench-authoring-view';
 import { workbenchAuthoringPrompts } from './workbench-authoring';
 import { workbenchAgentPrompts } from './workbench-agent';
@@ -215,6 +216,7 @@ export interface WorkbenchCommands {
     readonly id: string;
     readonly title: string;
     readonly format: WorkbenchLesson['format'];
+    readonly protocol?: WorkbenchLesson['protocol'];
     readonly inspector: string;
     /** The configured endpoint, shown for requests that carry no URL. */
     readonly endpoint?: string;
@@ -517,6 +519,7 @@ export function mountWorkbench(
     ? createWorkbenchLayoutStore()
     : sharedLayout;
   if (embed) layoutStore.set(sharedLayout.get(), { persist: false });
+  const scripted = commands.lesson?.protocol === 'scripted';
   const debugging = commands.lesson?.id === 'debugging';
   let debugDenied = debugging;
   const recipePrompts =
@@ -537,6 +540,9 @@ export function mountWorkbench(
       ? getWorkbenchUiPrompts(commands.lesson.id)
       : undefined;
   const prompts =
+    (scripted
+      ? [workbenchScriptedPrompt, workbenchScriptedPrompt]
+      : undefined) ??
     (commands.lesson?.id === 'local-models'
       ? [
           'Create a two-step plan to outline and record a trusted UI demo.',
@@ -727,15 +733,20 @@ export function mountWorkbench(
   replay.dataset.replay = '';
   replay.hidden = true;
   const form = element('form', '', 'wb-composer');
-  const label = element('label', 'Your message', 'wb-visually-hidden');
+  const label = element(
+    'label',
+    scripted ? 'Scripted prompt' : 'Your message',
+    'wb-visually-hidden',
+  );
   label.htmlFor = `${instanceId}-prompt`;
   const prompt = element('textarea');
   prompt.id = `${instanceId}-prompt`;
   prompt.value = prompts[0];
+  prompt.readOnly = scripted;
   prompt.rows = 2;
   prompt.placeholder = 'Ask a follow-up';
   const actions = element('div', '', 'wb-actions');
-  const send = element('button', 'Send', 'wb-primary');
+  const send = element('button', scripted ? 'Run' : 'Send', 'wb-primary');
   send.type = 'submit';
   send.dataset.send = '';
   const stop = button('Stop', commands.stop);
@@ -749,7 +760,8 @@ export function mountWorkbench(
   });
   first.classList.add('wb-quiet');
   followup.classList.add('wb-quiet');
-  actions.append(first, followup, send, stop);
+  if (!scripted) actions.append(first, followup);
+  actions.append(send, stop);
   form.append(label, prompt, actions);
   if (commands.lesson?.id === 'javascript-runtime') {
     label.hidden =
@@ -773,8 +785,8 @@ export function mountWorkbench(
     )
       return;
     following = true;
-    commands.send(prompt.value.trim());
-    prompt.value = '';
+    commands.send(scripted ? workbenchScriptedPrompt : prompt.value.trim());
+    if (!scripted) prompt.value = '';
   };
   const debugControls = element('div', '', 'wb-debug-controls');
   const denyCheckbox = element('input');
@@ -1236,8 +1248,9 @@ export function mountWorkbench(
       payload !== null && typeof payload === 'object' && 'source' in payload
         ? payload.source
         : undefined;
-    const sourceLabel =
-      commands.lesson?.id === 'local-models'
+    const sourceLabel = scripted
+      ? 'Scripted exchange'
+      : commands.lesson?.id === 'local-models'
         ? 'Browser-local model'
         : commands.lesson?.id === 'javascript-runtime'
           ? 'Real QuickJS · no model'
@@ -1284,6 +1297,13 @@ export function mountWorkbench(
     live.inert = historical && options.externalComposer === true;
     replay.hidden = !useRecordedFeed;
     prompt.disabled = historical || blocked;
+    if (scripted) {
+      const started = Boolean(frame?.turn);
+      prompt.hidden = label.hidden = started;
+      const caption = started ? 'Run again' : 'Run';
+      if (send.firstChild && send.firstChild.textContent !== caption)
+        send.firstChild.textContent = caption;
+    }
     if (guided)
       prompt.placeholder = frame?.turn ? 'Ask a follow-up' : 'Write a prompt';
     const server = frame?.history?.app.server;
@@ -1396,6 +1416,7 @@ export function mountWorkbench(
     if (results && !snapshot.readOnly && busy && !results.eventsVisible())
       return;
     const onboardingText =
+      scripted ||
       commands.lesson?.id === 'conversation' ||
       commands.lesson?.id === 'system-instructions';
     const workflow = frame?.workflow;

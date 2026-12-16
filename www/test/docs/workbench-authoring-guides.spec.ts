@@ -16,7 +16,7 @@ test.each(['react', 'angular'] as const)(
       expect(body).not.toContain(
         `canonical-workbench-${lesson}-${sdk}-result.png`,
       );
-      expect(body).toContain('Replay');
+      expect(body).toContain(`/docs/${sdk}/start/workbench`);
       expect(body).toContain('workbench-authoring.ts');
       expect(body).not.toContain('scripted decision responses');
       expect(body).not.toContain('finite local timer supplies');
@@ -42,8 +42,10 @@ test.each(['react', 'angular'] as const)(
     );
     expect(parser).toContain('original JSON');
     expect(parser).toContain('source');
-    expect(form).toContain('Review draft');
-    expect(form).toContain('Apply plan');
+    expect(form).toContain('edit the generated fields');
+    expect(form).toContain(
+      'Only a validated submission advances the application revision',
+    );
     expect(form).toContain('readContext');
     expect(form).toContain('revision');
   },

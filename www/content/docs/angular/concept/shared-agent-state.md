@@ -72,18 +72,12 @@ During a run, agent state updates are drafts. Successful completion commits them
 
 ## Explore it in the workbench
 
-Press **Replay** to follow the title change. Choose **Inspect** to distinguish the local form draft, the shared state and the agent’s updates.
+The [Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/workflow-workbench.ts) edits the title of a [two-step plan](/docs/angular/start/workbench) in a local form. The [local AG-UI agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts) sees the replacement state on the next request. Its progress updates leave the accepted application plan unchanged.
 
 <hb-workbench lesson="shared-state">
 </hb-workbench>
 
-Let's keep the same two-step plan: outline a trusted UI demo, then record it. In **Live**, change its title in the app and select **Set shared state**. Nothing runs yet. Send a message, and watch the agent read that value, stream its reply, and update the shared state.
-
-Open **Inspect**, then **Raw events and inspector** and choose **State**. The title field is an application form draft; the SDK state is a separate value. You can see exactly when the app replaces it and when the agent updates it. The captured side shows SDK state and request flags. The other side shows the local form and accepted application plan. Choose Raw for the full selected SDK observation.
-
-Choose **Live** to try it yourself, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On narrow screens, open the full workbench with **↗** for Live. The replay uses the [checked Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/workflow-workbench.ts) and [local agent](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/server/workbench-workflows.ts).
-
-The client makes real Hashbrown requests. The local AG-UI agent explicitly maps shared state into model instructions and wraps the provider's streamed text with workflow events. Direct provider adapters do not create these events or approval decisions automatically.
+The agent maps shared state into model instructions and emits workflow events around the streamed reply. A direct provider adapter does not create those events automatically.
 
 ### Initialize a Small State Value
 
@@ -114,7 +108,7 @@ Pass `state: workbenchWorkflowInitialState` to `chatResource`. Read the current 
 
 ### Replace State Explicitly
 
-`setState` replaces the complete value. It does not merge objects and does not start a generation. The workbench first records a local title draft, then calls the SDK setter when you select **Set shared state**. Send starts the request separately.
+`setState` replaces the complete value. It does not merge objects and does not start a generation. The local form draft stays private until the application calls the setter.
 
 <hb-code-example header="angular/src/app/workflow-workbench.ts" moment="application-form-draft-0">
 
@@ -141,7 +135,7 @@ Values must be JSON-compatible: null, strings, booleans, finite numbers, arrays,
 
 ### Follow Drafts and Commits
 
-The agent emits `STATE_SNAPSHOT` with status `draft`. After the provider completes its explanation, it emits `STATE_DELTA` to replace that status with `ready`. The inspector labels state as a draft while the request is running. Seeing the final patch does not, by itself, prove the run committed.
+The agent emits `STATE_SNAPSHOT` with status `draft`. After the provider completes its explanation, it emits `STATE_DELTA` to replace that status with `ready`. Seeing the final patch does not, by itself, prove the run committed.
 
 A successful run commits the draft. A failed, cancelled, retired, or retried attempt rolls back to its starting checkpoint. This local agent treats a truncated, refused, filtered, or missing provider completion as an error, so it cannot publish those attempts as a completed workflow.
 
@@ -151,7 +145,7 @@ A successful run commits the draft. A failed, cancelled, retired, or retried att
 
 Shared state travels in the AG-UI request. Your agent must decide how to use it. Our local agent validates it and includes it in provider instructions. That mapping supplies context; it does not grant authorization.
 
-The State panel also shows the workbench's accepted application plan and revision. Those values are separate from shared SDK state. Replaying a frame changes what you inspect without changing the live conversation or making another request.
+The application maintains the accepted plan and its revision independently of shared SDK state.
 
 ### The Run's Return Value
 

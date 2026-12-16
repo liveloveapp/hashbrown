@@ -27,7 +27,7 @@ test.each(['react', 'angular'])(
     expect(endpoint).not.toContain('scripted provider output');
     for (const content of [threads, endpoint]) {
       expect(content).not.toContain('-result.png');
-      expect(content).toContain('Replay');
+      expect(content).toContain('process');
       expect(content).toContain('workbench-threads.ts');
     }
   },

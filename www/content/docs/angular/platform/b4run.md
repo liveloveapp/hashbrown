@@ -11,7 +11,7 @@ A durable conversation must survive more than a browser refresh. When an agent p
 
 For example, a support assistant may prepare a case update and wait for approval. Reading its saved conversation should show the proposal without changing the case. Approval is a new explicit request, and a repeated request must not apply the same update twice.
 
-The workbench later on this page shows that boundary in the separate TypeScript/Postgres production recovery reference: restore a recording plan after restarting the server, then explicitly approve it. It uses b4.run 0.15.5. The public anonymous workbench does not expose this server's recovery routes.
+The TypeScript/Postgres reference uses b4.run 0.15.5 and a separate authenticated server. The public anonymous workbench does not expose its recovery routes.
 
 <hb-diagram diagram="b4-durable-ownership">
 </hb-diagram>
@@ -147,14 +147,12 @@ Before deploying, use your verified account identity, HTTPS cookie settings, pro
 
 ## Explore it in the workbench
 
-Press **Replay** to see what happens after the page reloads. Choose **Inspect** to follow recovery of the paused run, approval and the application receipt.
+A restart leaves the recording plan pending at revision `0`. Restoring the conversation recovers its history and pending approval without starting another provider request. Only explicit approval resumes `acceptPlan` and advances the application revision to `1`.
 
 <hb-workbench lesson="production-recovery">
 </hb-workbench>
 
-Let's pause the reference's two-step recording plan, restart the server, and restore the conversation. Then approve the plan and inspect the database result. The conversation checkpoint and accepted plan each have their own job.
-
-This reference uses Hashbrown Angular, TypeScript, b4.run 0.15.5, and Postgres. It is an opt-in local server with its own database and identity boundary. Run it separately from the public anonymous [conversation workbench](/docs/angular/start/workbench).
+The Angular client connects to a dedicated TypeScript server and Postgres database, separate from the public [conversation workbench](/docs/angular/start/workbench).
 
 ## Run the reference
 
@@ -172,18 +170,12 @@ npx nx serve production-reference
 
 Keep the same cookie secret, database, and origin when restarting the server. `PORT` defaults to `4310`; update the port and origin together when changing it. There is no memory or SQLite fallback when Postgres is missing.
 
-Open [`/angular.html?lesson=production-recovery`](http://localhost:4310/angular.html?lesson=production-recovery) on this server and choose **Live**. Use `localhost` consistently so the origin and session cookie match.
+The [local Angular client](http://localhost:4310/angular.html?lesson=production-recovery) uses `localhost` so the configured origin and session cookie match.
 
 ## Follow the pause across a restart
 
-1. Choose **Create server thread**, then **Read and restore recovery** to attach its empty snapshot. The server records its verified owner.
-2. Ask for the recording plan. The server's `acceptPlan` tool pauses for approval before writing the plan.
-3. Inspect the pending interrupt, request, events, and current application revision. The plan is still unaccepted at revision `0`.
-4. Restart the reference server using the same configuration and refresh the browser.
-5. Return to **Live**, enter the original **Thread ID** and choose **Read and restore recovery**. Its history and pending approval return without a provider request or plan write.
-6. Review the restored proposal and choose **Approve plan**. This explicitly resumes the tool; the accepted plan advances to revision `1`.
-7. Choose **Read application receipt** to inspect the database result without replacing SDK history. Replay the captured timeline to review the observations without sending requests or accepting the plan again.
+Persist the verified owner and thread ID when creating a thread. When `acceptPlan` pauses, the server stores the pending interrupt separately from the application row. After a restart, the same owner can recover the original thread and approve the pending call.
 
-Recovery reads and application receipts are application operations. They appear alongside the actual Hashbrown requests and events. A new page records what it observes after refresh; it does not reconstruct the timing of the original stream.
+The application receipt confirms the database write independently of SDK history. If the resume response is lost, check both the receipt and the checkpoint before deciding whether to retry.
 
 Read the [checked server source](https://github.com/liveloveapp/hashbrown/tree/main/www/examples/quickstart/server/production) and the [Angular client](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/production-workbench.ts). Continue with [Interrupt and resume](/docs/angular/concept/interrupt-and-resume), [Threads](/docs/angular/recipes/threads), and [Securing a public endpoint](/docs/angular/recipes/public-endpoint).

@@ -261,6 +261,8 @@ test('lesson queries resolve only allowlisted metadata and safe endpoints', asyn
     'streaming',
     'schemas',
     'decisions',
+    'subagents',
+    'http-retries',
     'debugging',
     'request-transformation',
     'prose',
