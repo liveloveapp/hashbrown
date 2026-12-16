@@ -1,3 +1,6 @@
+import { parseTemplate } from '@angular/compiler';
+import ts from 'typescript';
+import { teachingExamples } from '../src/lib/workbench-code';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { WorkbenchCapture } from '../examples/quickstart/runtime/workbench-capture';
@@ -159,4 +162,75 @@ test('QuickJS explains a rejected argument with the actual host integer check', 
       .join('\n'),
   ).toContain("!Number.isSafeInteger(input['revision'])");
   expect(range?.excerpt).toBeDefined();
+});
+
+for (const sdk of ['react', 'angular'] as const) {
+  test(
+    sdk +
+      ' provides concise teaching code with a visible highlight and a full-source target for every step',
+    async () => {
+      for (const { id: lesson } of workbenchLessons) {
+        const source = await highlightWorkbenchSource(lesson, sdk);
+
+        const { index } = splitWorkbenchSource(source);
+
+        for (const file of index.files) {
+          for (const [key, range] of Object.entries(file.ranges ?? {})) {
+            const label = [sdk, lesson, key].join(' ');
+            const snippet = range.example;
+            expect(snippet, label).toBeDefined();
+            if (!snippet) continue;
+            const lines = snippet.html.split('\n');
+            expect(lines.length, label).toBeLessThanOrEqual(15);
+            expect(snippet.start, label).toBeGreaterThanOrEqual(1);
+            expect(snippet.end, label).toBeGreaterThanOrEqual(snippet.start);
+            expect(snippet.end, label).toBeLessThanOrEqual(lines.length);
+            expect(lines[snippet.start - 1], label).toContain(
+              'data-line="' + snippet.start + '"',
+            );
+            expect(snippet.html.replace(/<[^>]*>/g, ''), label).not.toMatch(
+              /\b(store\.|lesson\.id|workbench|recorded\.)/i,
+            );
+          }
+        }
+      }
+    },
+    60000,
+  );
+}
+
+test('every distinct example parses as an Angular template, TypeScript or JSX fragment', () => {
+  const files = new Map<string, string>();
+  const seen = new Set<string>();
+  for (const { id } of workbenchLessons) {
+    for (const sdk of ['react', 'angular']) {
+      const examples = teachingExamples(id, sdk === 'react');
+      for (const [key, { code, language }] of Object.entries(examples)) {
+        if (seen.has(code) || language === 'markdown') continue;
+        seen.add(code);
+        const name = [id, sdk, key].join('-');
+        if (language === 'html') {
+          expect(parseTemplate(code, name).errors ?? [], name).toEqual([]);
+          continue;
+        }
+        const fragment = code.startsWith('readonly ')
+          ? 'class Lesson { ' + code + ' }'
+          : language === 'tsx' && code.startsWith('{')
+            ? '<>' + code + '</>'
+            : 'async function* lesson(){' + code + '}';
+        files.set(name + (language === 'tsx' ? '.tsx' : '.ts'), fragment);
+      }
+    }
+  }
+  const options = { noLib: true, types: [], jsx: ts.JsxEmit.Preserve };
+  const host = ts.createCompilerHost(options);
+  host.readFile = (path) => files.get(path);
+
+  const program = ts.createProgram([...files.keys()], options, host);
+  const diagnostics = program.getSyntacticDiagnostics();
+
+  expect(program.getSourceFiles()).toHaveLength(files.size);
+  expect(
+    diagnostics.map((item) => [item.file?.fileName, item.messageText]),
+  ).toEqual([]);
 });

@@ -55,6 +55,8 @@ export type SourceRanges = Partial<
     {
       start: number;
       end: number;
+      /** A self-contained highlighted pattern with its own local line numbering. */
+      example?: { html: string; start: number; end: number };
       excerpt?: { title: string; start: number; end: number };
     }
   >

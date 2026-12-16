@@ -116,3 +116,11 @@ export const lessonPrompts: Record<WorkbenchLessonId, string> = {
   'production-recovery':
     'Attach the thread to inspect and resume a pending run.',
 };
+
+/** Run choices reflect whether the user can edit input or vary a scenario. */
+export function workbenchRunChoice(lesson: string) {
+  if (!isScriptedLesson(lesson)) return 'Live';
+  return lesson === 'http-retries' || lesson === 'conversation-recovery'
+    ? 'Scenarios'
+    : null;
+}

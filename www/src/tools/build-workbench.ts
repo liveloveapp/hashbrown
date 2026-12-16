@@ -82,6 +82,16 @@ for (const framework of ['react', 'angular'] as const) {
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hashbrown workbench · ${framework}</title><style>@font-face{font-family:'Hanken Grotesk';src:url('/fonts/HankenGrotesk-Regular.ttf')}@font-face{font-family:'Hanken Grotesk';font-weight:600;src:url('/fonts/HankenGrotesk-SemiBold.ttf')}@font-face{font-family:'JetBrains Mono';src:url('/fonts/JetBrainsMono-Regular.ttf')}body{margin:0}</style></head><body><div id="root"></div><app-workbench></app-workbench><script type="module" src="/${framework}-entry.js"></script></body></html>`,
   );
 }
+// The generic URL reads the shared preference before loading either framework.
+// Explicit /react.html and /angular.html links bypass this entry entirely.
+writeFileSync(
+  resolve(work, 'index.html'),
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hashbrown workbench</title></head><body><script type="module" src="/entry.js"></script><noscript>Enable JavaScript to run the workbench.</noscript></body></html>`,
+);
+writeFileSync(
+  resolve(work, 'entry.js'),
+  `import { workbenchEntry } from ${JSON.stringify(resolve('www/examples/quickstart/runtime/workbench-sdk.ts'))};location.replace(workbenchEntry(location));`,
+);
 await build({
   configFile: false,
   define: { ngDevMode: 'false', ngJitMode: 'false' },
@@ -140,7 +150,9 @@ await build({
           ],
         },
       },
-      input: ['react', 'angular'].map((name) => resolve(work, `${name}.html`)),
+      input: ['index', 'react', 'angular'].map((name) =>
+        resolve(work, `${name}.html`),
+      ),
     },
   },
 });

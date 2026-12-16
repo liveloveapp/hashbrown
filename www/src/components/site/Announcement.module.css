@@ -81,3 +81,9 @@
   background: var(--color-surface);
   color: var(--color-ink);
 }
+
+:global(body:has([data-component='workbench-panel'][data-in-view]))
+  .announcement {
+  visibility: hidden;
+  opacity: 0;
+}

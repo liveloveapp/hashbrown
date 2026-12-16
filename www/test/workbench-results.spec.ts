@@ -129,10 +129,12 @@ test('standalone inspection and raw events retain the chosen frame', () => {
   button('Inspect').click();
   button('Raw events and inspector').click();
   const rawVisible = !host.querySelector<HTMLElement>('.wb-inspector')?.hidden;
-  button('Back to steps').click();
+  button('Back to Inspect').click();
 
   expect(rawVisible).toBe(true);
   expect(store.getSnapshot().frame).toBe(frame);
+  expect(button('Inspect').getAttribute('aria-pressed')).toBe('true');
+  button('Steps').click();
   expect(button(/Browser Returns/).getAttribute('aria-pressed')).toBe('true');
 });
 
@@ -287,7 +289,7 @@ for (const sdk of ['react', 'angular'] as const) {
       sdk +
         ' ' +
         lesson +
-        ' follows real source ranges during playback without replacing the file',
+        ' follows teaching snippets during playback without replacing the code block',
       { timeout: 30000 },
       async () => {
         const { highlightWorkbenchSource } =
@@ -326,7 +328,7 @@ for (const sdk of ['react', 'angular'] as const) {
               : 'chatResource(',
         );
         expect(second).toContain(
-          lesson === 'tools' ? 'return result' : 'message.recipe.markdown',
+          lesson === 'tools' ? 'handler: async' : 'message.content',
         );
         expect(focus()).toContain(
           lesson === 'tools'
@@ -523,7 +525,7 @@ test('a turn switch cancels playback from the raw events player', () => {
   button('Inspect').click();
   button('Raw events and inspector').click();
   host.querySelector<HTMLButtonElement>('.wb-play')?.click();
-  button('Back to steps').click();
+  button('Back to Inspect').click();
 
   button('Turn 2').click();
   vi.advanceTimersByTime(60000);
@@ -872,3 +874,122 @@ for (const lesson of ['tool-grouping', 'subagents', 'http-retries'] as const) {
     },
   );
 }
+
+test('an embedded player groups Source with Inspect and Steps', () => {
+  const { host } = mount('prose', 'react');
+
+  const views = host.querySelector('.wb-result-views');
+
+  expect(views?.textContent).toBe('StepsInspectSource');
+});
+
+test('returning from raw events keeps the current inspection active', () => {
+  const { button, store } = mount('tools', 'angular');
+  button('Inspect').click();
+  const frame = store.getSnapshot().frame;
+
+  button('Raw events and inspector').click();
+  button('Back to Inspect').click();
+
+  expect(button('Inspect').getAttribute('aria-pressed')).toBe('true');
+  expect(store.getSnapshot().frame).toBe(frame);
+});
+
+test('local validation opens the captured arguments instead of an empty request list', () => {
+  const lesson = getWorkbenchLesson('?lesson=schema-interop');
+  const store = createWorkbenchStore('text', { scripted: true });
+  const host = document.createElement('div');
+  document.body.append(host);
+  onTestFinished(() => host.remove());
+  const shell = mountWorkbench(host, store, {
+    lesson,
+    framework: 'React',
+    managedChat: true,
+    send: vi.fn(),
+    stop: vi.fn(),
+    reset: vi.fn(),
+  });
+  onTestFinished(() => shell.dispose());
+  const capture = JSON.parse(
+    readFileSync(
+      join(
+        __dirname,
+        '../public/video/docs/canonical-workbench-schema-interop-react-capture.json',
+      ),
+      'utf8',
+    ),
+  ) as WorkbenchCapture;
+  const ui = within(host);
+
+  store.load(capture.events);
+  ui.getByRole('button', { name: /Rejects another order/ }).click();
+  ui.getByRole('button', { name: 'Inspect' }).click();
+  ui.getByRole('button', { name: 'Raw events and inspector' }).click();
+
+  expect(ui.queryByRole('tab', { name: 'Requests' })).toBeNull();
+  expect(host.querySelector('.wb-inspection')?.textContent).toContain(
+    'ORD-1099',
+  );
+});
+
+for (const framework of ['react', 'angular'] as const) {
+  test(
+    framework + ' Prose exposes the exact unfinished Markdown on cancellation',
+    () => {
+      const { store, button, host } = mount('prose', framework);
+
+      button(/Request cancelled/).click();
+      button('Inspect').click();
+
+      expect(host.querySelector('.wb-result-inspect pre')?.textContent).toBe(
+        store.getSnapshot().frame?.json,
+      );
+      expect(host.querySelector('.wb-result-inspect')?.textContent).toContain(
+        'Partial Markdown',
+      );
+    },
+  );
+}
+
+test('opening raw details jumps to the selected continuation request or response event', () => {
+  const { button, host } = mount('tools', 'react');
+  const selected = () =>
+    host.querySelector('.wb-requests [role="tab"][aria-selected="true"]')
+      ?.textContent;
+
+  button(/Hashbrown Sends/).click();
+  button('Inspect').click();
+  button('Raw events and inspector').click();
+
+  expect(selected()).toBe('Request');
+  button('Back to Inspect').click();
+  button('Next step').click();
+  button('Raw events and inspector').click();
+
+  expect(selected()).toMatch(/^Response/);
+  expect(host.querySelector('.wb-requests-event-raw')?.textContent).toContain(
+    'TEXT_MESSAGE',
+  );
+});
+
+test('keyboard users can exit raw details without tabbing through covered player controls', () => {
+  const { button, host } = mount('tools', 'react');
+  button('Inspect').click();
+  const opener = button('Raw events and inspector');
+
+  opener.click();
+  const grid = host.querySelector<HTMLElement>('.wb-result-grid');
+  const blocked = grid?.inert;
+  button('Back to Inspect').dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+
+  expect(blocked).toBe(true);
+  expect(grid?.inert).toBe(false);
+  expect(document.activeElement).toBe(opener);
+  expect(opener.getAttribute('aria-expanded')).toBe('false');
+});

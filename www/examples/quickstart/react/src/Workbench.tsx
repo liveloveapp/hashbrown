@@ -83,6 +83,7 @@ export function SummaryCard(props: {
       <button
         type="button"
         className="wb-primary"
+        data-plan-action={used ? "saved" : "proposed"}
         disabled={!allowed}
         onClick={() => {
           if (

@@ -27,6 +27,8 @@ export interface WorkbenchRequestsView {
   /** The `.wb-inspection` container that wraps everything. */
   readonly element: HTMLElement;
   update(input: WorkbenchRequestsViewInput): void;
+  /** Open the request, tool result or response event corresponding to a guided step. */
+  revealAtCursor(): void;
   readonly dispose: () => void;
 }
 
@@ -920,11 +922,11 @@ export function createWorkbenchRequestsView(
         ['Result', result ?? (exchange.status === 'pending' ? '…' : undefined)],
         ['Tool calls', callList],
       ]),
+      ...raw,
       heading('Events'),
       eventList.childElementCount
         ? eventList
         : element('p', 'No events received yet.', 'wb-muted'),
-      ...raw,
     ];
   }
 
@@ -1133,6 +1135,28 @@ export function createWorkbenchRequestsView(
 
   return {
     element: root,
+    revealAtCursor() {
+      if (!latest) return;
+      const { events, cursor } = latest.snapshot;
+      const at = cursor ?? events.length - 1;
+      const current = exchangeAtPlayhead(exchanges, events, at);
+      if (!current) return;
+      selectedId = current.id;
+      closed = userSelected = pickerOpen = false;
+      const responseEvent =
+        current.eventIndexes.includes(at) && current.firstIndex !== at;
+      selectedEvent = responseEvent ? at : null;
+      detailTab =
+        current.kind === 'tool'
+          ? 'Result'
+          : isHttpError(current)
+            ? 'Raw'
+            : current.firstIndex === at
+              ? 'Request'
+              : 'Response';
+      draw();
+      panel.scrollTop = 0;
+    },
     update(input) {
       latest = input;
       const { events } = input.snapshot;

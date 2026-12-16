@@ -4,7 +4,7 @@ import { WORKBENCH_DOCS_ORIGINS } from '../../www/examples/quickstart/runtime/wo
 
 /**
  * The Build Output API `config.json` for the hosted workbench: every response
- * may be framed only by the docs origins, `/` redirects to the React page, and
+ * may be framed only by the docs origins, `/` resolves the preferred SDK, and
  * `/api/workbench/*` goes to the streaming function.
  *
  * @returns The `config.json` object.
@@ -20,7 +20,7 @@ export function workbenchVercelConfig() {
         },
         continue: true,
       },
-      { src: '^/$', status: 307, headers: { Location: '/react.html' } },
+      { src: '^/$', dest: '/index.html' },
       { src: '^/api/workbench(?:/.*)?$', dest: '/api/workbench' },
     ],
   };

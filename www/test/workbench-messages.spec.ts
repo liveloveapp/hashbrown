@@ -6,7 +6,10 @@ import {
 } from '../examples/quickstart/runtime/workbench';
 import { createWorkbenchCapture } from '../examples/quickstart/runtime/workbench-capture';
 import { createWorkbenchLayoutStore } from '../examples/quickstart/runtime/workbench-layout';
-import { isAllowedParentOrigin } from '../examples/quickstart/runtime/workbench-messages';
+import {
+  isAllowedParentOrigin,
+  parseWorkbenchParentMessage,
+} from '../examples/quickstart/runtime/workbench-messages';
 import { WORKBENCH_DOCS_ORIGINS } from '../examples/quickstart/runtime/workbench-origins';
 import { mountWorkbench } from '../examples/quickstart/runtime/workbench-view';
 
@@ -90,6 +93,7 @@ test('posts ready on mount and ignores messages from foreign origins', () => {
       {
         type: 'hb-workbench:ready',
         inlineSource: true,
+        integratedViews: true,
         version: 1,
         mode: 'replay',
         lesson: 'tools',
@@ -631,4 +635,37 @@ test('guided replay skips setup before the first conversation and retains raw se
   expect(store.getSnapshot().events[0]).toEqual(setup);
   expect(store.getSnapshot().frame?.turn).toBe(1);
   expect(host.querySelector('[aria-label="Turn 0"]')).toBeNull();
+});
+
+test('a live embed only reports busy transitions to the site, never its draft', () => {
+  const { store, post } = mountReplay(createWorkbenchStore(), 'live');
+  fromParent({ type: 'hb-workbench:measure', version: 1 });
+  post.mockClear();
+
+  store.send('Private prompt');
+  store.record('request', { requestId: 'r1' });
+  store.settle('complete', 'stop');
+
+  expect(post.mock.calls).toEqual([
+    [{ type: 'hb-workbench:busy', version: 1, busy: true }, docsOrigin],
+    [{ type: 'hb-workbench:busy', version: 1, busy: false }, docsOrigin],
+  ]);
+});
+
+test('seek accepts a linked snippet and rejects invalid line ranges before moving the cursor', () => {
+  const { store } = mountReplay();
+  load();
+  const initial = store.getSnapshot().cursor;
+  const seek = {
+    type: 'hb-workbench:seek',
+    version: 1,
+    milestone: 'complete-1',
+    snippet: { path: 'test.ts', start: 3, end: 5 },
+  };
+
+  const parsed = parseWorkbenchParentMessage(seek);
+  fromParent({ ...seek, snippet: { ...seek.snippet, end: 2 } });
+
+  expect(parsed).toEqual(seek);
+  expect(store.getSnapshot().cursor).toBe(initial);
 });

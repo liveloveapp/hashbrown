@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useCallback, useId, useState } from 'react';
+import { useHydrated } from './use-hydrated';
 import styles from './WorkbenchLauncher.module.css';
 
 /** Props for {@link WorkbenchLauncherToggle}. */
@@ -13,16 +14,18 @@ export interface WorkbenchLauncherToggleProps {
 
 /**
  * The launcher card's interactive half: a button that reveals its children
- * (the workbench panel) and moves focus to them. Collapsed, nothing of the
- * panel is mounted, so no chunk, frame or capture loads.
+ * (the workbench panel) and moves focus to them. The first expansion mounts the panel.
+ * Later collapses preserve the session, including any unsent message.
  */
 export function WorkbenchLauncherToggle({
   title,
   children,
 }: WorkbenchLauncherToggleProps) {
-  const [expanded, setExpanded] = useState(false);
+  const hydrated = useHydrated();
+  const [state, setState] = useState<'initial' | 'open' | 'hidden'>('initial');
+  const expanded = state === 'open';
   const regionId = useId();
-  // Focus the region when it mounts on expand, without an effect.
+  // Reattach the focus callback each time the existing panel is revealed.
   const focusRegion = useCallback((element: HTMLDivElement | null) => {
     element?.focus({ preventScroll: false });
   }, []);
@@ -37,15 +40,16 @@ export function WorkbenchLauncherToggle({
           className={styles.button}
           aria-expanded={expanded}
           aria-controls={regionId}
-          onClick={() => setExpanded((open) => !open)}
+          disabled={!hydrated}
+          onClick={() => setState(expanded ? 'hidden' : 'open')}
         >
           {expanded ? 'Hide the workbench' : 'Open the workbench'}
         </button>
       </div>
-      <div id={regionId}>
-        {expanded ? (
+      <div id={regionId} hidden={!expanded}>
+        {state !== 'initial' ? (
           <div
-            ref={focusRegion}
+            ref={expanded ? focusRegion : null}
             role="region"
             // Not "<title> workbench": the panel's tablist inside has that name.
             aria-label={`${title} workbench lesson`}

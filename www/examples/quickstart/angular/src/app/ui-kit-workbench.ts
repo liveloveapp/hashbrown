@@ -260,6 +260,7 @@ export class UiKitWorkbenchAnswer {
     <button
       type="button"
       class="wb-primary"
+      [attr.data-plan-action]="used() ? 'saved' : 'proposed'"
       [disabled]="!allowed()"
       (click)="accept()"
     >
@@ -328,6 +329,7 @@ export class KitSummaryCard {
     <button
       type="button"
       class="wb-primary"
+      [attr.data-plan-action]="used() ? 'saved' : 'proposed'"
       [disabled]="!allowed()"
       (click)="accept()"
     >
