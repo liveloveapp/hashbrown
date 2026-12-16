@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from './SiteLink';
 import { ArrowUpRightIcon, BrandGitHubIcon, BrandLinkedInIcon } from './icons';
 import { GITHUB_REPO_URL, type Sdk } from './links';
 import { SdkLink } from './SdkLink';
@@ -30,9 +30,7 @@ export function Footer({ sdk }: { sdk?: Sdk } = {}) {
                 height={24}
               />
             </div>
-            <small>
-              © LiveLoveApp, LLC {currentYear}.
-            </small>
+            <small>© LiveLoveApp, LLC {currentYear}.</small>
           </div>
           <div className={styles.docs}>
             <div className={styles.title}>Documentation</div>

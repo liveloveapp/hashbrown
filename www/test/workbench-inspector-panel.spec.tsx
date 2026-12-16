@@ -1,8 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { repoRoot } from '../src/lib/repo-root';
 import { createWorkbenchStore } from '../examples/quickstart/runtime/workbench';
 import { createWorkbenchCapture } from '../examples/quickstart/runtime/workbench-capture';
 import { createWorkbenchLayoutStore } from '../examples/quickstart/runtime/workbench-layout';

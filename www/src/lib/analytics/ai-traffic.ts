@@ -1,11 +1,10 @@
 /**
  * Pure classification helpers for AI crawler traffic and AI-answer-engine
- * referrals, used by the Edge middleware. Free of Next.js and Node imports so
- * it runs unchanged on the Edge runtime and in unit tests.
+ * referrals, used by the Next.js proxy. These helpers also run in unit tests.
  *
  * AI crawlers never run JavaScript, so the client PostHog snippet cannot see
- * them; middleware is the only place to observe either signal. All dedupe and
- * budget state is held in module memory, so it is per Edge isolate and
+ * them; the proxy is the only place to observe either signal. All dedupe and
+ * budget state is held in module memory, so it is per process and
  * best-effort: it trims duplicates and bounds abuse, it is not a global quota.
  */
 import {

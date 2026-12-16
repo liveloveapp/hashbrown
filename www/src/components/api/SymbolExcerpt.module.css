@@ -19,17 +19,20 @@
 }
 
 /* A standalone linked type can grow without interrupting inline code. */
-@media screen and (max-width: 767px) {
-  .excerpt code > span:only-child > .reference:only-child,
-  .excerpt
-    code
-    > span:only-child
-    > [data-symbol-popover]:only-child
-    > .reference {
-    display: inline-block;
+.excerpt code > span:only-child > .reference:only-child,
+.excerpt
+  code
+  > span:only-child
+  > [data-symbol-popover]:only-child
+  > .reference {
+  display: inline-block;
+  min-width: var(--control-sm);
+  min-height: var(--control-sm);
+  align-content: center;
+
+  @media screen and (max-width: 767px) {
     min-width: var(--control-lg);
     min-height: var(--control-lg);
-    align-content: center;
   }
 }
 

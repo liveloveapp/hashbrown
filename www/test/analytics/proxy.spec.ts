@@ -2,10 +2,10 @@ import { NextResponse } from 'next/server';
 import { expect, test, vi } from 'vitest';
 import {
   config,
-  matchesMiddlewarePath,
-  middleware,
+  matchesProxyPath,
+  proxy,
   sendToPostHog,
-} from '../../src/middleware';
+} from '../../src/proxy';
 
 const matchers = config.matcher.map((m) => new RegExp(`^${m}$`));
 const staticMatch = (path: string) => matchers.some((re) => re.test(path));
@@ -44,7 +44,7 @@ const excluded = [
 test('matcher excludes /_ paths, _next, image routes and files with extensions', () => {
   const paths = [...included, ...excluded];
 
-  const fn = paths.map((p) => matchesMiddlewarePath(p));
+  const fn = paths.map((p) => matchesProxyPath(p));
   const stat = paths.map((p) => staticMatch(p));
 
   expect(fn).toEqual(paths.map((p) => included.includes(p)));
@@ -84,12 +84,12 @@ function requestFor(userAgent: string, path = '/docs') {
   } as never;
 }
 
-test('middleware without a token returns a response and never calls waitUntil', () => {
+test('proxy without a token returns a response and never calls waitUntil', () => {
   const event = { waitUntil: vi.fn() };
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', '');
 
   try {
-    const response = middleware(requestFor('GPTBot/1.2'), event as never);
+    const response = proxy(requestFor('GPTBot/1.2'), event as never);
 
     expect(response).toBeInstanceOf(NextResponse);
     expect(event.waitUntil).not.toHaveBeenCalled();
@@ -98,14 +98,14 @@ test('middleware without a token returns a response and never calls waitUntil', 
   }
 });
 
-test('middleware registers one waitUntil for a crawler and returns before it resolves', () => {
+test('proxy registers one waitUntil for a crawler and returns before it resolves', () => {
   const event = { waitUntil: vi.fn() };
   const fetchMock = vi.fn().mockReturnValue(new Promise(() => undefined));
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'phc_test');
   vi.stubGlobal('fetch', fetchMock);
 
   try {
-    const response = middleware(
+    const response = proxy(
       requestFor('Mozilla/5.0 (compatible; ClaudeBot/1.0)', '/unique-path'),
       event as never,
     );

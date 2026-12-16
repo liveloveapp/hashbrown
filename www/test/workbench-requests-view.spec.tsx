@@ -139,21 +139,6 @@ function press(target: EventTarget, key: string, init: KeyboardEventInit = {}) {
   return event;
 }
 
-function pointer(target: EventTarget, type: string, clientX: number) {
-  target.dispatchEvent(
-    Object.assign(
-      new MouseEvent(type, {
-        clientX,
-        bubbles: true,
-        cancelable: true,
-        // A press and the moves of a drag hold the primary button.
-        buttons: type === 'pointerdown' || type === 'pointermove' ? 1 : 0,
-      }),
-      { pointerId: 1 },
-    ),
-  );
-}
-
 test('renders a turn-grouped table and follows the latest request', () => {
   const { host, store, shell } = mountRequests();
 

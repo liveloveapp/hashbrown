@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { SiteLink as Link } from './SiteLink';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { isActivePath } from './links';

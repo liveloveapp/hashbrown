@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { SiteLink as Link } from './SiteLink';
 import type { ReactNode } from 'react';
 import { useSiteConfig } from '../use-site-config';
 import { docsUrl, quickStartUrl, type Sdk } from './links';
@@ -36,7 +36,11 @@ export function SdkLink({
   const href = HREFS[to](sdk ?? config.sdk);
   if (activeClassName) {
     return (
-      <NavLink href={href} className={className} activeClassName={activeClassName}>
+      <NavLink
+        href={href}
+        className={className}
+        activeClassName={activeClassName}
+      >
         {children}
       </NavLink>
     );

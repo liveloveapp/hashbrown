@@ -2,7 +2,7 @@
 
 import { s } from '@hashbrownai/core';
 import { exposeComponent, ProseRenderer } from '@hashbrownai/react';
-import Link from 'next/link';
+import { SiteLink as Link } from '../site/SiteLink';
 import { createContext, type ReactNode, useContext } from 'react';
 import { FileCodeIcon, FileIcon } from '../site/icons';
 import styles from './SearchOverlay.module.css';

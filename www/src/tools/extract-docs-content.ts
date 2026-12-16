@@ -8,9 +8,12 @@ import {
   DocNode,
   TSDocConfiguration,
   TSDocParser,
+  TSDocTagDefinition,
+  TSDocTagSyntaxKind,
 } from '@microsoft/tsdoc';
 import fs from 'fs';
 import path from 'path';
+import { tmpdir } from 'node:os';
 import prettier from 'prettier';
 import ts from 'typescript';
 import { fileURLToPath } from 'url';
@@ -27,6 +30,7 @@ import {
   MinimizedApiPackageReport,
   MinimizedApiReport,
 } from './api-report.models';
+import { isPrivateCoreDiagnostic } from './doc-diagnostics';
 import { resetReferenceOutput } from './reference-output';
 import { filterPublicApiMembers } from './public-api-members';
 
@@ -61,13 +65,23 @@ const PACKAGES_TO_PARSE: ApiPackage[] = [
   },
 ];
 
-function loadTsDocConfig(): TSDocConfiguration {
-  // Use default TSDoc configuration without custom tags
-  return new TSDocConfiguration();
+/** Markdown component options use the JSDoc spelling of the default value block. */
+function configureTags(config: TSDocConfiguration) {
+  config.addTagDefinitions(
+    [
+      new TSDocTagDefinition({
+        tagName: '@default',
+        syntaxKind: TSDocTagSyntaxKind.BlockTag,
+      }),
+    ],
+    true,
+  );
+  return config;
 }
 
 function loadExtractorConfig(
   pkg: ApiPackage,
+  coreEntry: string,
   cb: (config: IConfigFile) => void,
 ) {
   const configFilePath = path.join(
@@ -78,9 +92,18 @@ function loadExtractorConfig(
 
   configFile.mainEntryPointFilePath = path.join(MONOREPO_ROOT, pkg.entryPoint);
 
-  configFile.compiler = {
-    tsconfigFilePath: path.join(MONOREPO_ROOT, 'tsconfig.docs.json'),
-  };
+  const tsconfigFilePath = path.join(MONOREPO_ROOT, 'tsconfig.docs.json');
+  configFile.compiler =
+    pkg.alias === 'core'
+      ? { tsconfigFilePath }
+      : {
+          overrideTsconfig: {
+            extends: tsconfigFilePath,
+            include: [],
+            files: [configFile.mainEntryPointFilePath],
+            compilerOptions: { paths: { '@hashbrownai/core': [coreEntry] } },
+          },
+        };
 
   cb(configFile);
 
@@ -94,8 +117,8 @@ function loadExtractorConfig(
   });
 }
 
-function createApiReport(pkg: ApiPackage) {
-  const config = loadExtractorConfig(pkg, (configFile) => {
+function createApiReport(pkg: ApiPackage, coreEntry: string) {
+  const config = loadExtractorConfig(pkg, coreEntry, (configFile) => {
     configFile.docModel = {
       enabled: true,
       apiJsonFilePath: path.join(
@@ -105,11 +128,36 @@ function createApiReport(pkg: ApiPackage) {
     };
   });
 
+  configureTags(config.tsdocConfiguration);
+  const internals: string[] = [];
   const extractorResult = Extractor.invoke(config, {
+    messageCallback(message) {
+      if (pkg.alias !== 'core' || !message.sourceFilePath) return;
+      const file = path
+        .relative(
+          path.join(MONOREPO_ROOT, 'packages/core/src'),
+          message.sourceFilePath,
+        )
+        .split(path.sep)
+        .join('/');
+      const name =
+        message.properties.exportName ??
+        /^The symbol "([^"]+)"/.exec(message.text)?.[1];
+      if (name && isPrivateCoreDiagnostic(message.messageId, name, file)) {
+        internals.push(message.formatMessageWithLocation(MONOREPO_ROOT));
+        message.handled = true;
+      }
+    },
     localBuild: true,
     showVerboseMessages: true,
   });
 
+  if (pkg.alias === 'core') {
+    fs.writeFileSync(
+      path.join(MONOREPO_ROOT, 'dist/reports/core-internals.json'),
+      JSON.stringify(internals, null, 2),
+    );
+  }
   if (!extractorResult.succeeded) {
     throw new Error(
       `API Extractor completed with ${extractorResult.errorCount} errors` +
@@ -136,6 +184,11 @@ function sourceFiles(pkg: ApiPackage): Map<string, string> {
   const entry = path.join(MONOREPO_ROOT, 'packages', pkg.alias, 'src/index.ts');
   const program = ts.createProgram([entry], {
     moduleResolution: ts.ModuleResolutionKind.Bundler,
+    paths: {
+      '@hashbrownai/core': [
+        path.join(MONOREPO_ROOT, 'packages/core/src/index.ts'),
+      ],
+    },
     jsx: ts.JsxEmit.Preserve,
     noLib: true,
     types: [],
@@ -162,8 +215,37 @@ function sourceFiles(pkg: ApiPackage): Map<string, string> {
   return files;
 }
 
+/**
+ * External dependencies are absent from an extracted entry point. Preserve the
+ * framework URLs for declarations that its public barrel re-exports from core.
+ * References within those declarations still link to the defining package.
+ */
+function reExportedMembers(
+  pkg: ApiPackage,
+  sources: Map<string, string>,
+): ApiMember[] {
+  const core: ApiMember = JSON.parse(
+    fs.readFileSync(
+      path.join(MONOREPO_ROOT, 'dist/reports/core.api.json'),
+      'utf-8',
+    ),
+  );
+  const entry = core.members?.find((member) => member.kind === 'EntryPoint');
+  return (entry?.members ?? [])
+    .filter((member) =>
+      sources.get(member.name)?.startsWith('packages/core/src/'),
+    )
+    .map((member) => ({
+      ...member,
+      canonicalReference: member.canonicalReference.replace(
+        '@hashbrownai/core!',
+        pkg.name + '!',
+      ) as CanonicalReference,
+    }));
+}
+
 async function rollupApiReport(pkg: ApiPackage): Promise<ApiReport> {
-  const tsdocConfig = loadTsDocConfig();
+  const tsdocConfig = configureTags(new TSDocConfiguration());
   const apiReportPath = path.join(
     MONOREPO_ROOT,
     `dist/reports/${pkg.alias}.api.json`,
@@ -358,15 +440,17 @@ async function rollupApiReport(pkg: ApiPackage): Promise<ApiReport> {
     }
   }
 
-  await recursivelyParseDocs(apiReport);
-
   const entryPoint = apiReport.members?.find(
     (member) => member.kind === 'EntryPoint',
   );
 
   const sources = pkg.alias === 'core' ? undefined : sourceFiles(pkg);
   const symbols = new Map<string, ApiMember[]>();
-  const members = filterPublicApiMembers(entryPoint?.members ?? []);
+  const members = filterPublicApiMembers([
+    ...(entryPoint?.members ?? []),
+    ...(sources ? reExportedMembers(pkg, sources) : []),
+  ]);
+  for (const member of members) await recursivelyParseDocs(member);
 
   members.forEach((member) => {
     if (!symbols.has(member.name)) {
@@ -453,7 +537,23 @@ function parseTSDoc(
 }
 
 async function parsePackages(): Promise<ApiPackageReport> {
-  PACKAGES_TO_PARSE.forEach((pkg) => createApiReport(pkg));
+  // Match tools/api/extract.mjs. Direct paths make TypeScript treat core as
+  // framework-private source, which breaks links in API signatures.
+  const temporary = fs.mkdtempSync(path.join(tmpdir(), 'hashbrown-docs-'));
+  try {
+    const scope = path.join(temporary, 'node_modules', '@hashbrownai');
+    fs.mkdirSync(scope, { recursive: true });
+    const core = path.join(scope, 'core');
+    fs.symlinkSync(
+      path.join(MONOREPO_ROOT, 'dist/packages/core'),
+      core,
+      'junction',
+    );
+    for (const pkg of PACKAGES_TO_PARSE)
+      createApiReport(pkg, path.join(core, 'index.d.ts'));
+  } finally {
+    fs.rmSync(temporary, { recursive: true, force: true });
+  }
 
   const entries = await Promise.all(
     PACKAGES_TO_PARSE.map(

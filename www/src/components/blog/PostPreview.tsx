@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '../site/SiteLink';
 import type { BlogPost } from '../../lib/content';
 import { formatPostDate } from './post-date';
 import styles from './PostPreview.module.css';
