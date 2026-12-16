@@ -6,7 +6,7 @@
     "@langchain/langgraph": "1.5.3",
     "@langchain/core": "1.3.2",
     "langchain": "1.6.0",
-    "@ag-ui/core": "1.0.3"
+    "@ag-ui/core": "1.0.5"
   },
   "events": [
     {
@@ -598,7 +598,7 @@
       "type": "TOOL_CALL_RESULT",
       "toolCallId": "weather-call",
       "content": "Paris: 21°C and sunny",
-      "messageId": "14a85b94-f6b5-4e18-a43d-f28f1a12150e",
+      "messageId": "4038dc17-709b-4b9c-8d25-ceba6decdcb8",
       "role": "tool"
     },
     {
@@ -1405,7 +1405,7 @@
     "nativeSubgraphObserved": true
   },
   "provenance": {
-    "sourceSha256": "6292e99e18320dee8d5ec1a55453327007f0c3c8c4e6d2b6edfd744af9da23fd",
-    "eventsSha256": "52618c276c261f4592cdc220ccd5d5a6266737c22abf9d4758f0e96172c1cbd2"
+    "sourceSha256": "3ce5b2ef88ed08d7dfdde5ef7fc6a71f79c83d7de488c99ba3bc9af919b3a9e1",
+    "eventsSha256": "9ccc2670d93d89585b2296a0acc62dd4a8d65a611aca5aee0aca2b8aa77ac067"
   }
 }

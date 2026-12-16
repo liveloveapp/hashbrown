@@ -2,10 +2,10 @@
   "framework": "mastra",
   "profile": "native-delegation",
   "versions": {
-    "@ag-ui/mastra": "2.0.1",
+    "@ag-ui/mastra": "2.1.1",
     "@mastra/core": "1.80.0",
     "@mastra/client-js": "1.57.0",
-    "@ag-ui/core": "1.0.3"
+    "@ag-ui/core": "1.0.5"
   },
   "events": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "type": "TOOL_CALL_START",
-      "parentMessageId": "32cd6a3a-4547-466c-8910-1c4e87ecb8fb",
+      "parentMessageId": "3246baee-f5ec-4800-8e85-412180d65d6e",
       "toolCallId": "delegate-call",
       "toolCallName": "agent-worker"
     },
@@ -32,14 +32,14 @@
     {
       "type": "TOOL_CALL_RESULT",
       "toolCallId": "delegate-call",
-      "content": "{\"text\":\"The weather in Paris is 21°C and sunny.\",\"subAgentThreadId\":\"mastra-delegation-thread-dba28104-5463-464b-91ad-0c21bd50dc66\",\"subAgentResourceId\":\"mastra-delegation-thread-worker\",\"subAgentToolResults\":[]}",
-      "messageId": "0e810375-762f-4211-b63f-e1a2f8068297",
+      "content": "{\"text\":\"The weather in Paris is 21°C and sunny.\",\"subAgentThreadId\":\"mastra-delegation-thread-195848ac-01b0-4023-87db-82cf04ed7fd1\",\"subAgentResourceId\":\"mastra-delegation-thread-worker\",\"subAgentToolResults\":[]}",
+      "messageId": "1e568127-985f-4bd9-8871-8ebc360e0c42",
       "role": "tool"
     },
     {
       "type": "TEXT_MESSAGE_CHUNK",
       "role": "assistant",
-      "messageId": "32cd6a3a-4547-466c-8910-1c4e87ecb8fb-agui-text",
+      "messageId": "3246baee-f5ec-4800-8e85-412180d65d6e-agui-text",
       "delta": "The weather in Paris is 21°C and sunny."
     },
     {
@@ -50,11 +50,16 @@
         {
           "provider": "mock-provider",
           "model": "mock-model-id",
-          "inputTokens": 2,
-          "outputTokens": 2,
-          "totalTokens": 4
+          "inputTokens": 3,
+          "outputTokens": 3,
+          "totalTokens": 6
         }
-      ]
+      ],
+      "metadata": {
+        "mastra": {
+          "finishReason": "stop"
+        }
+      }
     }
   ],
   "expected": {
@@ -78,7 +83,7 @@
     "nativeCheckpointRestore": "not-tested"
   },
   "provenance": {
-    "sourceSha256": "6292e99e18320dee8d5ec1a55453327007f0c3c8c4e6d2b6edfd744af9da23fd",
-    "eventsSha256": "7ccd4f27c3894a2ba218645bd945c7bf37c2edf6aeb3f489368d5dba28c3cd31"
+    "sourceSha256": "3ce5b2ef88ed08d7dfdde5ef7fc6a71f79c83d7de488c99ba3bc9af919b3a9e1",
+    "eventsSha256": "4a7be1224f86356ac9ca510d68ef3f81c80fad58f79d0cb2212f612fe0e289f4"
   }
 }

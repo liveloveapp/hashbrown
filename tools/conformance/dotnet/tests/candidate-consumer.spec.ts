@@ -422,12 +422,15 @@ assert.deepEqual(await fs.readFile(originalPath), before);
 assert.equal(selected.lock.packages['node_modules/@hashbrownai/core'].dependencies['@ag-ui/core'], '1.0.5');
 assert.equal(selected.lock.packages['node_modules/@hashbrownai/core'].dependencies['@ag-ui/client'], '1.0.5');
 const changed = new Set(['node_modules/@hashbrownai/core','node_modules/@hashbrownai/react','node_modules/@hashbrownai/angular','node_modules/@cacheplane/partial-markdown', ...['client', 'core', 'encoder', 'proto'].map(name => 'node_modules/@ag-ui/' + name)]);
-const removed = new Set(['node_modules/@ag-ui/client/node_modules/zod', 'node_modules/@ag-ui/proto/node_modules/zod']);
 for (const [location, record] of Object.entries(original.packages)) {
-  if (removed.has(location)) assert.equal(selected.lock.packages[location], undefined);
-  else if (!changed.has(location)) assert.deepEqual(selected.lock.packages[location], record);
+  if (!changed.has(location)) assert.deepEqual(selected.lock.packages[location], record);
 }
-assert.deepEqual(Object.keys(selected.lock.packages).sort(), Object.keys(original.packages).filter(name => !removed.has(name)).sort());
+assert.deepEqual(Object.keys(selected.lock.packages).sort(), Object.keys(original.packages).sort());
+for (const lock of [original, selected.lock]) {
+  for (const name of ['zod', 'vite', 'semver', 'css-what']) {
+    assert.deepEqual(Object.keys(lock.packages).filter(key => key.endsWith('node_modules/' + name)), ['node_modules/' + name]);
+  }
+}
 for (const name of ['client', 'core', 'encoder', 'proto']) assert.equal(selected.lock.packages['node_modules/@ag-ui/' + name].version, '1.0.5');
 assert.equal(original.packages['node_modules/@ag-ui/client'].version, '1.0.3');
 assert.equal(selected.lock.packages['node_modules/zod'].version, '4.6.7');
@@ -460,7 +463,10 @@ for (const name of names) {
   const result = createNegativeSelection(owner, lock, manifest, choices, 'old-public-missing-api');
   const oldCore = name === '@hashbrownai/core';
   assert.equal(result.lock.packages['node_modules/@ag-ui/core'].version, oldCore ? '1.0.3' : '1.0.5');
-  assert.equal(Boolean(result.lock.packages['node_modules/@ag-ui/client/node_modules/zod']), oldCore);
+  assert.equal(result.lock.packages['node_modules/zod'].version, '4.6.7');
+  for (const parent of ['client', 'proto']) {
+    assert.equal(result.lock.packages['node_modules/@ag-ui/' + parent + '/node_modules/zod'], undefined);
+  }
   assert.deepEqual(result.lock.packages['node_modules/' + name].dependencies, previous.dependencies);
   assert.deepEqual(result.lock.packages['node_modules/' + name].peerDependencies, previous.peerDependencies);
   assert.equal(result.lock.packages['node_modules/' + name].integrity, previous.integrity);
@@ -501,8 +507,7 @@ for (const mutate of [
   value => { value.replacements['node_modules/unreviewed'] = value.replacements['node_modules/@ag-ui/core']; },
   value => { value.replacements['node_modules/@ag-ui/core'].previousSha256 = '0'.repeat(64); },
   value => { value.replacements['node_modules/@ag-ui/core'].record.version = '1.0.6'; },
-  value => { delete value.removals['node_modules/@ag-ui/client/node_modules/zod']; },
-  value => { value.removals['node_modules/@ag-ui/client/node_modules/zod'] = '0'.repeat(64); },
+  value => { value.removals = { 'node_modules/zod': '0'.repeat(64) }; },
 ]) {
   const changed = structuredClone(policy);
   mutate(changed);

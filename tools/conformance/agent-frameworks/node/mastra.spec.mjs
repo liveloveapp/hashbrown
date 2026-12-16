@@ -76,10 +76,10 @@ for (const profile of ['buffered', 'live']) {
       semanticProjection(second.events),
     );
     assert.deepEqual(first.versions, {
-      '@ag-ui/mastra': '2.0.1',
+      '@ag-ui/mastra': '2.1.1',
       '@mastra/core': '1.80.0',
       '@mastra/client-js': '1.57.0',
-      '@ag-ui/core': '1.0.3',
+      '@ag-ui/core': '1.0.5',
     });
   });
 }
