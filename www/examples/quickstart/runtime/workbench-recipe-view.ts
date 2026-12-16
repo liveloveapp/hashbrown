@@ -12,6 +12,22 @@ import {
 // Core-free so the timeline (and the capture publisher) can label events.
 export { workbenchRecipeEventLabel } from './workbench-recipe-labels';
 
+/**
+ * A proposed view temporarily occupies the plan slot. After a choice, show the
+ * committed view instead of repeating the same plan above and below its preview.
+ */
+export function selectionPresentation(snapshot: WorkbenchSnapshot) {
+  const frame = snapshot.frame;
+  const latest = frame?.messages.at(-1);
+  const plan = frame?.application.selectedView ?? 'summary';
+  if (frame?.kind === 'choose' || latest?.recipe?.kind !== 'selection')
+    return { previewId: undefined, plan };
+  return {
+    previewId: latest.id,
+    plan: latest.recipe.selected.length ? null : plan,
+  };
+}
+
 /** Checks visual availability against the same request, revision and terminal outcome as recipe writes. */
 export function canUseWorkbenchRecipe(
   snapshot: WorkbenchSnapshot,

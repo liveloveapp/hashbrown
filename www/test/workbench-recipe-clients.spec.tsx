@@ -178,6 +178,8 @@ test('selection offers manual choice before a request and never starts the SDK f
   await act(() => button(host, 'Show steps').click());
 
   expect(sdk.selection).not.toHaveBeenCalled();
+  expect(host.querySelectorAll('[aria-label="Plan steps"]')).toHaveLength(1);
+  expect(host.querySelectorAll('[aria-label="Plan summary"]')).toHaveLength(0);
   expect(host.textContent).not.toContain('Application-owned plan');
   await act(() => root.unmount());
 });
@@ -392,6 +394,11 @@ test('selection uses the SDK preview and manual choice aborts a pending request 
     )?.textContent,
   ).toContain('Actual SDK preview');
   expect(button(host, 'Use view').disabled).toBe(false);
+  expect(
+    host.querySelectorAll(
+      '[aria-label="Plan summary"],[aria-label="Plan steps"]',
+    ),
+  ).toHaveLength(0);
   await act(() => button(host, 'Previous event').click());
   expect(host.textContent).not.toContain('Actual SDK preview');
   expect(button(host, 'Show steps').disabled).toBe(true);
@@ -425,6 +432,13 @@ test('low-confidence selection exposes manual choice and never enables Use view'
   expect(host.textContent).toContain('Low confidence. Choose a view manually.');
   expect(button(host, 'Use view').disabled).toBe(true);
   expect(button(host, 'Show summary').disabled).toBe(false);
+  await act(() => button(host, 'Show steps').click());
+
+  expect(
+    host.querySelector('[aria-label="UI selection result"]')?.textContent,
+  ).toContain('40%');
+  expect(host.textContent).not.toContain('Use view');
+  expect(host.querySelectorAll('[aria-label="Plan steps"]')).toHaveLength(1);
   await act(() => root.unmount());
 });
 

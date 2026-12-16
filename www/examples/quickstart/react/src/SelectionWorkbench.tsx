@@ -9,7 +9,10 @@ import {
   workbenchApplicationInput,
   workbenchSelectionConfidence,
 } from '../../runtime/workbench-recipe-input';
-import { canUseWorkbenchRecipe } from '../../runtime/workbench-recipe-view';
+import {
+  canUseWorkbenchRecipe,
+  selectionPresentation,
+} from '../../runtime/workbench-recipe-view';
 import {
   workbenchSelectionMinConfidence,
   workbenchSelectionOptions,
@@ -195,6 +198,7 @@ export function SelectionWorkbenchConversation({
     setRequest(null);
     store.manualSelection(id);
   };
+  const { plan: planView, previewId } = selectionPresentation(snapshot);
   const useSdk =
     active &&
     request !== null &&
@@ -205,12 +209,25 @@ export function SelectionWorkbenchConversation({
       {live &&
         createPortal(
           <>
-            <PlanSummary {...workbenchDecisionPlan} />
+            {planView === 'summary' && (
+              <PlanSummary {...workbenchDecisionPlan} />
+            )}
+            {planView === 'steps' && <PlanSteps {...workbenchDecisionPlan} />}
             {snapshot.frame?.messages.map((message) =>
               message.role === 'user' ? (
                 <p key={message.id} className="wb-user">
                   {message.content}
                 </p>
+              ) : message.recipe?.kind === 'selection' &&
+                message.id !== previewId ? (
+                <article
+                  key={message.id}
+                  aria-label="UI selection result"
+                  className="wb-muted"
+                >
+                  {message.recipe.selected[0] ?? 'No suggestion'} ·{' '}
+                  {Math.round(message.recipe.confidence * 100)}% confidence
+                </article>
               ) : message.recipe?.kind === 'selection' ? (
                 <article
                   key={message.id}
@@ -286,9 +303,6 @@ export function SelectionWorkbenchConversation({
                 Show steps
               </button>
             </div>
-            {snapshot.frame?.application.selectedView === 'steps' && (
-              <PlanSteps {...workbenchDecisionPlan} />
-            )}
           </>,
           live,
         )}

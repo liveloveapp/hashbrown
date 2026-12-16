@@ -7,6 +7,7 @@ import {
   workbenchFormsSystem,
   workbenchParserSystem,
 } from '../runtime/workbench-authoring';
+import { workbenchFormMessages } from './workbench-ui-policy';
 import { createWorkbenchThreads } from './workbench-threads';
 import { workbenchHistorySystem } from '../runtime/workbench-history';
 import {
@@ -169,7 +170,9 @@ export function pinWorkbenchInput(
                                 ? workbenchStructuredSystem
                                 : workbenchSystem,
       },
-      ...messages,
+      ...(lesson === 'natural-forms'
+        ? workbenchFormMessages(messages)
+        : messages),
     ],
     tools:
       history ||

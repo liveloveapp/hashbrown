@@ -256,3 +256,98 @@ test('structured tool content cannot satisfy the text-only context result policy
     ).toEqual({ type: 'function', name: 'readContext' });
   }
 });
+
+test('every pinned context lesson requires a new read after a user follow-up', () => {
+  const proposal = {
+    title: 'Workshop',
+    steps: ['Review the example.', 'Practice the demo.'],
+  };
+  const saved = { plan: proposal, revision: 1 };
+  const followup = { ...user, id: 'u2', content: 'Shorten the second step.' };
+  const history = [user, call, result, followup];
+  for (const lesson of [
+    'tools',
+    'prose',
+    'generative-ui',
+    'streaming',
+    'structured-output',
+    'schemas',
+    'debugging',
+    'request-transformation',
+    'natural-forms',
+    'ui-kits',
+    'ui-chatbot',
+  ] as const) {
+    const context =
+      lesson === 'prose'
+        ? {
+            ...saved,
+            nextAction: null,
+            selectedView: null,
+            acceptedActions: [],
+          }
+        : lesson === 'natural-forms'
+          ? { ...saved, nextAction: null }
+          : saved;
+    const first = pinWorkbenchInput(input(history), lesson);
+    const continuation = pinWorkbenchInput(
+      input([
+        ...history,
+        call,
+        { ...result, content: JSON.stringify(context) },
+      ]),
+      lesson,
+    );
+
+    const request = applyWorkbenchUiToolPolicy(mapped, first, lesson);
+    const response = applyWorkbenchUiToolPolicy(mapped, continuation, lesson);
+
+    expect(request.tool_choice, lesson).toEqual({
+      type: 'function',
+      name: 'readContext',
+    });
+    expect(request.parallel_tool_calls, lesson).toBe(false);
+    expect(response.tool_choice, lesson).toBe('none');
+  }
+});
+
+test('the forms provider receives the applied plan without the stale assistant draft', () => {
+  const draft: Message = {
+    id: 'old',
+    role: 'assistant',
+    content: 'Outdated first step',
+  };
+  const followup: Message = {
+    ...user,
+    id: 'u2',
+    content: 'Shorten the second step.',
+  };
+  const saved: Message = {
+    ...result,
+    content: JSON.stringify({
+      revision: 1,
+      nextAction: null,
+      plan: {
+        title: 'Demo',
+        steps: ['Edited first step', 'Explain the result'],
+      },
+    }),
+  };
+  const previous = [user, call, result, draft];
+  const current = [followup, call, saved];
+  const request = input([...previous, ...current]);
+
+  const pinned = pinWorkbenchInput(request, 'natural-forms');
+  const original = pinWorkbenchInput(
+    input([...previous, followup]),
+    'natural-forms',
+  );
+
+  expect(pinned.messages.slice(1)).toEqual(current);
+  expect(pinned.messages[0]).toMatchObject({
+    role: 'system',
+    content: expect.stringContaining('including user edits'),
+  });
+  expect(original.messages.slice(1)).toEqual([...previous, followup]);
+  expect(request.messages).toEqual([...previous, ...current]);
+});
