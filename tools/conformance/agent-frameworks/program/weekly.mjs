@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { runProcess as executeProcess } from './process.mjs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadInventory } from './inventory.mjs';
@@ -91,6 +91,7 @@ export async function runBaseline({
   const startedAt = new Date().toISOString();
   let commit;
   let inventory;
+  let profiles;
   try {
     commit = execFileSync('git', ['rev-parse', 'HEAD'], {
       cwd: root,
@@ -98,12 +99,25 @@ export async function runBaseline({
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
     inventory = await inventoryLoader();
+    const { devDependencies } = JSON.parse(
+      await readFile(new URL('../node/package.json', import.meta.url), 'utf8'),
+    );
+    profiles = inventory.profiles
+      .filter((profile) => profile.status === 'legacy-qualified')
+      .map(({ id, versions }) => ({
+        id,
+        versions: Object.fromEntries(
+          Object.keys(versions).map((name) => {
+            const pin = devDependencies[name];
+            if (!/^\d+\.\d+\.\d+$/.test(pin))
+              throw Error('Exact producer pin required');
+            return [name, pin];
+          }),
+        ),
+      }));
   } catch {
     return writeNotRunHealth({ output });
   }
-  const profiles = inventory.profiles
-    .filter((profile) => profile.status === 'legacy-qualified')
-    .map(({ id, versions }) => ({ id, versions }));
   const stages = [];
   for (const command of commands) {
     let result;

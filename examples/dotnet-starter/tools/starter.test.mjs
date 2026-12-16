@@ -33,9 +33,25 @@ const baseline = {
     '@hashbrownai/angular': '0.8.3',
     react: '19.3.1',
     '@angular/core': '22.2.3',
-    vite: '8.3.4',
+    vite: '8.3.8',
   },
 };
+
+test('checked-in starter inherits the reviewed consumer toolchain and security pins', async () => {
+  const { createStarterManifest } = await contract();
+  const consumer = JSON.parse(
+    await fs.readFile(
+      'tools/conformance/dotnet/live-consumer/package.json',
+      'utf8',
+    ),
+  );
+
+  const starter = JSON.parse(
+    await fs.readFile(path.join(source, 'package.json'), 'utf8'),
+  );
+
+  assert.deepEqual(starter, createStarterManifest(consumer));
+});
 
 test('starter manifest changes only root name and the three exact Hashbrown selections', async () => {
   const { createStarterManifest } = await contract();

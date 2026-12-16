@@ -2,10 +2,10 @@
   "framework": "mastra",
   "profile": "background",
   "versions": {
-    "@ag-ui/mastra": "2.0.1",
+    "@ag-ui/mastra": "2.1.1",
     "@mastra/core": "1.80.0",
     "@mastra/client-js": "1.57.0",
-    "@ag-ui/core": "1.0.3",
+    "@ag-ui/core": "1.0.5",
     "@mastra/memory": "1.39.1"
   },
   "events": [
@@ -17,10 +17,10 @@
     },
     {
       "type": "ACTIVITY_SNAPSHOT",
-      "messageId": "c7fc10de-7988-422e-8693-c2a0a5f577e5",
+      "messageId": "82cfd235-5669-404b-8544-1d0953005fcf",
       "activityType": "mastra-background-task",
       "content": {
-        "taskId": "c7fc10de-7988-422e-8693-c2a0a5f577e5",
+        "taskId": "82cfd235-5669-404b-8544-1d0953005fcf",
         "toolName": "getWeather",
         "toolCallId": "weather-call",
         "status": "running",
@@ -32,7 +32,7 @@
     },
     {
       "type": "ACTIVITY_DELTA",
-      "messageId": "c7fc10de-7988-422e-8693-c2a0a5f577e5",
+      "messageId": "82cfd235-5669-404b-8544-1d0953005fcf",
       "activityType": "mastra-background-task",
       "patch": [
         {
@@ -50,13 +50,13 @@
         {
           "op": "add",
           "path": "/startedAt",
-          "value": "2026-10-30T15:48:01.254Z"
+          "value": "2026-12-16T19:07:15.474Z"
         }
       ]
     },
     {
       "type": "ACTIVITY_DELTA",
-      "messageId": "c7fc10de-7988-422e-8693-c2a0a5f577e5",
+      "messageId": "82cfd235-5669-404b-8544-1d0953005fcf",
       "activityType": "mastra-background-task",
       "patch": [
         {
@@ -72,14 +72,14 @@
         {
           "op": "add",
           "path": "/completedAt",
-          "value": "2026-10-30T15:48:01.270Z"
+          "value": "2026-12-16T19:07:16.041Z"
         }
       ]
     },
     {
       "type": "TEXT_MESSAGE_CHUNK",
       "role": "assistant",
-      "messageId": "5be76907-5caf-4cfe-985f-dc96f6af713f",
+      "messageId": "20a9b2a3-a9d4-49af-ba17-9b05940ab021",
       "delta": "The weather in Paris is 21°C and sunny."
     },
     {
@@ -94,7 +94,12 @@
           "outputTokens": 2,
           "totalTokens": 4
         }
-      ]
+      ],
+      "metadata": {
+        "mastra": {
+          "finishReason": "stop"
+        }
+      }
     }
   ],
   "expected": {
@@ -128,7 +133,7 @@
     "nativeCheckpointRestore": "not-tested"
   },
   "provenance": {
-    "sourceSha256": "6292e99e18320dee8d5ec1a55453327007f0c3c8c4e6d2b6edfd744af9da23fd",
-    "eventsSha256": "7ba6f3c53b54586d4b9b49ea2ea743bb5586309fcae41ef3d7f958919a6ba10f"
+    "sourceSha256": "3ce5b2ef88ed08d7dfdde5ef7fc6a71f79c83d7de488c99ba3bc9af919b3a9e1",
+    "eventsSha256": "7f88d13b1177b72ac20e60a22e6e4ccc6686af773c49b82f36c49ce308def085"
   }
 }

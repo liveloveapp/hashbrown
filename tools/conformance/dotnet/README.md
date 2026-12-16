@@ -504,9 +504,12 @@ an official published artifact.
 The candidate artifact targets prepare real private npm tarballs and an isolated
 NuGet consumer. Supply distinct fresh absolute pointer paths; preparation refuses
 replacements. Qualification never falls back to source, a registry package or a
-cache when a selected archive is missing. The candidate manifest preserves the
-frozen third-party dependency graph and changes only core, React and Angular to
-their exact packed archive references.
+cache when a selected archive is missing. Both consumers require the exact security pins for Zod under
+AG-UI 1.0.3 and for Vite and semver under the Angular 22.2.3 builder.
+The published SDK stays at 0.8.3. The candidate selects the packed SDK archives
+and applies the reviewed AG-UI and Markdown replacements in
+[dependency-patch.json](candidate-consumer/dependency-patch.json). The verifier
+rejects any other npm overrides or workspace substitutions.
 
 ```sh
 npx nx prepare-candidate-npm dotnet-conformance -- --metadata=/absolute/fresh/candidate-npm.json

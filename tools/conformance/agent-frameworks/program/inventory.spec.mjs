@@ -4,7 +4,11 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { loadInventory, validateInventory } from './inventory.mjs';
+import {
+  loadInventory,
+  readInventoryInputs,
+  validateInventory,
+} from './inventory.mjs';
 
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const encode = (value) => JSON.stringify(value);
@@ -347,45 +351,20 @@ test('migration preserves native child and unqualified recipe gap independently'
 });
 
 test('rejects omitted or duplicated producer fingerprint inputs', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const root = new URL('./', import.meta.url);
-  const catalog = JSON.parse(
-    await readFile(new URL('catalog.json', root), 'utf8'),
-  );
-  const qualification = JSON.parse(
-    await readFile(new URL('qualification.json', root), 'utf8'),
-  );
-  const legacy = JSON.parse(
-    await readFile(new URL('../capabilities.json', root), 'utf8'),
-  );
-  const references = [
-    ...qualification.producerSources,
-    ...qualification.records.flatMap((record) => [
-      record.capture,
-      ...record.sources,
-    ]),
-  ];
-  const repo = new URL('../../../../', root);
-  const evidence = Object.fromEntries(
-    await Promise.all(
-      references.map(async ({ path }) => {
-        const content = await readFile(new URL(path, repo), 'utf8');
-        return [path, { content, sha256: hash(content) }];
-      }),
-    ),
-  );
+  const inputs = await readInventoryInputs();
+  const { qualification } = inputs;
   const omitted = structuredClone(qualification);
   omitted.producerSources.pop();
   const duplicate = structuredClone(qualification);
   duplicate.producerSources.push(duplicate.producerSources[0]);
 
   const validateOmitted = () =>
-    validateInventory({ catalog, qualification: omitted, legacy, evidence });
+    validateInventory({ ...inputs, qualification: omitted });
   const validateDuplicate = () =>
-    validateInventory({ catalog, qualification: duplicate, legacy, evidence });
+    validateInventory({ ...inputs, qualification: duplicate });
 
-  assert.throws(validateOmitted);
-  assert.throws(validateDuplicate);
+  assert.throws(validateOmitted, /Missing producer source inputs/);
+  assert.throws(validateDuplicate, /Duplicate producer sources/);
 });
 
 test('catalog keeps recovery levels separate and preserves legacy unqualified scenarios', async () => {

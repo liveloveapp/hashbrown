@@ -61,7 +61,7 @@ test('LangGraph success is reproducible with exact installed versions', async ()
     '@langchain/langgraph': '1.5.3',
     '@langchain/core': '1.3.2',
     langchain: '1.6.0',
-    '@ag-ui/core': '1.0.3',
+    '@ag-ui/core': '1.0.5',
   });
 });
 

@@ -1,6 +1,6 @@
 {
-  "schema": 1,
-  "historicalLockSha256": "f42f0e837e70276e7ca6c56de4d4a4f9d4c6d0ea5a455891447b1fe1d6a2ca76",
+  "schema": 2,
+  "historicalLockSha256": "e7872782387df03272608efed8b62dca4d1e4e9e824a69c27db7b977fbae8735",
   "replacements": {
     "node_modules/@ag-ui/client": {
       "previousSha256": "b4ebfc7c9d6fce4e2ab07610e46e294a4c980d44b889d41a03f1b5045c557f23",
@@ -87,9 +87,5 @@
         }
       }
     }
-  },
-  "removals": {
-    "node_modules/@ag-ui/client/node_modules/zod": "7fac6f27be8893bac54a032597eefa41e5f2c4808e7fd4a1bf4492b2124e0609",
-    "node_modules/@ag-ui/proto/node_modules/zod": "7fac6f27be8893bac54a032597eefa41e5f2c4808e7fd4a1bf4492b2124e0609"
   }
 }

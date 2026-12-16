@@ -49,6 +49,76 @@
       "path": "packages/core/src/effects/generate-message.effects.spec.ts",
       "sha256": "7f6d3bc278a76462e276ed8b5282d0791eba839568d5ef217234ec215d73cd1e",
       "snapshot": "retained-sources/7f6d3bc278a76462e276ed8b5282d0791eba839568d5ef217234ec215d73cd1e.txt"
+    },
+    {
+      "profileId": "langgraph/local-sdk-seam",
+      "sourceCommit": "826953718d22af984606c51645cb18e6acd3655b",
+      "path": "tools/conformance/agent-frameworks/node/langgraph.spec.mjs",
+      "sha256": "021be888f2ac27d1cf128c250be6be0073d1b84868409b47df0203c1cb8052e1",
+      "snapshot": "retained-sources/021be888f2ac27d1cf128c250be6be0073d1b84868409b47df0203c1cb8052e1.txt"
+    },
+    {
+      "profileId": "mastra/buffered",
+      "sourceCommit": "826953718d22af984606c51645cb18e6acd3655b",
+      "path": "tools/conformance/agent-frameworks/node/mastra.spec.mjs",
+      "sha256": "2f546a0e1bc30f371d9dac40e32b44ce5bed8ed68dec93b62d5c9188d8bbe1ff",
+      "snapshot": "retained-sources/2f546a0e1bc30f371d9dac40e32b44ce5bed8ed68dec93b62d5c9188d8bbe1ff.txt"
+    },
+    {
+      "profileId": "langgraph/local-sdk-seam",
+      "sourceCommit": "826953718d22af984606c51645cb18e6acd3655b",
+      "path": "tools/conformance/agent-frameworks/node/package-lock.json",
+      "sha256": "1f3269c22f24ef7042d3431bc74fe112f9c71e2545127a0b06462436159f7c5b",
+      "snapshot": "retained-sources/1f3269c22f24ef7042d3431bc74fe112f9c71e2545127a0b06462436159f7c5b.txt"
+    },
+    {
+      "profileId": "langgraph/local-sdk-seam",
+      "sourceCommit": "826953718d22af984606c51645cb18e6acd3655b",
+      "path": "packages/core/src/models/fixtures/agent-frameworks/langgraph-server-tool.json",
+      "sha256": "97261a9bfeb04478e0e7b65a25823dbd971388000186700421091d8a3862de69",
+      "snapshot": "retained-sources/97261a9bfeb04478e0e7b65a25823dbd971388000186700421091d8a3862de69.txt"
+    },
+    {
+      "profileId": "mastra/buffered",
+      "sourceCommit": "826953718d22af984606c51645cb18e6acd3655b",
+      "path": "packages/core/src/models/fixtures/agent-frameworks/mastra-buffered-server-tool.json",
+      "sha256": "cb85ca603a11e20254e4690514aa38f8d346b584fefd034a2614b33fd8faf104",
+      "snapshot": "retained-sources/cb85ca603a11e20254e4690514aa38f8d346b584fefd034a2614b33fd8faf104.txt"
+    },
+    {
+      "profileId": "mastra/live",
+      "sourceCommit": "826953718d22af984606c51645cb18e6acd3655b",
+      "path": "packages/core/src/models/fixtures/agent-frameworks/mastra-live-server-tool.json",
+      "sha256": "7832885c8640d32fac1c404d4aa711525b9a233484a7a173d69d467561323c3f",
+      "snapshot": "retained-sources/7832885c8640d32fac1c404d4aa711525b9a233484a7a173d69d467561323c3f.txt"
+    },
+    {
+      "profileId": "langgraph/native-subgraph",
+      "sourceCommit": "826953718d22af984606c51645cb18e6acd3655b",
+      "path": "packages/core/src/models/fixtures/agent-frameworks/langgraph-native-subgraph.json",
+      "sha256": "0430e7701803667e5d55ab92763d6f4c53fc6c78999eac01379fce162dc83786",
+      "snapshot": "retained-sources/0430e7701803667e5d55ab92763d6f4c53fc6c78999eac01379fce162dc83786.txt"
+    },
+    {
+      "profileId": "mastra/native-delegation",
+      "sourceCommit": "826953718d22af984606c51645cb18e6acd3655b",
+      "path": "packages/core/src/models/fixtures/agent-frameworks/mastra-native-delegation.json",
+      "sha256": "0f30b3bd2b3c9cc511402fef493501a18ed6931de30e78f3b25b0500c6f14a22",
+      "snapshot": "retained-sources/0f30b3bd2b3c9cc511402fef493501a18ed6931de30e78f3b25b0500c6f14a22.txt"
+    },
+    {
+      "profileId": "mastra/background",
+      "sourceCommit": "826953718d22af984606c51645cb18e6acd3655b",
+      "path": "packages/core/src/models/fixtures/agent-frameworks/mastra-background-activity.json",
+      "sha256": "2af0fb86f828d70d64405701abc0ef7643df2cba223e5abec37ea59870ceba41",
+      "snapshot": "retained-sources/2af0fb86f828d70d64405701abc0ef7643df2cba223e5abec37ea59870ceba41.txt"
+    },
+    {
+      "profileId": "mastra/background-failure",
+      "sourceCommit": "826953718d22af984606c51645cb18e6acd3655b",
+      "path": "packages/core/src/models/fixtures/agent-frameworks/mastra-background-failure.json",
+      "sha256": "34e39e32a8ac48f5441efbc1fa87718c258b54f9ed798708f1b367f1c45c0c03",
+      "snapshot": "retained-sources/34e39e32a8ac48f5441efbc1fa87718c258b54f9ed798708f1b367f1c45c0c03.txt"
     }
   ]
 }

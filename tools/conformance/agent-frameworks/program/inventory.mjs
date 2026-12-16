@@ -248,7 +248,9 @@ export function assertValidatedInventory(inventory) {
  * Read reviewed JSON and local evidence files from a repository root.
  * Framework modules are never imported or installed. Defaults to this repository.
  */
-export async function loadInventory(root = resolve(directory, '../../../..')) {
+export async function readInventoryInputs(
+  root = resolve(directory, '../../../..'),
+) {
   const folder = resolve(root, 'tools/conformance/agent-frameworks/program');
   const [catalogText, qualificationText, legacyText] = await Promise.all([
     readFile(resolve(folder, 'catalog.json'), 'utf8'),
@@ -311,9 +313,18 @@ export async function loadInventory(root = resolve(directory, '../../../..')) {
     const capture = JSON.parse(await readFile(resolve(root, path), 'utf8'));
     references.push(capture.wire, capture.executionSummary);
   }
-  const retainedSources = additionalQualifications.length
-    ? await loadRetainedSources(root, additionalQualifications)
-    : {};
+  // The original Node proof binds both the producer and each captured wire trace.
+  const retainedSources =
+    qualification.producerSources || additionalQualifications.length
+      ? await loadRetainedSources(root, [
+          ...additionalQualifications,
+          ...qualification.records.map(({ id, sourceCommit, capture }) => ({
+            id,
+            sourceCommit,
+            sourceInputs: [...(qualification.producerSources ?? []), capture],
+          })),
+        ])
+      : {};
   const evidence = Object.fromEntries(
     await Promise.all(
       [...new Set(references.map((reference) => reference.path))].map(
@@ -332,11 +343,16 @@ export async function loadInventory(root = resolve(directory, '../../../..')) {
       ),
     ),
   );
-  return validateInventory({
+  return {
     catalog,
     qualification,
     legacy,
     evidence,
     additionalQualifications,
-  });
+  };
+}
+
+/** Reads and validates the exact qualification inputs for a repository checkout. */
+export async function loadInventory(root = resolve(directory, '../../../..')) {
+  return validateInventory(await readInventoryInputs(root));
 }
