@@ -463,7 +463,10 @@ for (const name of names) {
   const result = createNegativeSelection(owner, lock, manifest, choices, 'old-public-missing-api');
   const oldCore = name === '@hashbrownai/core';
   assert.equal(result.lock.packages['node_modules/@ag-ui/core'].version, oldCore ? '1.0.3' : '1.0.5');
-  assert.equal(Boolean(result.lock.packages['node_modules/@ag-ui/client/node_modules/zod']), oldCore);
+  assert.equal(result.lock.packages['node_modules/zod'].version, '4.6.7');
+  for (const parent of ['client', 'proto']) {
+    assert.equal(result.lock.packages['node_modules/@ag-ui/' + parent + '/node_modules/zod'], undefined);
+  }
   assert.deepEqual(result.lock.packages['node_modules/' + name].dependencies, previous.dependencies);
   assert.deepEqual(result.lock.packages['node_modules/' + name].peerDependencies, previous.peerDependencies);
   assert.equal(result.lock.packages['node_modules/' + name].integrity, previous.integrity);

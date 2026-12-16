@@ -116,6 +116,7 @@ export function validateManifest(manifest, archives, baseline) {
   requireRecord(manifest, 'manifest');
   requireRecord(baseline, 'baseline manifest');
   validateConsumerOverrides(manifest);
+  validateArchiveRecords(archives);
   requireRecord(manifest.dependencies, 'dependency declarations');
   for (const name of sdkNames)
     if (manifest.dependencies[name] !== `file:${archives[name].archive}`)
