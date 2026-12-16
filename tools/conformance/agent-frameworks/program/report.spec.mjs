@@ -3,8 +3,11 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { loadInventory, validateInventory } from './inventory.mjs';
-import { createHash } from 'node:crypto';
+import {
+  loadInventory,
+  readInventoryInputs,
+  validateInventory,
+} from './inventory.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { escape, code, qualifiedProfile } from './report-markdown.mjs';
@@ -182,43 +185,11 @@ test('rejects detached unvalidated inventories even when their structure looks v
 });
 
 test('escapes Markdown and HTML in reviewed descriptions without corrupting table structure', async () => {
-  const directory = new URL('./', import.meta.url);
-  const repositoryRoot = new URL('../../../../', directory);
-  const catalog = JSON.parse(
-    await readFile(new URL('catalog.json', directory), 'utf8'),
-  );
-  const qualification = JSON.parse(
-    await readFile(new URL('qualification.json', directory), 'utf8'),
-  );
-  const legacy = JSON.parse(
-    await readFile(new URL('../capabilities.json', directory), 'utf8'),
-  );
-  const references = [
-    ...qualification.producerSources,
-    ...qualification.records.flatMap((record) => [
-      record.capture,
-      ...record.sources,
-    ]),
-  ];
-  const evidence = Object.fromEntries(
-    await Promise.all(
-      references.map(async ({ path }) => {
-        const content = await readFile(new URL(path, repositoryRoot), 'utf8');
-        return [
-          path,
-          {
-            content,
-            sha256: createHash('sha256').update(content).digest('hex'),
-          },
-        ];
-      }),
-    ),
-  );
+  const inputs = await readInventoryInputs();
+  const { catalog } = inputs;
   catalog.families[0].label =
     'Unsafe | [link](javascript:alert) <script> & `code`\nnext';
-  const inventory = freeze(
-    validateInventory({ catalog, qualification, legacy, evidence }),
-  );
+  const inventory = freeze(validateInventory(inputs));
 
   const page = renderCompatibility(inventory, 'react');
 

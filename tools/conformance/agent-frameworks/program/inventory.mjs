@@ -248,7 +248,9 @@ export function assertValidatedInventory(inventory) {
  * Read reviewed JSON and local evidence files from a repository root.
  * Framework modules are never imported or installed. Defaults to this repository.
  */
-export async function loadInventory(root = resolve(directory, '../../../..')) {
+export async function readInventoryInputs(
+  root = resolve(directory, '../../../..'),
+) {
   const folder = resolve(root, 'tools/conformance/agent-frameworks/program');
   const [catalogText, qualificationText, legacyText] = await Promise.all([
     readFile(resolve(folder, 'catalog.json'), 'utf8'),
@@ -341,11 +343,16 @@ export async function loadInventory(root = resolve(directory, '../../../..')) {
       ),
     ),
   );
-  return validateInventory({
+  return {
     catalog,
     qualification,
     legacy,
     evidence,
     additionalQualifications,
-  });
+  };
+}
+
+/** Reads and validates the exact qualification inputs for a repository checkout. */
+export async function loadInventory(root = resolve(directory, '../../../..')) {
+  return validateInventory(await readInventoryInputs(root));
 }
