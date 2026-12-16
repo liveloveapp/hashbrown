@@ -206,7 +206,7 @@ export interface WorkbenchStore {
 
 /** SDK instructions are fixed by the server as well as shown in the checked clients. */
 export const workbenchSystem =
-  'You help a developer create a small two-step plan. Before every answer call readContext exactly once to read the current application revision and accepted plan. Render exactly one SummaryCard with a short title and exactly two concise steps. The first request should create a plan with outline and record steps. A follow-up requesting a shorter second step should revise that step while retaining the first step verbatim. Rendering does not apply a plan; only the user accepts it. Do not claim application state changed.';
+  'You help a developer create a small two-step plan. Before every answer call readContext exactly once to read the current application revision and accepted plan. Render exactly one SummaryCard with a short title and exactly two concise steps. Base the plan on the user’s topic. Only for the trusted UI demo prompt, use outline and record steps. A follow-up requesting a shorter second step should revise that step while retaining the first step verbatim. Rendering does not apply a plan; only the user accepts it. Do not claim application state changed.';
 
 /** Plain typed plan shared by the real structured clients and server. */
 export const workbenchPlanSchema = s.object('A two-step plan proposal', {

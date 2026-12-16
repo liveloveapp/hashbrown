@@ -6,6 +6,7 @@ import { AuthoringWorkbenchConversation } from './authoring-workbench';
 import { ServerWorkbenchConversation } from './server-workbench';
 import { HistoryWorkbenchConversation } from './history-workbench';
 import { WorkflowWorkbenchConversation } from './workflow-workbench';
+import { resultPlan } from '../../../runtime/workbench-result-steps';
 import { PlanCard } from './plan-card';
 import { firstPlanComponents } from './first-plan-app';
 import { workbenchFirstPlanSystem } from '../../../runtime/workbench-onboarding';
@@ -276,11 +277,14 @@ const components = [
 /** Runs the same captured workbench with Angular's real Hashbrown UI resource. */
 @Component({
   selector: 'app-workbench-conversation',
-  imports: [WorkbenchAnswer],
+  imports: [WorkbenchAnswer, PlanCard],
   providers: [WorkbenchSession],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div #shell></div>
     <div #live>
+      @if (replayPlan(); as plan) {
+        <app-plan-card [title]="plan.title" [steps]="plan.steps" />
+      }
       @for (
         message of session.messages();
         track message.role === 'error' ? 'error-' + $index : message.id
@@ -316,6 +320,11 @@ export class WorkbenchConversation implements AfterViewInit {
     });
   }
   protected readonly session = inject(WorkbenchSession);
+  private readonly tools =
+    getWorkbenchLesson(window.location.search).id === 'tools';
+  protected readonly replayPlan = computed(() =>
+    this.tools ? resultPlan(this.session.snapshot()) : null,
+  );
   protected readonly unknownOrigin: ProposalOrigin = { turn: -1, revision: -1 };
   private readonly shell = viewChild.required<ElementRef<HTMLElement>>('shell');
   private readonly live = viewChild.required<ElementRef<HTMLElement>>('live');
@@ -472,10 +481,13 @@ export class Workbench {
   protected readonly conversations = signal([
     { id: '1', label: 'Two-step plan' },
   ]);
+  private readonly workspace = {};
   protected readonly activeId = signal('1');
   protected navigation(id: string): WorkbenchNavigation {
     return {
       currentId: id,
+      activeId: this.activeId(),
+      workspace: this.workspace,
       conversations: this.conversations(),
       select: (value) => this.activeId.set(value),
       create: () => this.create(),

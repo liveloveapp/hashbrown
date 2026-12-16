@@ -67,7 +67,11 @@ import {
   hostedWorkbenchLessons as workbenchLessons,
 } from '../../examples/quickstart/runtime/workbench-lessons';
 import { createWorkbenchApp } from '../../examples/quickstart/server/workbench-app';
-import { openLessons, selectInspectorTab } from './verify-inspector-tabs';
+import {
+  expectGuidedReplay,
+  openLessons,
+  selectInspectorTab,
+} from './verify-inspector-tabs';
 
 const live = process.env['WORKBENCH_LIVE'] === '1';
 const recording = process.env['WORKBENCH_RECORD'] === '1';
@@ -744,6 +748,136 @@ function saveCheckpoint(complete = false) {
 try {
   for (const lesson of lessons) {
     for (const framework of ['react', 'angular']) {
+      // Exercise the public URL separately from the live fixture (or recorder).
+      if (!live && (lesson.id === 'tools' || lesson.id === 'prose')) {
+        const page = await browser.newPage();
+        const requests: string[] = [];
+        page.on('request', (request) => {
+          if (new URL(request.url()).pathname.startsWith('/api/'))
+            requests.push(request.url());
+        });
+        try {
+          await page.goto(
+            `http://127.0.0.1:${address.port}/${framework}.html?lesson=${lesson.id}`,
+          );
+          const results = page.getByRole('region', {
+            name: 'Result and steps',
+          });
+          const turns = results.locator('.wb-result-top');
+          const stepButtons = results.locator('.wb-result-list button');
+          await expect(
+            turns.getByRole('button', { name: 'Turn 1' }),
+          ).toHaveAttribute('aria-pressed', 'true');
+          await expect(stepButtons.first()).toHaveAttribute(
+            'aria-pressed',
+            'true',
+          );
+          const height = await results.evaluate((el) => el.clientHeight);
+          const playerY = () =>
+            results
+              .locator('.wb-result-footer')
+              .evaluate((el) => el.getBoundingClientRect().top);
+          const y = await playerY();
+          await turns.getByRole('button', { name: 'Turn 2' }).click();
+          await expect(stepButtons).toHaveCount(6);
+          await expect(stepButtons.first()).toHaveAttribute(
+            'aria-pressed',
+            'true',
+          );
+          await stepButtons.last().click();
+          await expect(results.locator('.wb-summary')).toBeVisible();
+          expect(await playerY()).toBe(y);
+          if (lesson.id === 'tools') {
+            await results
+              .getByRole('button', { name: 'Compare with turn 1' })
+              .click();
+            await expect(results.locator('.wb-result-original')).toBeVisible();
+          } else {
+            await results
+              .getByRole('button', { name: 'Inspect', exact: true })
+              .click();
+            await results.locator('[role="doc-noteref"]').click();
+            await expect(results.locator('.wb-result-inspect')).toBeVisible();
+            await expect(results.locator('.wb-result-rail')).toBeHidden();
+            await turns
+              .getByRole('button', { name: 'Steps', exact: true })
+              .click();
+          }
+          expect(await results.evaluate((el) => el.clientHeight)).toBe(height);
+          for (const width of [320, 375]) {
+            await page.setViewportSize({ width, height: 800 });
+            const controls = await turns.evaluate((top) =>
+              [top, ...top.querySelectorAll('.wb-result-turns')].map(
+                (el) => el.scrollWidth - el.clientWidth,
+              ),
+            );
+            expect(controls).toEqual([0, 0]);
+            for (const button of await turns.getByRole('button').all()) {
+              const box = await button.boundingBox();
+              expect(box?.width).toBeGreaterThanOrEqual(44);
+              expect(box?.height).toBeGreaterThanOrEqual(44);
+            }
+          }
+          await results.getByRole('button', { name: 'All steps' }).click();
+          await expect(
+            results.locator('.wb-result-list button:visible'),
+          ).toHaveCount(6);
+          expect(requests).toEqual([]);
+          await results
+            .getByRole('button', { name: 'Live', exact: true })
+            .click();
+          const send = results.locator('[data-send]');
+          await expect(send).toBeEnabled();
+          await page.setViewportSize({ width: 1360, height: 850 });
+          await results
+            .getByRole('button', { name: 'Source', exact: true })
+            .click();
+          await expect(
+            results.locator('.wb-source-hit').first(),
+          ).toBeInViewport();
+          await expect(
+            results.locator('.wb-result-source select'),
+          ).toBeHidden();
+          await results.getByRole('button', { name: 'Full file' }).click();
+          await results
+            .locator('.wb-result-source select')
+            .selectOption({ index: 1 });
+          await send.click();
+          await expect(results.locator('.wb-recorded')).toContainText(
+            'Complete',
+            { timeout: 15000 },
+          );
+          await expect(results.locator('.wb-summary:visible')).toHaveCount(1);
+          await expect(
+            results.locator('.wb-result-list button'),
+          ).not.toHaveCount(0);
+          if (lesson.id === 'tools')
+            await results.getByRole('button', { name: 'Accept plan' }).click();
+          await results.locator('textarea').fill('Unsent follow-up');
+          await results
+            .getByRole('button', { name: 'Example', exact: true })
+            .click();
+          await expect(results.locator('.wb-recorded')).toHaveText('Recorded');
+          await expect(results.locator('.wb-result-source select')).toHaveValue(
+            'server/workbench-app.ts',
+          );
+          await results
+            .getByRole('button', { name: 'Live', exact: true })
+            .click();
+          await expect(results.locator('textarea')).toHaveValue(
+            'Unsent follow-up',
+          );
+          await results.getByRole('button', { name: 'Previous step' }).click();
+          await results.getByRole('button', { name: 'Latest' }).click();
+          await expect(send).toBeEnabled();
+          if (lesson.id === 'tools')
+            await expect(results.locator('.wb-summary button')).toHaveText(
+              /accepted/i,
+            );
+        } finally {
+          await page.close();
+        }
+      }
       if (lesson.id === 'local-models') {
         report.push(
           await verifyLocalWorkbench({
@@ -1000,7 +1134,7 @@ try {
           statuses.push(response.status());
       });
       await page.goto(
-        `http://127.0.0.1:${address.port}/${framework}.html?lesson=${lesson.id}`,
+        `http://127.0.0.1:${address.port}/${framework}.html?lesson=${lesson.id}${lesson.id === 'tools' ? '&mode=debug' : ''}`,
       );
       const send = page.locator('.wb:visible [data-send]');
       const newConversation = async () => {
@@ -1559,7 +1693,11 @@ try {
           .locator(`.wb:visible .wb-lessons a[href$="lesson=${target}"]`)
           .click();
         await expect(page.locator('.wb-nav-overlay')).toHaveCount(0);
-        await expect(page.locator('.wb:visible [data-send]')).toBeEnabled();
+        if (target === 'tools') {
+          await expectGuidedReplay(page);
+        } else {
+          await expect(page.locator('.wb:visible [data-send]')).toBeEnabled();
+        }
         await expect(page.locator('.wb:visible .wb-summary')).toHaveCount(0);
         expect(requests).toHaveLength(beforeNavigation);
       }

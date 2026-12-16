@@ -52,7 +52,7 @@ For a preview that grows one character at a time, mark the field with [`s.stream
 
 ## Explore it in the workbench
 
-Watch the [tool calling](/docs/angular/concept/functions) lesson below. Follow the `readContext` call from the model to the browser and back. It takes no arguments. In the order lookup above, the extra validation step runs inside the handler before `findOrder` can return data.
+Press **Replay** in the [tool calling](/docs/angular/concept/functions) example below. When the browser returns the result, choose **Source** to see the handler. Here `readContext` takes no arguments. In the order lookup above, the handler checks `order.safeParseAsync(input)` before calling `findOrder`.
 
 <hb-workbench lesson="tools">
 </hb-workbench>

@@ -43,8 +43,8 @@ function mountShell(layout = openLayoutStore()) {
     {
       framework: 'React',
       lesson: {
-        id: 'tools',
-        title: 'Tools',
+        id: 'streaming',
+        title: 'Streaming',
         format: 'ui',
         inspector: 'Requests',
       },
@@ -80,7 +80,7 @@ test('renders New conversation first and five expanded sections when the sidebar
   ).toBe(true);
   expect(
     host.querySelector('a[aria-current=page]')?.getAttribute('href'),
-  ).toMatch(/lesson=tools$/);
+  ).toMatch(/lesson=streaming$/);
   expect(host.querySelector('.wb-nav [aria-pressed=true]')?.textContent).toBe(
     'Two-step plan',
   );

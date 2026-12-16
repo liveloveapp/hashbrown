@@ -1,3 +1,5 @@
+import type { WorkbenchSourceSnippet } from './workbench-source-pane';
+import type { SourceFocus } from './workbench-source-focus';
 import type { WorkbenchStore } from './workbench';
 import {
   isRecord,
@@ -15,14 +17,26 @@ export const WORKBENCH_MESSAGE_VERSION = 1;
 
 /** A message a docs page sends to an embedded workbench. */
 export type WorkbenchParentMessage =
+  | {
+      type: 'hb-workbench:source';
+      version: 1;
+      open: boolean;
+      snippet?: WorkbenchSourceSnippet;
+    }
+  | { type: 'hb-workbench:measure'; version: 1 }
   | { type: 'hb-workbench:load'; version: 1; capture: WorkbenchCapture }
   | { type: 'hb-workbench:seek'; version: 1; milestone: string }
+  | { type: 'hb-workbench:autoplay'; version: 1; active: boolean }
   | { type: 'hb-workbench:play'; version: 1 };
 
 /** A message an embedded workbench sends to its docs page. */
 export type WorkbenchChildMessage =
+  | { type: 'hb-workbench:source-closed'; version: 1 }
+  | { type: 'hb-workbench:focus'; version: 1; focus: SourceFocus }
+  | { type: 'hb-workbench:size'; version: 1; height: number }
   | {
       type: 'hb-workbench:ready';
+      inlineSource?: boolean;
       version: 1;
       mode: 'replay' | 'live';
       lesson: WorkbenchLessonId;
@@ -78,6 +92,33 @@ export function parseWorkbenchParentMessage(
     return null;
   }
   switch (data['type']) {
+    case 'hb-workbench:source': {
+      const open = data['open'];
+      if (typeof open !== 'boolean') return null;
+      const snippet = data['snippet'];
+      if (snippet === undefined)
+        return { type: data['type'], version: 1, open };
+      if (!isRecord(snippet) || !open) return null;
+      const { path, start, end } = snippet;
+      if (
+        typeof path !== 'string' ||
+        typeof start !== 'number' ||
+        typeof end !== 'number' ||
+        !Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) ||
+        start < 1 ||
+        end < start
+      )
+        return null;
+      return {
+        type: data['type'],
+        version: 1,
+        open,
+        snippet: { path, start, end },
+      };
+    }
+    case 'hb-workbench:measure':
+      return { type: data['type'], version: 1 };
     case 'hb-workbench:load': {
       const capture = parseWorkbenchCapture(data['capture']);
       return capture ? { type: data['type'], version: 1, capture } : null;
@@ -85,6 +126,10 @@ export function parseWorkbenchParentMessage(
     case 'hb-workbench:seek':
       return typeof data['milestone'] === 'string'
         ? { type: data['type'], version: 1, milestone: data['milestone'] }
+        : null;
+    case 'hb-workbench:autoplay':
+      return typeof data['active'] === 'boolean'
+        ? { type: data['type'], version: 1, active: data['active'] }
         : null;
     case 'hb-workbench:play':
       return { type: data['type'], version: 1 };
@@ -126,13 +171,26 @@ export interface WorkbenchMessageHost {
   readonly store: WorkbenchStore;
   readonly isPlaying: () => boolean;
   readonly play: () => void;
+  /** Viewport-triggered teaching steps, separate from raw event playback. */
+  readonly autoplay?: (active: boolean) => void;
   readonly pause: () => void;
+  readonly showSource?: (
+    open: boolean,
+    snippet?: WorkbenchSourceSnippet,
+  ) => void;
+  readonly measure?: () => number;
   /** Called with the capture's commit once its events have loaded. */
   readonly loaded: (commit: string | null) => void;
 }
 
 /** The attached protocol: report playback changes the store cannot see. */
 export interface WorkbenchMessages {
+  /** Return the parent to the current run after leaving the code view. */
+  readonly sourceClosed: () => void;
+  /** Post only a known source location, never prompt or model text. */
+  readonly focus: (focus: SourceFocus) => void;
+  /** Report the recorded panel's intrinsic height to its host. */
+  readonly resize: (height: number) => void;
   /** Call when playback starts or stops outside a parent message. */
   readonly playbackChanged: () => void;
   readonly dispose: () => void;
@@ -197,6 +255,15 @@ export function attachWorkbenchMessages(
     if (!data['type'].startsWith('hb-workbench:')) return;
     parentOrigin = event.origin;
     const message = parseWorkbenchParentMessage(data);
+    if (message?.type === 'hb-workbench:source') {
+      host.showSource?.(message.open, message.snippet);
+      return;
+    }
+    if (message?.type === 'hb-workbench:measure') {
+      const height = host.measure?.();
+      if (height) post({ type: 'hb-workbench:size', version: 1, height });
+      return;
+    }
     if (data['type'] === 'hb-workbench:load') {
       if (host.mode !== 'replay') return;
       const capture =
@@ -241,7 +308,7 @@ export function attachWorkbenchMessages(
         workbenchMilestones(capture.events, host.format).map(
           ({ id, index, label }) => ({ id, index, label }),
         );
-      host.loaded(capture.commit);
+      act(() => host.loaded(capture.commit));
       post({
         type: 'hb-workbench:loaded',
         version: 1,
@@ -270,8 +337,12 @@ export function attachWorkbenchMessages(
       postState();
       return;
     }
+    if (message.type === 'hb-workbench:autoplay') {
+      host.autoplay?.(message.active);
+      return;
+    }
     if (message.type === 'hb-workbench:play') {
-      act(host.play);
+      if (!host.isPlaying()) act(host.play);
       postState();
     }
   };
@@ -288,6 +359,7 @@ export function attachWorkbenchMessages(
   parent.postMessage(
     {
       type: 'hb-workbench:ready',
+      ...(host.showSource ? { inlineSource: true } : {}),
       version: 1,
       mode: host.mode,
       lesson: host.lesson,
@@ -295,7 +367,27 @@ export function attachWorkbenchMessages(
     } satisfies WorkbenchChildMessage,
     '*',
   );
+  // A load can synchronously select the initial frame and then the final
+  // answer. Send a single location after the load/seek acknowledgement.
+  let pendingFocus: SourceFocus | undefined;
   return {
+    sourceClosed: () =>
+      post({ type: 'hb-workbench:source-closed', version: 1 }),
+    focus: (focus) => {
+      if (!parentOrigin) return;
+      if (!pendingFocus)
+        queueMicrotask(() => {
+          if (pendingFocus)
+            post({
+              type: 'hb-workbench:focus',
+              version: 1,
+              focus: pendingFocus,
+            });
+          pendingFocus = undefined;
+        });
+      pendingFocus = focus;
+    },
+    resize: (height) => post({ type: 'hb-workbench:size', version: 1, height }),
     playbackChanged: () => {
       if (!acting && replaying()) postState();
     },

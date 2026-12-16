@@ -312,8 +312,12 @@
   "namedInputs": {
     "workbench": [
       "{workspaceRoot}/www/examples/quickstart/**/*",
+      "{workspaceRoot}/www/src/components/menus/icons.tsx",
+      "{workspaceRoot}/www/public/image/logo/brand-mark.svg",
+      "{workspaceRoot}/www/public/video/docs/canonical-workbench-{tools,prose}-*-capture.json",
       "{workspaceRoot}/www/src/tools/**/*",
       "{workspaceRoot}/www/src/lib/og/fonts/**/*",
+      "{workspaceRoot}/www/src/lib/{workbench-source*,rehype-shiki,shiki-hashbrown}.ts",
       "{workspaceRoot}/packages/{core,react,angular,openai,typesafe}/**/*",
       "{workspaceRoot}/tools/growth/install/**/*",
       "{workspaceRoot}/tsconfig.base.json",

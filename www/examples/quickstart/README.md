@@ -12,6 +12,10 @@ npx nx workbench-serve www
 
 Open `http://127.0.0.1:4370/react.html` or `/angular.html`. The loopback server pins the system instruction, tool catalog, native UI response schema and output limit. It keeps credentials server-side. This development host is separate from the public website and does not expose an unrestricted hosted model endpoint.
 
+For a custom prompt, open `/react.html?lesson=tools&mode=live` or `/angular.html?lesson=prose&mode=live`. Both lessons work with either framework. Replace the sample prompt and press Send. Tools proposes a two-step plan. Prose streams Markdown and can cite a URL you supply. Example and Replay use local recordings. Live sends the conversation and demo context to the configured model and may incur provider charges. Set `WORKBENCH_PORT` to change the local port.
+
+The [guided lesson rollout](GUIDED-LESSONS.md) lists the evidence and checks for adding another lesson. In the release post, each guided recording starts once when its lower edge enters the viewport. Manual interaction or reduced motion keeps playback under reader control. Docs and standalone examples wait for Replay.
+
 The bottom player captures actual requests, decoded AG-UI events, tool results, SDK-resolved props, completion and application snapshots. Playback reads those immutable frames; it never calls a tool, contacts the server or accepts a plan. Conversation sessions retain their own SDK history and application state in memory. Hiding a session cancels active generation and pauses playback. Refresh clears sessions.
 
 ```sh

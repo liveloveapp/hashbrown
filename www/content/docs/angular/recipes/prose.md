@@ -60,28 +60,24 @@ The fixed prompt keeps this screen small. Replace it with a labelled composer fo
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** below to watch Prose render a recorded reply about a two-step plan. Choose **Inspect** to compare the incoming Markdown with the formatted reply. Replay never calls the model or runs a tool.
 
 <hb-workbench lesson="prose">
 </hb-workbench>
 
-I want to read a reply while it arrives. Let's explain the same two-step plan in Markdown, follow its source reference, and ask for a shorter explanation.
-
-`chatResource` owns the conversation. `Prose` formats the assistant string as it grows. This is text chat: the model is not generating component props.
+`chatResource` owns the conversation. `Prose` formats the assistant’s text as it arrives. The application supplies a fixed plan through the browser’s `readContext` tool. The reply leaves that plan unchanged.
 
 ## Run the workbench
 
-Use the panel above, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). The **Markdown** inspector opens first. Its endpoint is `/api/workbench/prose`.
-
-The application supplies a fixed plan. The model explains that plan; it does not replace its steps or apply an action.
+Choose **Live** to try a new conversation, or [run the workbench on your machine](/docs/angular/start/workbench#run-the-example). On mobile, open the full workbench with **↗** to use Live.
 
 ## Follow the reply
 
-1. Send **First prompt**. The browser's `readContext` tool supplies the current plan and revision.
-2. Watch raw Markdown arrive in the inspector and formatting appear in the chat. The reply includes a heading, emphasis, a list, and a documentation footnote.
-3. Select the numbered citation after its source URL resolves. The inspector's **Selected reference** section shows the reference the renderer selected. The workbench prevents navigation.
-4. Send **Follow-up** to shorten the explanation in the same conversation. The plan stays at revision 0.
-5. Use the bottom player to inspect either reply. Chat, Markdown, source details, and state follow the selected frame. Replay does not send requests or run tools.
+1. In the first recorded turn, watch the heading appear before the list is complete.
+2. Select the numbered footnote to see the reference URL without leaving the workbench.
+3. Choose **Turn 2** and press **Replay** to see the shorter explanation. Open **Source** to follow the Angular code as each step plays.
+
+In **Live**, press **Send** to submit the sample prompt or your own question to `/api/workbench/prose`. Once the reply finishes, choose **Follow-up**, then **Send**.
 
 ## Give a reference a clear meaning
 
@@ -103,9 +99,9 @@ The click handler records the renderer's actual citation ID, number, URL, and or
 
 `isComplete` tells Prose that the current text has ended. It does not mean the answer succeeded. Finalize a stopped or failed partial reply too, and report the request outcome separately.
 
-**Stop** cancels active work and keeps the partial explanation visible. A failed or early response does not change the plan. Check the request and terminal event, return to live, then submit an explicit retry. The workbench keeps an earlier error from settling the new request.
+In **Live**, choose **Stop** to cancel a request and keep the partial explanation visible. To retry, enter the prompt again and press **Send**.
 
-Turn on **Raw events** to see every captured chunk on the scrubber. Markdown streaming is labeled as text; the AG-UI transport still carries JSON event envelopes around those text chunks.
+To examine individual chunks, open **Inspect**, choose **Raw events and inspector**, then turn on **Raw events** in the player. The AG-UI transport carries each chunk of Markdown inside a JSON event.
 
 ## Use the framework API
 

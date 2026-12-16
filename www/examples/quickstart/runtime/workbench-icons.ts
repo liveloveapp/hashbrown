@@ -21,6 +21,8 @@ export type WorkbenchIconName =
   | 'branch'
   | 'bug'
   | 'transform'
+  | 'model'
+  | 'browser'
   | 'wand'
   | 'lightbulb'
   | 'square-check'
@@ -121,6 +123,12 @@ const icons: Readonly<Record<WorkbenchIconName, readonly IconElement[]>> = {
     polyline('7 23 3 19 7 15'),
     path('M21 13v2a4 4 0 0 1-4 4H3'),
   ],
+  model: [
+    path(
+      'M12 2C13.5 9.5 14.5 10.5 22 12 14.5 13.5 13.5 14.5 12 22 10.5 14.5 9.5 13.5 2 12 9.5 10.5 10.5 9.5 12 2Z',
+    ),
+  ],
+  browser: [rect('2.5', '4', '19', '16', '3'), path('M3 9h18M6 6.5h.1')],
   wand: [
     path(
       'M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M15 9h0M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5',
@@ -212,4 +220,22 @@ export function workbenchIcon(name: WorkbenchIconName): SVGSVGElement {
     svg.appendChild(node);
   }
   return svg;
+}
+
+/** Decorative mark for the participant named beside a workbench step. */
+export function workbenchActorIcon(actor: string) {
+  if (actor === 'Model' || actor === 'Browser') {
+    const name = actor === 'Model' ? 'model' : 'browser';
+    const icon = workbenchIcon(name);
+    icon.dataset.icon = name;
+    return icon;
+  }
+  if (actor === 'Hashbrown' || actor === 'React' || actor === 'Angular') {
+    const logo = document.createElement('img');
+    logo.className = 'wb-icon';
+    logo.alt = '';
+    logo.src = '/' + actor.toLowerCase() + '.svg';
+    return logo;
+  }
+  return workbenchIcon('file-code');
 }

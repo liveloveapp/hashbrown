@@ -64,3 +64,12 @@ export function createWorkbenchAppFromEnv(
     }),
   });
 }
+
+/** Read the loopback server port without accepting named pipes or ephemeral ports. */
+export function workbenchPort(value: string | undefined): number {
+  if (value === undefined) return 4370;
+  const port = Number(value);
+  if (!/^\d+$/.test(value) || port < 1 || port > 65535)
+    throw new Error('WORKBENCH_PORT must be an integer from 1 to 65535.');
+  return port;
+}

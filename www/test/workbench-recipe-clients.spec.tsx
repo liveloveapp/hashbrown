@@ -39,7 +39,7 @@ vi.mock('@hashbrownai/react', () => ({
           })
         }
       >
-        Source
+        Citation
       </button>
     </article>
   ),
@@ -222,12 +222,12 @@ test('Prose retains captured SDK Markdown and citation selection is inert in his
       <ProseWorkbenchConversation active navigation={{ ...navigation }} />,
     ),
   );
-  await act(() => button(host, 'Source').click());
+  await act(() => button(host, 'Citation').click());
   await act(() => chooseInspectorMode(host, 'bottom'));
   expect(host.textContent).toContain('hashbrown.dev');
   await act(() => button(host, 'Previous event').click());
   const before = host.textContent;
-  await act(() => button(host, 'Source').click());
+  await act(() => button(host, 'Citation').click());
 
   expect(host.textContent).toBe(before);
   expect(chat.sendMessage).toHaveBeenCalledTimes(1);

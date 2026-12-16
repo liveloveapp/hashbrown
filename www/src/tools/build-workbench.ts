@@ -1,6 +1,14 @@
+import { guidedLessons } from '../../examples/quickstart/runtime/workbench-guided-lessons';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { AngularIcon, ReactIcon } from '../components/menus/icons';
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'vite';
+import {
+  highlightWorkbenchSource,
+  splitWorkbenchSource,
+} from '../lib/workbench-source-files';
 import { build as bundle } from 'esbuild';
 
 const work = resolve('dist/docs-workbench');
@@ -18,7 +26,33 @@ for (const name of [
     resolve(work, 'public/fonts', name),
   );
 }
-for (const framework of ['react', 'angular']) {
+cpSync(
+  resolve('www/public/image/logo/brand-mark.svg'),
+  resolve(work, 'public/hashbrown.svg'),
+);
+const sourceAssets = new Map<string, string>();
+mkdirSync(resolve(work, 'public/captures'), { recursive: true });
+for (const framework of ['react', 'angular'] as const) {
+  const logo = framework === 'react' ? ReactIcon : AngularIcon;
+  writeFileSync(
+    resolve(work, 'public', framework + '.svg'),
+    renderToStaticMarkup(createElement(logo, { fill: '#774625' })),
+  );
+  for (const lesson of guidedLessons) {
+    const id = lesson + '-' + framework;
+    const { index, assets } = splitWorkbenchSource(
+      await highlightWorkbenchSource(lesson, framework),
+    );
+    sourceAssets.set(id, JSON.stringify(index));
+    for (const [hash, html] of assets)
+      sourceAssets.set('files/' + hash, JSON.stringify({ html }));
+    cpSync(
+      resolve(
+        'www/public/video/docs/canonical-workbench-' + id + '-capture.json',
+      ),
+      resolve(work, 'public/captures/' + id + '.json'),
+    );
+  }
   const entry =
     framework === 'react'
       ? `import React from 'react';import {createRoot} from 'react-dom/client';import {HashbrownProvider} from '@hashbrownai/react';import {Workbench} from ${JSON.stringify(resolve(compiled, 'react/src/Workbench.js'))};createRoot(document.getElementById('root')).render(React.createElement(HashbrownProvider,{url:'/api/workbench/chat',telemetry:false},React.createElement(Workbench)));`
@@ -52,6 +86,11 @@ await build({
     },
   },
 });
+// Vite has emptied the output directory, so obsolete file hashes don't ship.
+mkdirSync(resolve(work, 'browser/source/files'), { recursive: true });
+for (const [name, data] of sourceAssets) {
+  writeFileSync(resolve(work, 'browser/source', name + '.json'), data);
+}
 await bundle({
   entryPoints: {
     'verify-workbench': 'www/src/tools/verify-workbench.ts',

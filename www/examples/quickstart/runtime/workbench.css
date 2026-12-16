@@ -1,3 +1,5 @@
+@import './workbench-results.css';
+
 /* LiveLoveApp's flat, light workbench: canvas, white panels, ink actions and cobalt selection. */
 :root {
   font-family: 'Hanken Grotesk', system-ui, sans-serif;

@@ -1,3 +1,4 @@
+import type { SourceRanges } from '../../../examples/quickstart/runtime/workbench-source-focus';
 import type { Sdk } from '@/lib/content';
 import type { DocsDemoId } from '../elements/docs-demo-media';
 // Pure lesson data with no imports, so it is safe in the client bundle.
@@ -42,7 +43,11 @@ export interface WorkbenchSourceData {
 export interface WorkbenchSourceHtml {
   /** The deployed Git revision; the production deploy check reads it. */
   readonly commit: string;
-  readonly files: readonly { readonly path: string; readonly html: string }[];
+  readonly files: readonly {
+    readonly path: string;
+    readonly html: string;
+    readonly ranges?: SourceRanges;
+  }[];
 }
 
 /**

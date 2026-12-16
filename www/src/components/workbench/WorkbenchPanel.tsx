@@ -23,18 +23,45 @@ export interface WorkbenchPanelProps {
    * the Source tab is hidden without it.
    */
   readonly source?: WorkbenchSourceData;
+  /** The other framework's lesson files when a post offers both SDKs. */
+  readonly alternateSource?: WorkbenchSourceData;
+  /** Start a blog recording once its lower edge enters the viewport. */
+  readonly autoplay?: boolean;
 }
 
 /**
  * An inline workbench for a docs page: a Replay of the recorded run, an
- * opt-in Live workbench and, when given, the lesson source. Narrow screens
- * and failed replays get the recorded video instead.
+ * opt-in Live workbench and, when given, the lesson source. Failed replays fall back to video. Narrow screens also use
+ * video for lessons without a responsive step view.
  *
  * Renders on the server: the video catalog and lesson tables stay out of the
  * client bundle, which gets only the plain values below and the pre-rendered
  * video.
  */
-export function WorkbenchPanel({ lesson, sdk, source }: WorkbenchPanelProps) {
+export function WorkbenchPanel({
+  lesson,
+  sdk,
+  source,
+  alternateSource,
+  autoplay,
+}: WorkbenchPanelProps) {
+  const alternate = alternateSource
+    ? panelProps(lesson, sdk === 'react' ? 'angular' : 'react', alternateSource)
+    : undefined;
+  return (
+    <WorkbenchPanelLoader
+      {...panelProps(lesson, sdk, source)}
+      alternate={alternate}
+      autoplay={autoplay}
+    />
+  );
+}
+
+function panelProps(
+  lesson: WorkbenchLessonId,
+  sdk: Sdk,
+  source?: WorkbenchSourceData,
+) {
   const origin = workbenchOrigin();
   const mediaId = workbenchMediaId(lesson, sdk);
   const media = DOCS_DEMOS[mediaId];
@@ -47,21 +74,19 @@ export function WorkbenchPanel({ lesson, sdk, source }: WorkbenchPanelProps) {
     isHostedWorkbenchLesson(lesson) && availability.live
       ? `${origin}/${sdk}.html?lesson=${lesson}`
       : null;
-  return (
-    <WorkbenchPanelLoader
-      lesson={lesson}
-      sdk={sdk}
-      origin={origin}
-      mediaId={mediaId}
-      title={workbenchLessonTitle(lesson)}
-      width={width}
-      height={height}
-      hasCapture={!WORKBENCH_LESSONS_WITHOUT_CAPTURE.includes(lesson)}
-      partialCapture={PARTIAL_CAPTURE_LESSONS.includes(lesson)}
-      availability={availability}
-      openHref={openHref}
-      fallback={<DocsDemoVideo demo={mediaId} deferPoster />}
-      source={source}
-    />
-  );
+  return {
+    lesson,
+    sdk,
+    origin,
+    mediaId,
+    title: workbenchLessonTitle(lesson),
+    width,
+    height,
+    hasCapture: !WORKBENCH_LESSONS_WITHOUT_CAPTURE.includes(lesson),
+    partialCapture: PARTIAL_CAPTURE_LESSONS.includes(lesson),
+    availability,
+    openHref,
+    fallback: <DocsDemoVideo demo={mediaId} deferPoster />,
+    source,
+  };
 }

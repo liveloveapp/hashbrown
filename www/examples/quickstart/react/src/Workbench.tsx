@@ -6,6 +6,7 @@ import { AuthoringWorkbenchConversation } from './AuthoringWorkbench';
 import { ServerWorkbenchConversation } from './ServerWorkbench';
 import { HistoryWorkbenchConversation } from './HistoryWorkbench';
 import { WorkflowWorkbenchConversation } from './WorkflowWorkbench';
+import { resultPlan } from '../../runtime/workbench-result-steps';
 import { PlanCard } from './PlanCard';
 import { firstPlanComponents } from './FirstPlanApp';
 import { workbenchFirstPlanSystem } from '../../runtime/workbench-onboarding';
@@ -44,6 +45,13 @@ import {
   type WorkbenchNavigation,
 } from '../../runtime/workbench-view';
 
+function RecordedPlan({ store }: { readonly store: WorkbenchStore }) {
+  const plan = resultPlan(
+    useSyncExternalStore(store.subscribe, store.getSnapshot),
+  );
+  return plan && <PlanCard {...plan} />;
+}
+
 /** Session shared by generated and application-rendered plan cards. */
 export const Session = createContext<WorkbenchStore | null>(null);
 /** Immutable assistant-message provenance for revision-checked acceptance. */
@@ -63,10 +71,7 @@ export function SummaryCard(props: {
   const [used, setUsed] = useState(false);
   const allowed = canAcceptSummary(snapshot, origin, props, used);
   return (
-    <PlanCard
-      title={props.title}
-      steps={props.steps}
-    >
+    <PlanCard title={props.title} steps={props.steps}>
       <button
         type="button"
         className="wb-primary"
@@ -266,6 +271,7 @@ function WorkbenchConversation({
       {live &&
         createPortal(
           <Fragment>
+            {lesson.id === 'tools' && <RecordedPlan store={store} />}
             {chat.messages.map((message, index) =>
               message.role === 'user' ? (
                 <p key={message.id} className="wb-user">
@@ -335,6 +341,7 @@ export function Workbench() {
   const [conversations, setConversations] = useState([
     { id: '1', label: 'Two-step plan' },
   ]);
+  const [workspace] = useState(() => ({}));
   const [activeId, setActiveId] = useState('1');
   function create() {
     const id = String(conversations.length + 1);
@@ -352,6 +359,8 @@ export function Workbench() {
             active={conversation.id === activeId}
             navigation={{
               currentId: conversation.id,
+              workspace,
+              activeId,
               conversations,
               select: setActiveId,
               create,

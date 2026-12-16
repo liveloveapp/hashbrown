@@ -1,3 +1,6 @@
+import { isGuidedLesson } from '../../examples/quickstart/runtime/workbench-guided-lessons';
+import type { SourceRanges } from '../../examples/quickstart/runtime/workbench-source-focus';
+import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -145,7 +148,7 @@ export const WORKBENCH_LESSON_FILES: Readonly<
   ),
   conversation: text('runtime/workbench-onboarding.ts'),
   'system-instructions': text('runtime/workbench-onboarding.ts'),
-  'prose': text('runtime/workbench-recipes.ts'),
+  prose: text('runtime/workbench-recipes.ts'),
   predictions: recipe('PredictionsWorkbench.tsx', 'predictions-workbench.ts'),
   'ui-selection': recipe('SelectionWorkbench.tsx', 'selection-workbench.ts'),
   'javascript-runtime': lesson(
@@ -549,6 +552,113 @@ const highlightFile = (path: string): Promise<string> => {
   return html;
 };
 
+// Resolve the actual SDK example at build time. A moved block follows its
+// anchors and a renamed anchor fails the build instead of pointing at stale lines.
+function lessonRanges(path: string, lesson: 'tools' | 'prose'): SourceRanges {
+  const lines = readFileSync(quickstartPath(path), 'utf8').split('\n');
+  const block = (from: string, through = from, start = 1) => {
+    const first = lines.findIndex(
+      (line, index) => index >= start - 1 && line.includes(from),
+    );
+    const last = lines.findIndex(
+      (line, index) =>
+        index >= first &&
+        (through.startsWith('}')
+          ? line.trim() === through
+          : line.includes(through)),
+    );
+    if (first < 0 || last < 0 || last - first > 22)
+      throw new Error('Missing source range in ' + path + ' for ' + from);
+    return { start: first + 1, end: last + 1 };
+  };
+  const react = path.endsWith('.tsx');
+  function section(title: string, from: string, through: string) {
+    const excerpt = { title, ...block(from, through) };
+    return (start: string, end = start) => ({
+      ...block(start, end, excerpt.start),
+      excerpt,
+    });
+  }
+  const common = {
+    prompt: block('chat.sendMessage('),
+    cancel: section(
+      'Stop the current run',
+      'stopWorkbench(',
+      react ? 'stopWorkbench(' : '});',
+    )('stopWorkbench(', react ? 'stopWorkbench(' : 'this.chat.stop()'),
+    error: section(
+      'Handle a failed run',
+      "settle('error')",
+      'return;',
+    )("settle('error')"),
+  };
+  if (lesson === 'tools') {
+    const tool = section(
+      'Read browser state',
+      react ? 'const readContext = useTool(' : 'createTool({',
+      react ? '});' : '}),',
+    );
+    const component = section(
+      'Expose a component',
+      'exposeComponent(SummaryCard',
+      '}),',
+    );
+    const render = react
+      ? '<PlanCard title={props.title'
+      : '<app-plan-card [title]="title()"';
+    return {
+      ...common,
+      call: tool("name: 'readContext'", 'state.'),
+      handler: tool('handler: async', 'return result'),
+      continuation: section(
+        'Connect the tool',
+        react
+          ? 'const chat = useUiChat('
+          : 'transport: createWorkbenchTransport',
+        react ? '});' : "name: 'readContext'",
+      )(
+        react ? 'tools: lesson' : 'transport: createWorkbenchTransport',
+        react ? 'transport,' : "name: 'readContext'",
+      ),
+      component: component('exposeComponent(SummaryCard', 'review'),
+      schema: component('title: s.string(', "s.string('A clear"),
+      plan: section('Render the plan', render, render)(render),
+    };
+  }
+  const chat = react ? '= useChat({' : '= chatResource({';
+  const prose = react ? '<ProseRenderer' : '<hb-prose';
+  const render = section(
+    'Render streaming Markdown',
+    prose,
+    react ? '</ProseRenderer>' : '/>',
+  );
+  const citation = section(
+    'Inspect a citation',
+    react ? 'function inspectCitation(' : 'protected inspect(event:',
+    '}',
+  );
+  return {
+    ...common,
+    markdown: section(
+      'Stream a reply',
+      chat,
+      react ? '});' : 'workbenchTextSystem,',
+    )(chat, 'workbenchTextSystem,'),
+    parse: section(
+      'Capture the Markdown',
+      'store.recordRecipe(',
+      ');',
+    )('store.recordRecipe(', 'requestId'),
+    render: render(prose, react ? 'isComplete={' : '[isComplete]'),
+    marker: render(
+      react ? '{message.recipe?.kind' : '[text]=',
+      'message.content',
+    ),
+    definition: citation('citation.url)'),
+    citation: citation('store.inspectCitation(', 'url:'),
+  };
+}
+
 /**
  * Highlight a lesson's source files for the Source tab, with numbered lines.
  * Served as static JSON by `/workbench-source/<sdk>/<lesson>`. Each file is
@@ -564,10 +674,46 @@ export async function highlightWorkbenchSource(
   return {
     commit: workbenchSourceCommit(),
     files: await Promise.all(
-      WORKBENCH_LESSON_FILES[lesson][sdk].map(async (path) => ({
+      WORKBENCH_LESSON_FILES[lesson][sdk].map(async (path, index) => ({
         path,
+        ...(index === 0 && isGuidedLesson(lesson)
+          ? { ranges: lessonRanges(path, lesson) }
+          : {}),
         html: await highlightFile(path),
       })),
     ),
   };
+}
+
+/**
+ * Pack the lines needed for all replay steps into one small index. Full files
+ * are separate content-addressed assets, shared across lessons and SDKs.
+ * The website's complete source route keeps its original response format.
+ */
+export function splitWorkbenchSource(source: WorkbenchSourceHtml) {
+  const assets = new Map<string, string>();
+  const files = source.files.map(({ path, html, ranges }) => {
+    const asset = createHash('sha256').update(html).digest('hex');
+    assets.set(asset, html);
+    return { path, ranges, asset };
+  });
+  const primary = source.files[0];
+  // Shiki emits one numbered span per source line. Keep its original markup
+  // so excerpts and full files have identical tokens and line numbers.
+  const lines = primary.html.split('\n');
+  const selected = new Set<number>();
+  for (const range of Object.values(primary.ranges ?? {})) {
+    if (!range?.excerpt) continue;
+    for (let i = range.excerpt.start; i <= range.excerpt.end; i++) {
+      if (!lines[i - 1]?.includes('data-line="' + i + '"'))
+        throw new Error(
+          'Missing highlighted line ' + i + ' in ' + primary.path,
+        );
+      selected.add(i);
+    }
+  }
+  const excerpts = lines
+    .filter((_, index) => selected.has(index + 1))
+    .join('\n');
+  return { index: { commit: source.commit, files, excerpts }, assets };
 }

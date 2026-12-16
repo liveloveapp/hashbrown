@@ -1,6 +1,6 @@
-import type { SVGProps } from 'react';
+import * as React from 'react';
 
-type IconProps = SVGProps<SVGSVGElement>;
+type IconProps = React.SVGProps<SVGSVGElement>;
 
 const tabler = {
   xmlns: 'http://www.w3.org/2000/svg',
@@ -61,8 +61,6 @@ export const ReactIcon = ({ fill = 'currentColor', ...p }: IconProps) => (
     />
   </svg>
 );
-
-
 
 /** Tabler "chevron-left" icon. */
 export const ChevronLeftIcon = (p: IconProps) => (

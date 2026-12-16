@@ -2,7 +2,13 @@ import {
   workbenchBrowserInstructions,
   workbenchConversationSystem,
 } from '../../runtime/workbench-onboarding';
-import { ProseRenderer, useChat, useTool } from '@hashbrownai/react';
+import { resultMessages } from '../../runtime/workbench-result-steps';
+import {
+  ProseRenderer,
+  type ProseRendererProps,
+  useChat,
+  useTool,
+} from '@hashbrownai/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isCurrentWorkbenchError } from '../../runtime/workbench';
@@ -142,7 +148,26 @@ export function ProseWorkbenchConversation({
     origins,
     store,
   ]);
-  const messages = snapshot.frame?.messages ?? [];
+  function inspectCitation(
+    origin: string,
+  ): ProseRendererProps['onCitationClick'] {
+    return (event, citation) => {
+      event.preventDefault();
+      if (store.getSnapshot().cursor === null && citation.url)
+        store.inspectCitation(
+          {
+            id: citation.id,
+            number: Number(citation.number),
+            url: citation.url,
+          },
+          origin,
+        );
+    };
+  }
+  const messages =
+    lesson.id === 'prose'
+      ? resultMessages(snapshot)
+      : (snapshot.frame?.messages ?? []);
   return (
     <>
       <div ref={host} />
@@ -180,18 +205,7 @@ export function ProseWorkbenchConversation({
                         message.id === messages.at(-1)?.id
                       }
                       onLinkClick={(event) => event.preventDefault()}
-                      onCitationClick={(event, citation) => {
-                        event.preventDefault();
-                        if (store.getSnapshot().cursor === null && citation.url)
-                          store.inspectCitation(
-                            {
-                              id: citation.id,
-                              number: Number(citation.number),
-                              url: citation.url,
-                            },
-                            message.id,
-                          );
-                      }}
+                      onCitationClick={inspectCitation(message.id)}
                     >
                       {message.recipe?.kind === 'text'
                         ? message.recipe.markdown

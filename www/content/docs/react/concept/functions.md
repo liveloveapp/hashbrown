@@ -68,20 +68,18 @@ The model chooses whether to call a tool; the system instruction makes the looku
 
 ## Explore it in the workbench
 
-The workbench below replays a recorded run of this lesson.
+Press **Replay** below to follow a recorded `readContext` call from the model to the browser and back. Choose **Inspect** to see the data at each step. Replay never calls the model or runs a tool.
 
 <hb-workbench lesson="tools">
 </hb-workbench>
 
-Our two-step plan has an accepted version and a revision number. Before proposing a change, the model needs to read both. Let’s give it one small browser tool: `readContext`.
-
-The same conversation appears in [Generative UI](/docs/react/concept/components). In this lesson, we’ll follow the request, the tool result, and the continuation that produces the card.
+In **Turn 1**, the browser has no saved plan. Select **Turn 2** and press **Replay** to see how the browser returns the accepted two-step plan and its revision number. [Generative UI](/docs/react/concept/components) shows how the same conversation produces a card.
 
 ### Run the same conversation
 
-Use the panel above, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example).
+Choose **Live** to try your own prompt, or [run the workbench on your machine](/docs/react/start/workbench#run-the-example). On mobile, open the full workbench with **↗** to use Live.
 
-The replay uses this checked React client with real provider requests. The local server keeps credentials, instructions, tools, and response schema on the server. Refresh clears the in-memory conversations and accepted plan.
+The server keeps the model credentials, instructions and response schema. Refreshing the page clears the conversation and the saved plan.
 
 ### Read application state
 
@@ -109,13 +107,13 @@ The React version uses `deps` to keep handler dependencies current; the Angular 
 
 ### Follow the round trip
 
-1. Send the first prompt. The server streams a `readContext` call.
+1. In **Live**, press **Send** with the sample prompt. The model asks to call `readContext`.
 2. Hashbrown runs the browser handler. Its result contains `revision: 0` and `plan: null`.
-3. Hashbrown sends that result in a continuation request. The model now has the context it needs to propose a plan.
-4. Review the card and select **Accept plan**. This explicit user action advances application state to revision `1`.
-5. Send the follow-up. The next tool result contains revision `1` and the accepted plan.
+3. Hashbrown sends that result back to the model, which proposes a plan.
+4. Review the card and select **Accept plan** to save it and advance the revision to `1`.
+5. Choose **Follow-up**, then **Send**. The next tool result contains revision `1` and the accepted plan.
 
-Select **Requests** to see each request and tool result in a table grouped by turn. Tool calls sit under the request that called them. Select a tool row to see its **Call** and **Result**, or select the request to see **Raw request** (exactly as sent) and **Response** (every streamed event).
+For the complete exchange, open **Inspect**, then **Raw events and inspector**. In **Requests**, select a tool row for its **Call** and **Result**, or a request for its **Raw request** and **Response**.
 
 ### Keep reads and writes deliberate
 

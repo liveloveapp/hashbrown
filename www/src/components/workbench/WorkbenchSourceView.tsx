@@ -1,6 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  focusSource,
+  type SourceFocus,
+} from '../../../examples/quickstart/runtime/workbench-source-focus';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 // Type-only: the lesson tables stay on the server.
 import type {
   WorkbenchLineRange,
@@ -78,6 +82,8 @@ export interface WorkbenchSourceViewProps {
   readonly load: WorkbenchSourceLoad;
   /** Whether the Source tab is showing, so it can scroll to a highlight. */
   readonly visible: boolean;
+  /** Active example or live step, supplied by the frame displayed alongside Source. */
+  readonly focus?: SourceFocus;
   /** A file (and its snippet's lines) to show, from a See it run. */
   readonly select?: WorkbenchSourceSelect | null;
 }
@@ -91,6 +97,7 @@ export function WorkbenchSourceView({
   source,
   load,
   visible,
+  focus,
   select,
 }: WorkbenchSourceViewProps) {
   const [selected, setSelected] = useState(
@@ -114,14 +121,28 @@ export function WorkbenchSourceView({
     }
   }
   const file = source.files.find((item) => item.path === selected);
-  const html =
+  const loadedFile =
     load.status === 'loaded'
-      ? load.files.find((item) => item.path === selected)?.html
+      ? load.files.find((item) => item.path === selected)
       : undefined;
+  const html = loadedFile?.html;
+  const active = focus && loadedFile?.ranges?.[focus];
+  // A snippet jump takes precedence until the next step moves the playhead.
+  const [previousFocus, setPreviousFocus] = useState(focus);
+  if (focus !== previousFocus) {
+    setPreviousFocus(focus);
+    if (target && visible) setTarget(undefined);
+  }
   const marked = useMemo(
     () =>
       html && file
-        ? markWorkbenchHighlights(html, file.highlights, styles.hidden)
+        ? {
+            __html: markWorkbenchHighlights(
+              html,
+              file.highlights,
+              styles.hidden,
+            ),
+          }
         : undefined,
     [html, file],
   );
@@ -129,14 +150,19 @@ export function WorkbenchSourceView({
 
   // Scroll the code area, never the page, to the See it run snippet, or else
   // to the first highlight.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = code.current;
     if (!visible || !marked || !element) return;
+    if (active && !target) {
+      focusSource(element, active);
+      return;
+    }
+    focusSource(element, undefined);
     const line = element.querySelector<HTMLElement>(
       target ? `[data-line="${target.start}"]` : '[data-highlighted]',
     );
     element.scrollTop = line ? Math.max(0, line.offsetTop - 16) : 0;
-  }, [visible, marked, target]);
+  }, [visible, marked, target, active]);
 
   if (source.files.length === 0) {
     return <p className={styles.loopback}>No source files for this lesson.</p>;
@@ -191,12 +217,13 @@ export function WorkbenchSourceView({
             <div
               ref={code}
               className={styles.code}
+              data-following={active && !target ? true : undefined}
               // Focusable so keyboard users can scroll a long file.
               tabIndex={0}
               role="region"
               aria-label={`${file.path} source`}
               // Highlighted at build time from checked-in example source.
-              dangerouslySetInnerHTML={{ __html: marked }}
+              dangerouslySetInnerHTML={marked}
             />
           ) : (
             <p className={styles.note} role="status">

@@ -512,3 +512,39 @@ test('hosted environment uses the agent clarification handler when the classifie
     await new Promise<void>((done) => server.close(() => done()));
   }
 });
+
+test('live Tools and Prose allow custom topics while retaining the tool and UI boundaries', () => {
+  const input = {
+    threadId: 't',
+    runId: 'r',
+    messages: [{ id: 'u', role: 'user', content: 'Explain a solar eclipse' }],
+    tools: [],
+    context: [],
+    state: {},
+  };
+
+  const tools = pinWorkbenchInput(input, 'tools');
+  const prose = pinWorkbenchInput(input, 'prose');
+
+  expect(tools.messages[0].content).not.toContain(
+    'The first request should create a plan with outline and record steps',
+  );
+  expect(tools.messages[0].content).toContain('SummaryCard');
+  expect(prose.messages[0].content).toContain('user’s topic');
+  expect(prose.messages[0].content).toContain(
+    'generative UI in React and Angular',
+  );
+  expect(prose.messages[0].content).toContain('[^1]: <supplied URL>');
+  expect(prose.messages[1]).toEqual(input.messages[0]);
+  expect(prose.tools.map((tool) => tool.name)).toEqual(['readContext']);
+});
+
+test('the local workbench supports a dedicated port and rejects invalid values', async () => {
+  const { workbenchPort } =
+    await import('../examples/quickstart/server/workbench-env');
+
+  expect(workbenchPort(undefined)).toBe(4370);
+  expect(workbenchPort('4380')).toBe(4380);
+  expect(() => workbenchPort('70000')).toThrow('WORKBENCH_PORT');
+  expect(() => workbenchPort('not-a-port')).toThrow('WORKBENCH_PORT');
+});
