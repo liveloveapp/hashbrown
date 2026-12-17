@@ -43,7 +43,7 @@ test('complete .NET entry point aggregates three serial Jest suites and orders r
   expect([...targets.test.dependsOn].sort()).toEqual(
     suites.map((suite) => `test-${suite}`).sort(),
   );
-  expect(targets['test-runtime'].dependsOn).toContain('build');
+  expect(targets['test-runtime'].dependsOn).toEqual(['build']);
   expect(targets['test-package'].dependsOn).toContain('test-runtime');
   for (const suite of suites) {
     expect(targets[`test-${suite}`].executor).toBe('nx:run-commands');

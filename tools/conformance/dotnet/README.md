@@ -586,7 +586,9 @@ browser times and the slowest journey on each shard. A partial run cannot
 satisfy PR Gate. Use the numbered artifacts for diagnosis.
 
 The runtime Jest suite has separate Nx cache keys for the projects, approval,
-recovery and sessions partitions. New files in the runtime inventory default to
+recovery and sessions partitions. The runtime runner builds once, then runs
+approval, recovery and sessions concurrently with separate PostgreSQL
+databases. All three must pass. New files in the runtime inventory default to
 the projects runner. It must finish runtime before package tests, so budget
 for both when balancing the lanes. Keep the ownership test and the balance in
 sync when moving a slow fixture.

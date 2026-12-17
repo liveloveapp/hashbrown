@@ -255,11 +255,30 @@ jobs:
         if: matrix.lane == 'starter'
         run: npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p dotnet-starter --parallel=3
 
-      - name: Validate runtime partition
-        if: matrix.lane == 'approval' || matrix.lane == 'recovery' || matrix.lane == 'sessions'
-        env:
-          HASHBROWN_RUNTIME_PARTITION: ${{ matrix.lane }}
-        run: npx nx test-runtime dotnet-conformance
+      - name: Validate runtime partitions
+        if: matrix.lane == 'runtime'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Build once before any worker reads the shared runtime. Each
+          # partition keeps its own database, Jest process and Nx cache key.
+          npx nx build dotnet-conformance
+          partitions=(approval recovery sessions)
+          for partition in "${partitions[@]}"; do
+            docker exec hashbrown-postgres createdb -U postgres "runtime_$partition"
+          done
+          pids=()
+          for partition in "${partitions[@]}"; do
+            HASHBROWN_RUNTIME_PARTITION="$partition" \
+              DOTNET_TEST_POSTGRES="${DOTNET_TEST_POSTGRES%Database=postgres}Database=runtime_$partition" \
+              npx nx test-runtime dotnet-conformance --excludeTaskDependencies &
+            pids+=("$!")
+          done
+          status=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || status=1
+          done
+          exit "$status"
 
       - name: Qualify and smoke the affected public .NET starter
         if: matrix.lane == 'starter' && steps.setup.outputs.starter == 'true'
