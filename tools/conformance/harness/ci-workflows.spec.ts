@@ -146,6 +146,10 @@ test('ordinary previews and production still await validation and PR Gate requir
 
   expect(jobs.preview.needs).toEqual(['ci', 'targets']);
   expect(jobs.production.needs).toEqual(['ci', 'targets']);
+  for (const job of [jobs.preview, jobs.production]) {
+    expect(job.if).toContain("needs.ci.result == 'success'");
+    expect(job.if).toContain("needs.targets.result == 'success'");
+  }
   expect(jobs.targets.if).toContain(
     "contains(github.event.pull_request.labels.*.name, 'preview')",
   );
@@ -168,12 +172,11 @@ test('ordinary previews and production still await validation and PR Gate requir
   expect(jobs['pr-gate'].steps[0].run).toMatch(
     /if \[\[ "\$CI_RESULT" != "success" \]\]; then[\s\S]*?exit 1/,
   );
-  expect(jobs.ci.env.NX_CLOUD_ACCESS_TOKEN).toBe(
+  expect(jobs.validation.env.NX_CLOUD_ACCESS_TOKEN).toBe(
     "${{ github.ref == 'refs/heads/main' && github.ref_protected && github.event_name != 'pull_request' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}",
   );
-  expect(jobs.ci.steps).toContainEqual({
+  expect(jobs['dotnet-package'].steps).toContainEqual({
     name: 'Run required .NET package acceptance',
-    if: "steps.setup.outputs.dotnet == 'true'",
     run: 'npx nx package-pr-acceptance dotnet-conformance',
   });
 });
@@ -182,16 +185,18 @@ test('candidate cold recovery uses existing affected selection in an independent
   const { jobs } = readWorkflow('pr-main');
   const job = jobs['candidate-cold-recovery'];
 
-  expect(jobs.ci['timeout-minutes']).toBe(90);
-  expect(jobs.ci.outputs.dotnet).toBe('${{ steps.setup.outputs.dotnet }}');
+  expect(jobs.validation['timeout-minutes']).toBe(90);
+  expect(jobs.ci.outputs.dotnet).toBe('${{ needs.plan.outputs.dotnet }}');
   expect(job).toBeDefined();
-  expect(job.needs).toEqual(['ci']);
+  expect(job.needs).toEqual(['plan']);
   expect(job.if).toBe(
-    "${{ !cancelled() && needs.ci.result == 'success' && needs.ci.outputs.dotnet == 'true' }}",
+    "${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.dotnet == 'true' }}",
   );
   expect(job['runs-on']).toBe('ubuntu-latest');
   expect(job['timeout-minutes']).toBe(300);
-  expect(job.env.DOTNET_TEST_POSTGRES).toBe(jobs.ci.env.DOTNET_TEST_POSTGRES);
+  expect(job.env.DOTNET_TEST_POSTGRES).toBe(
+    jobs.validation.env.DOTNET_TEST_POSTGRES,
+  );
   const steps = job.steps as {
     uses?: string;
     with?: Record<string, unknown>;
@@ -300,14 +305,14 @@ test('full source .NET browser qualification has its own selected pinned uncache
   const job = workflow.jobs['dotnet-source-browser'];
 
   expect(job).toBeDefined();
-  expect(job.needs).toEqual(['ci']);
+  expect(job.needs).toEqual(['plan']);
   expect(job.if).toBe(
-    "${{ !cancelled() && needs.ci.result == 'success' && needs.ci.outputs.dotnet == 'true' }}",
+    "${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.dotnet == 'true' }}",
   );
   expect(job['runs-on']).toBe('ubuntu-latest');
   expect(job['timeout-minutes']).toBe(300);
   expect(job.env).toMatchObject({
-    DOTNET_TEST_POSTGRES: workflow.jobs.ci.env.DOTNET_TEST_POSTGRES,
+    DOTNET_TEST_POSTGRES: workflow.jobs.validation.env.DOTNET_TEST_POSTGRES,
     HASHBROWN_DOTNET_HOST_MODE: 'source',
     NX_NO_CLOUD: 'true',
     NX_DAEMON: 'false',
@@ -428,7 +433,7 @@ test('actual PR Gate Bash requires both independent .NET results and rejects unk
 
 test('feature dispatch retains full affected graph selection without weakening the eight-project source browser contract', () => {
   const workflow = readWorkflow('pr-main');
-  const selection = workflow.jobs.ci.steps.find(
+  const selection = workflow.jobs.plan.steps.find(
     (step: { id?: string }) => step.id === 'setup',
   );
   const config = readFileSync(
@@ -561,7 +566,7 @@ test('CI and npm validation jobs install only the exact historical SDK into an i
     'utf8',
   );
   const jobs = [
-    validation.jobs.ci,
+    validation.jobs.validation,
     validation.jobs['candidate-cold-recovery'],
     validation.jobs['dotnet-source-browser'],
     nightly.jobs.dotnet,
@@ -658,4 +663,128 @@ test('cold artifact upload preserves hidden allowlisted receipts without broaden
         expect(step.with?.['include-hidden-files']).toBeUndefined();
     }
   }
+});
+
+test('the same affected revisions and graph select every parallel validation job', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const setup = (job: typeof jobs.plan) =>
+    job.steps.find((step: { id?: string }) => step.id === 'setup');
+
+  expect(jobs.plan.outputs).toMatchObject({
+    base: '${{ steps.setup.outputs.base }}',
+    head: '${{ steps.setup.outputs.head }}',
+    dotnet: '${{ steps.setup.outputs.dotnet }}',
+  });
+  expect(setup(jobs.plan).run).toContain('$NX_BASE');
+  expect(setup(jobs.plan).run).toContain('$NX_HEAD');
+  expect(jobs.validation.needs).toEqual(['plan']);
+  expect(jobs.validation.env).toMatchObject({
+    NX_BASE: '${{ needs.plan.outputs.base }}',
+    NX_HEAD: '${{ needs.plan.outputs.head }}',
+  });
+  expect(setup(jobs.validation)).toEqual(setup(jobs.plan));
+  expect(jobs['dotnet-package'].needs).toEqual(['plan']);
+  expect(jobs['dotnet-package'].if).toBe(jobs['candidate-cold-recovery'].if);
+  expect(jobs['dotnet-package'].env.DOTNET_TEST_POSTGRES).toBe(
+    jobs.validation.env.DOTNET_TEST_POSTGRES,
+  );
+  expect(jobs['dotnet-package'].steps).toContainEqual(
+    expect.objectContaining({
+      uses: 'actions/upload-artifact@v7',
+      if: 'always()',
+      with: expect.objectContaining({
+        name: 'dotnet-package-acceptance',
+        'if-no-files-found': 'error',
+      }),
+    }),
+  );
+});
+
+test('validation requires the selected package suite before deployment or PR approval', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const join = jobs.ci.steps[0];
+  const passes = (
+    required: string,
+    result: string,
+    validation = 'success',
+    plan = 'success',
+  ) => {
+    try {
+      execFileSync('bash', ['-c', join.run], {
+        env: {
+          PATH: process.env['PATH'],
+          PLAN: plan,
+          VALIDATION: validation,
+          DOTNET: required,
+          PACKAGE_RESULT: result,
+        },
+        stdio: 'pipe',
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  expect(jobs.ci.needs).toEqual(['plan', 'validation', 'dotnet-package']);
+  expect(jobs.ci.if).toBe('${{ !cancelled() }}');
+  expect(join.env).toEqual({
+    PLAN: '${{ needs.plan.result }}',
+    VALIDATION: '${{ needs.validation.result }}',
+    DOTNET: '${{ needs.plan.outputs.dotnet }}',
+    PACKAGE_RESULT: '${{ needs.dotnet-package.result }}',
+  });
+  for (const selected of ['true', 'false', '', 'invalid']) {
+    for (const result of ['success', 'failure', 'skipped', 'cancelled', '']) {
+      expect(passes(selected, result)).toBe(
+        (selected === 'true' && result === 'success') ||
+          (selected === 'false' && result === 'skipped'),
+      );
+    }
+  }
+  for (const result of ['failure', 'skipped', 'cancelled', '']) {
+    expect(passes('true', 'success', result)).toBe(false);
+    expect(passes('true', 'success', 'success', result)).toBe(false);
+  }
+});
+
+test('Next restores only compiler caches for affected builds before Nx starts', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const steps = jobs.validation.steps as {
+    name: string;
+    uses?: string;
+    run?: string;
+    if?: string;
+    with?: Record<string, string>;
+  }[];
+  const cache = steps.find(
+    (step) => step.name === 'Cache Next.js compiler data',
+  );
+  const prepare = steps.find(
+    (step) => step.name === 'Initialize Next.js compiler cache',
+  );
+  const build = steps.findIndex(
+    (step) => step.name === 'Validate affected projects',
+  );
+
+  expect(cache?.uses).toBe('actions/cache@v6');
+  expect(cache?.if).toBe("steps.setup.outputs.website == 'true'");
+  expect(cache?.with?.path.trim().split('\n')).toEqual([
+    'www/.next/cache/turbopack',
+    'www/.next/cache/.tsbuildinfo',
+  ]);
+  const prefix = cache?.with?.['restore-keys'].trim();
+  expect(prefix).toContain('runner.os');
+  expect(prefix).toContain('runner.arch');
+  expect(prefix).toContain(
+    "hashFiles('.nvmrc', 'package-lock.json', 'www/next.config.ts', 'www/tsconfig.json')",
+  );
+  expect(cache?.with?.key).toBe(prefix + '${{ github.sha }}');
+  expect(prepare?.if).toBe(cache?.if);
+  expect(prepare?.run).toBe('mkdir -p www/.next/cache/turbopack');
+  const restore = steps.findIndex((step) => step === cache);
+  const initialize = steps.findIndex((step) => step === prepare);
+  expect(restore).toBeGreaterThanOrEqual(0);
+  expect(restore).toBeLessThan(initialize);
+  expect(initialize).toBeLessThan(build);
 });

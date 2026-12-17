@@ -270,3 +270,12 @@ for (const suite of ['harness', 'runtime', 'package'] as const) {
     }
   });
 }
+
+test('workflow edits invalidate conformance tests that check CI gates', () => {
+  const harness = project('tools/conformance');
+  const files = ['.github/workflows/pr-main.yml'];
+
+  const covered = includes(harness, 'test', files);
+
+  expect(covered).toEqual(files);
+});
