@@ -102,9 +102,20 @@ const records = Object.freeze(
 /** Returns the exact legal immutable expected inventory; it contains no execution claims. */
 export function candidateBrowserManifest(
   mode: CandidateBrowserMode,
+  shard?: string,
 ): readonly CandidateBrowserRecord[] {
   if (mode !== 'pilot' && mode !== 'all')
     throw new Error('Explicit candidate mode pilot or all required');
+  if (shard !== undefined) {
+    if (mode !== 'all' || !/^[1-4]\/4$/.test(shard))
+      throw new Error('Expected a single candidate shard 1/4 through 4/4');
+    // Keep each chat + responses pair together. Never partition by row count.
+    const start = (Number(shard[0]) - 1) * 2;
+    const pair = candidateBrowserCompositions.slice(start, start + 2);
+    return Object.freeze(
+      records.filter((record) => pair.includes(record.composition)),
+    );
+  }
   return mode === 'all'
     ? records
     : Object.freeze(

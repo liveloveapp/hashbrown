@@ -279,3 +279,23 @@ test('workflow edits invalidate conformance tests that check CI gates', () => {
 
   expect(covered).toEqual(files);
 });
+
+test('runtime lanes partition every source spec exactly once with isolated Nx keys', () => {
+  const { runtimeFiles } = require(
+    join(process.cwd(), 'tools/conformance/dotnet/test-suites'),
+  );
+  const { validationLanes } = require('./ci-selection');
+  const lanes = validationLanes(['dotnet-conformance:test-runtime']);
+  const target = project('tools/conformance/dotnet').data.targets?.[
+    'test-runtime'
+  ];
+
+  const groups = lanes.map((lane: string) => runtimeFiles(lane));
+
+  expect(lanes).toEqual(['projects', 'approval', 'recovery', 'sessions']);
+  expect(groups.every((group: string[]) => group.length > 0)).toBe(true);
+  expect(groups.flat().sort()).toEqual([...dotnetTestSuites.runtime].sort());
+  expect(runtimeFiles()).toEqual(dotnetTestSuites.runtime);
+  expect(() => runtimeFiles('typo')).toThrow();
+  expect(target?.inputs).toContainEqual({ env: 'HASHBROWN_RUNTIME_PARTITION' });
+});

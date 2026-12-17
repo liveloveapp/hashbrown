@@ -566,3 +566,27 @@ rows and raw provider captures across React/Angular, OpenAI/Azure and Chat
 Completions/Responses. Artifact isolation and Node HTTP primitive tests alone do
 not establish that browser qualification. Keep its actual results separate from
 the 54-case published-package live record above.
+
+### PR and main CI timing
+
+The full local targets keep their original scope. CI runs four source browser
+shards and four independent cold recovery shards. Each cold runner builds fresh
+archives and repeats all isolation checks and the observer control. It owns one
+framework and provider pair across both model APIs. Each runner has its own
+database and one Playwright worker with zero retries.
+
+The inventory job checks the uploaded results against an unfiltered Playwright
+listing and the complete candidate manifest. Its summary shows preparation and
+browser times and the slowest journey on each shard. A partial run cannot
+satisfy PR Gate. Use the numbered artifacts for diagnosis.
+
+The runtime Jest suite has separate Nx cache keys for the projects, approval,
+recovery and sessions partitions. New files in the runtime inventory default to
+the projects runner. Keep the file ownership test and the measured balance in
+sync when moving a slow fixture.
+
+The CI performance workflow compares the latest run with recent runs for the
+same event. Its summary includes queueing, aggregate runner time, dependency
+installation and cache restores. Check both elapsed time and runner minutes
+when adjusting concurrency. The report uses read-only Actions metadata and runs
+after CI completes.

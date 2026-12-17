@@ -3,7 +3,6 @@ import { isAbsolute, resolve } from 'node:path';
 import {
   candidateBrowserCompositions,
   candidateBrowserManifest,
-  type CandidateBrowserMode,
 } from './harness/candidate-browser-manifest';
 
 const mode = process.env['HASHBROWN_CANDIDATE_BROWSER_MODE'];
@@ -12,7 +11,10 @@ if (mode !== 'pilot' && mode !== 'all')
 const evidence = process.env['HASHBROWN_CANDIDATE_EVIDENCE'];
 if (!evidence || !isAbsolute(evidence))
   throw new Error('Explicit absolute candidate evidence directory required');
-const manifest = candidateBrowserManifest(mode as CandidateBrowserMode);
+const manifest = candidateBrowserManifest(
+  mode,
+  process.env['HASHBROWN_CANDIDATE_SHARD'],
+);
 const browserEnvironment: Record<string, string> = {};
 for (const key of [
   'PATH',

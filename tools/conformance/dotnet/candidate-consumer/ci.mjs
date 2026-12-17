@@ -96,7 +96,8 @@ function absolute(value) {
 }
 
 /** Defines the exact independent Nx process order, immutable pointer bindings and finite phase budgets. */
-export function candidateCiPlan(npmPointer, nugetPointer) {
+export function candidateCiPlan(npmPointer, nugetPointer, shard) {
+  candidateBrowserManifest('all', shard);
   absolute(npmPointer);
   absolute(nugetPointer);
   assert.notEqual(
@@ -115,7 +116,12 @@ export function candidateCiPlan(npmPointer, nugetPointer) {
         600_000,
       ],
       ['isolation', 'candidate-consumer-check', shared, 600_000],
-      ['browser', 'candidate-recovery-browser', shared, 14_400_000],
+      [
+        'browser',
+        'candidate-recovery-browser',
+        shard ? [...shared, '--shard=' + shard] : shared,
+        14_400_000,
+      ],
     ].map(([name, target, flags, timeoutMs]) =>
       Object.freeze({
         name,
@@ -134,7 +140,7 @@ export function candidateCiPlan(npmPointer, nugetPointer) {
 }
 
 /** Rejects partial, renamed or invented isolation/browser results rather than inferring success from phase exit status. */
-export function validateCandidateCiReceipts({ isolation, browser }) {
+export function validateCandidateCiReceipts({ isolation, browser, shard }) {
   assert.equal(
     isolation?.kind,
     'source-candidate-isolation',
@@ -162,8 +168,17 @@ export function validateCandidateCiReceipts({ isolation, browser }) {
     'Actual browser outcome receipt required',
   );
   assert.equal(browser.mode, 'all', 'Full browser all mode required');
-  const manifest = candidateBrowserManifest('all');
-  assert.equal(manifest.length, 372, 'Reviewed browser372 manifest required');
+  assert.equal(
+    browser.shard,
+    shard,
+    'Browser shard differs from requested scope',
+  );
+  const manifest = candidateBrowserManifest('all', shard);
+  assert.equal(
+    manifest.length,
+    shard ? 93 : 372,
+    'Reviewed browser manifest required',
+  );
   assert.ok(
     Array.isArray(browser.manifest) && Array.isArray(browser.outcomes),
     'Actual browser manifest/outcomes required',
@@ -544,11 +559,15 @@ async function requireSuccessfulEvidence(context, selected) {
     anchors[rawPointer],
     'Raw NuGet pointer hash differs',
   );
-  const expected = candidateBrowserManifest('all');
+  const expected = candidateBrowserManifest('all', context.shard);
   const manifest = await json(path.join(browserRoot, 'manifest.json'));
   assert.deepEqual(
     manifest,
-    { mode: 'all', records: expected },
+    {
+      mode: 'all',
+      ...(context.shard ? { shard: context.shard } : {}),
+      records: expected,
+    },
     'Actual all-mode support manifest differs',
   );
   const provenance = await json(path.join(browserRoot, 'run-provenance.json'));
@@ -556,6 +575,11 @@ async function requireSuccessfulEvidence(context, selected) {
     provenance.kind,
     'source-candidate-browser',
     'Actual browser provenance required',
+  );
+  assert.equal(
+    provenance.shard,
+    context.shard,
+    'Browser provenance shard differs',
   );
   assert.equal(provenance.mode, 'all', 'Actual full provenance mode required');
   assert.equal(
@@ -593,6 +617,7 @@ async function requireSuccessfulEvidence(context, selected) {
   );
   validateCandidateCiReceipts({
     isolation,
+    shard: context.shard,
     browser: await json(path.join(browserRoot, 'outcomes.json')),
   });
   const spawns = await lines(path.join(browserRoot, 'spawns.jsonl'));
@@ -709,8 +734,9 @@ async function requireSuccessfulEvidence(context, selected) {
   await lines(path.join(browserRoot, 'observer-positive-proxy.jsonl'));
 }
 
-/** Runs fresh preparation, isolation and the full matrix once, preserving original, export and cleanup errors independently. */
-export async function runCandidateCi({ evidenceDirectory }, seams = {}) {
+/** Runs fresh preparation, isolation and the requested matrix scope once, preserving original, export and cleanup errors independently. */
+export async function runCandidateCi({ evidenceDirectory, shard }, seams = {}) {
+  candidateBrowserManifest('all', shard);
   absolute(evidenceDirectory);
   await fs.mkdir(path.dirname(evidenceDirectory), { recursive: true });
   assert.equal(
@@ -727,6 +753,7 @@ export async function runCandidateCi({ evidenceDirectory }, seams = {}) {
   const errors = [];
   const report = {
     kind: 'source-candidate-ci',
+    shard,
     status: 'failed',
     phases: [],
     files: [],
@@ -771,6 +798,7 @@ export async function runCandidateCi({ evidenceDirectory }, seams = {}) {
     await fs.mkdir(phaseLogDirectory);
     const context = Object.freeze({
       ownedRoot,
+      shard,
       evidenceDirectory,
       phaseLogDirectory,
       npmPointer: path.join(ownedRoot, 'npm.json'),
@@ -799,6 +827,7 @@ export async function runCandidateCi({ evidenceDirectory }, seams = {}) {
       for (const phase of candidateCiPlan(
         context.npmPointer,
         context.nugetPointer,
+        shard,
       )) {
         const record = {
           name: phase.name,
@@ -841,6 +870,7 @@ export async function runCandidateCi({ evidenceDirectory }, seams = {}) {
         'Exactly one actual browser outcome report required',
       );
       validateCandidateCiReceipts({
+        shard,
         isolation: JSON.parse(
           await fs.readFile(
             path.join(isolation[0].root, 'isolation-evidence.json'),
@@ -933,10 +963,10 @@ if (
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   try {
-    assert.equal(
-      process.argv.length,
-      3,
-      'One explicit --evidence argument required',
+    assert.ok(
+      process.argv.length === 3 ||
+        (process.argv.length === 4 && process.argv[3].startsWith('--shard=')),
+      'Expected --evidence and optional --shard',
     );
     assert.ok(
       process.argv[2].startsWith('--evidence='),
@@ -945,6 +975,7 @@ if (
     console.log(
       JSON.stringify(
         await runCandidateCi({
+          shard: process.argv[3]?.slice('--shard='.length),
           evidenceDirectory: process.argv[2].slice('--evidence='.length),
         }),
       ),
