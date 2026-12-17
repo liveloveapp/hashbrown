@@ -123,17 +123,52 @@ export async function verifyGuidedWorkbench(
       Math.max(...overflow),
       framework + '/' + lesson.id + ' at 320px',
     ).toBeLessThanOrEqual(1);
-    if (['tools', 'ui-chatbot', 'local-models'].includes(lesson.id)) {
-      // The final, changed step must be visible without scrolling the player.
+    if (
+      [
+        'tools',
+        'ui-chatbot',
+        'local-models',
+        'generative-ui',
+        'streaming',
+      ].includes(lesson.id)
+    ) {
       const before = await play.boundingBox();
-      await panel.getByRole('button', { name: 'Previous step' }).click();
-      await panel.getByRole('button', { name: 'Next step' }).click();
       const content = panel.locator('.wb-result-content');
-      await expect(content.locator('.wb-summary li').last()).toBeInViewport({
-        ratio: 0.99,
-      });
+      const advance = async (name: 'Next step' | 'Previous step') => {
+        await panel.getByRole('button', { name }).click();
+        // Wait for the framework to replace the old list before asserting on it.
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) =>
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => resolve()),
+              ),
+            ),
+        );
+      };
+      const lastItem = content.locator('.wb-summary li:visible').last();
+      if (lesson.id === 'generative-ui' || lesson.id === 'streaming') {
+        const turn =
+          lesson.id === 'streaming' && framework === 'angular' ? 2 : 1;
+        await panel
+          .getByRole('button', { name: 'Turn ' + turn, exact: true })
+          .click();
+        for (let step = 2; step <= 6; step++) {
+          await advance('Next step');
+          if (step >= 5) await expect(lastItem).toBeInViewport({ ratio: 0.99 });
+        }
+        await advance('Previous step');
+      } else {
+        await advance('Previous step');
+        await advance('Next step');
+      }
+      await expect(lastItem).toBeInViewport({ ratio: 0.99 });
       expect((await play.boundingBox())?.y).toBe(before?.y);
-      await content.evaluate((element) => (element.scrollTop = 0));
+      await content.hover();
+      await page.mouse.wheel(0, -600);
+      await expect
+        .poll(() => content.evaluate((element) => element.scrollTop))
+        .toBe(0);
       await header
         .getByRole('button', { name: 'Inspect', exact: true })
         .click();
