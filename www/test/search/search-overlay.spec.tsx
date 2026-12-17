@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { expect, test, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { SearchOverlay } from '../../src/components/search/SearchOverlay';
 // Keep panel compilation outside the deadlines for dialog interaction tests.
 import '../../src/components/search/SearchPanel';
@@ -21,28 +21,14 @@ const INDEX = {
 /** Allow React's lazy boundary to resolve when the dialog opens. */
 const LAZY_LOAD = { timeout: 10_000 };
 
-const mounted: Root[] = [];
-
-/**
- * Undo the previous test: unmount its roots, restore globals and clear the
- * DOM. Tests start with this (through `stubFetch`) rather than relying on an
- * after-hook, so a failed test can't leak into the next one.
- */
-function reset() {
-  act(() => mounted.splice(0).forEach((root) => root.unmount()));
-  vi.unstubAllGlobals();
-  document.body.replaceChildren();
-}
-
-/**
- * Reset, then stub `fetch`: the index URL answers with `indexResponse()`
- * (the `INDEX` by default); chat requests hang unless a response is supplied.
- */
+/** Stub index and chat responses for the lifetime of one overlay. */
 function stubFetch(
   indexResponse: () => Response = () => Response.json(INDEX),
   chatResponse?: () => Response,
 ) {
-  reset();
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
   const chatBodies: string[] = [];
   const fetchMock = vi.fn(
     async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -63,7 +49,13 @@ function mount(): { trigger: HTMLButtonElement } {
   const container = document.createElement('div');
   document.body.replaceChildren(trigger, container);
   const root = createRoot(container);
-  mounted.push(root);
+  // Keep jsdom and fetch alive while React drains passive effects, including
+  // those from the final test in this file.
+  onTestFinished(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    trigger.remove();
+  });
   act(() => root.render(<SearchOverlay />));
   return { trigger };
 }
@@ -270,6 +262,19 @@ test('blank queries and duplicate submissions never send a second request', asyn
   ).not.toBeNull();
 });
 
+/** Flush the runtime's deferred error notifications inside React's act scope. */
+async function submitFailedSearch() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    await act(async () => {
+      queryInput()?.form?.requestSubmit();
+      await vi.runAllTimersAsync();
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 test('a failed search stream still lets readers follow an API match', async () => {
   stubFetch(
     undefined,
@@ -283,7 +288,7 @@ test('a failed search stream still lets readers follow an API match', async () =
   await open();
   type('useUiChat React');
 
-  await act(async () => queryInput()?.form?.requestSubmit());
+  await submitFailedSearch();
   await vi.waitFor(() =>
     expect(dialog()?.querySelector('[role="status"]')).not.toBeNull(),
   );
@@ -305,7 +310,7 @@ test('keyword results can be refined and cleared when chat is offline', async ()
   await open();
   type('components');
 
-  await act(async () => queryInput()?.form?.requestSubmit());
+  await submitFailedSearch();
   await vi.waitFor(() => expect(dialog()?.querySelector('a')).not.toBeNull());
 
   expect(dialog()?.querySelector('a')?.getAttribute('href')).toBe(
@@ -335,10 +340,28 @@ test('keyword search ranks an exact qualified API name above partial matches', a
   await open();
   type(' S.STRING ');
 
-  await act(async () => queryInput()?.form?.requestSubmit());
+  await submitFailedSearch();
   await vi.waitFor(() => expect(dialog()?.querySelector('a')).not.toBeNull());
 
   expect(dialog()?.querySelector('a')?.getAttribute('href')).toBe(
     '/api/core/s.string',
   );
+});
+
+test('an open overlay releases its root and listeners before jsdom teardown', async () => {
+  // Vitest finishes in reverse registration order, after the mount cleanup.
+  onTestFinished(async () => {
+    expect(dialog()).toBeNull();
+    expect(document.body.childElementCount).toBe(0);
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent(SEARCH_OVERLAY_OPEN_EVENT));
+    });
+    expect(dialog()).toBeNull();
+  });
+  stubFetch();
+  mount();
+
+  await open();
+
+  expect(dialog()).not.toBeNull();
 });
