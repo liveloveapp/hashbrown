@@ -1,6 +1,12 @@
-## 0.10.0-rc.0 (2026-12-16)
+## 0.10.0-rc.1 (2026-12-17)
 
-This release candidate is available on npm under `next`. Install the same version of core, your framework package and your server adapter. For example, a React application using OpenAI can run `npm install @hashbrownai/core@0.10.0-rc.0 @hashbrownai/react@0.10.0-rc.0 @hashbrownai/openai@0.10.0-rc.0`.
+This release candidate is available on npm under `next`. Install the same version of core, your framework package and your server adapter. For example, a React application using OpenAI can run `npm install @hashbrownai/core@0.10.0-rc.1 @hashbrownai/react@0.10.0-rc.1 @hashbrownai/openai@0.10.0-rc.1`. The migration steps from rc.0 still apply.
+
+- Core preserves the original error as `cause` when tool schema normalization or string pattern compilation fails.
+- Angular uses the updated package build and declares its runtime dependency on `tslib`.
+- Recovery tests now check that resuming a cancelled tool call leaves the original step metadata intact.
+
+## 0.10.0-rc.0 (2026-12-16)
 
 ### Breaking changes
 
