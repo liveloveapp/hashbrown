@@ -2,7 +2,10 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { createWorkbenchStore } from '../examples/quickstart/runtime/workbench';
 import { getWorkbenchLesson } from '../examples/quickstart/runtime/workbench-lessons';
-import { mountWorkbench } from '../examples/quickstart/runtime/workbench-view';
+import {
+  canAcceptSummary,
+  mountWorkbench,
+} from '../examples/quickstart/runtime/workbench-view';
 
 const plan = { title: 'Returns', steps: ['Check receipt', 'Issue refund'] };
 const proposals = [
@@ -67,6 +70,36 @@ function player(
 }
 
 for (const framework of ['React', 'Angular'] as const) {
+  test.each(['tools', 'ui-kits', 'structured-output'] as const)(
+    framework +
+      ' %s reads back the saved plan without offering a duplicate revision',
+    (id) => {
+      const { store, label, state, complete } = player(id, framework);
+      complete();
+      store.accept(plan);
+      const copy = { ...plan, steps: [...plan.steps] };
+
+      complete('SummaryCard', copy);
+      const snapshot = store.getSnapshot();
+      const origin = { turn: snapshot.turn, revision: 1 };
+
+      expect([state(), label()]).toEqual([
+        'Complete',
+        'Saved plan · Revision 1',
+      ]);
+      expect(canAcceptSummary(snapshot, origin, copy, false)).toBe(false);
+      expect(store.canAcceptPlan()).toBe(false);
+      expect(store.accept(copy)).toBe(false);
+      expect(store.getSnapshot().application.revision).toBe(1);
+
+      const edit = { ...copy, steps: [...copy.steps].reverse() };
+      complete('SummaryCard', edit);
+      expect(label()).toBe('Proposed update');
+      expect(store.accept(edit)).toBe(true);
+      expect(store.getSnapshot().application.revision).toBe(2);
+    },
+  );
+
   test.each(proposals)(
     framework + ' %s distinguishes proposal, acceptance and historical review',
     (id) => {
@@ -150,4 +183,124 @@ test('a preview, incomplete plan or truncated run never claims to be a proposal'
     expect(item.state()).not.toBe('Proposed');
     expect(item.label()).toBeUndefined();
   }
+});
+
+function planPlayer(framework: 'React' | 'Angular') {
+  const { result, complete, store } = player('ui-chatbot', framework);
+  const content = result.querySelector<HTMLElement>('.wb-result-content');
+  const output = result.querySelector('.wb-result-output');
+  const card = document.createElement('article');
+  card.className = 'wb-summary';
+  card.innerHTML = '<ol><li>Check receipt</li><li>Issue refund</li></ol>';
+  const item = card.querySelector('li:last-child');
+  if (!content || !output || !item) throw new Error('Missing plan elements');
+  Object.defineProperty(content, 'clientHeight', { value: 120 });
+  vi.spyOn(content, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 240, 120),
+  );
+  Object.defineProperty(item, 'offsetHeight', { value: 45 });
+  vi.spyOn(item, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 145, 240, 45),
+  );
+  return { content, complete, store, item, render: () => output.append(card) };
+}
+
+const paint = () => new Promise(requestAnimationFrame);
+
+test('the live player reveals the last plan item without moving a reader who scrolled', async () => {
+  const { content, complete, store, render } = planPlayer('React');
+  render();
+
+  complete();
+  await paint();
+  const follow = content.scrollTop;
+  store.accept(plan);
+  await paint();
+  content.scrollTop = 12;
+  complete('PlanReading');
+  await paint();
+
+  expect(follow).toBeGreaterThanOrEqual(70);
+  expect(content.scrollTop).toBe(12);
+});
+
+test('the player follows Angular when the plan first renders after the first frame', async () => {
+  const { content, complete, render } = planPlayer('Angular');
+
+  complete();
+  await paint();
+  render();
+  await paint();
+
+  expect(content.scrollTop).toBeGreaterThanOrEqual(70);
+});
+
+test('a delayed plan never moves a reader who scrolled between frames', async () => {
+  const { content, complete, render } = planPlayer('Angular');
+
+  complete();
+  await paint();
+  render();
+  content.scrollTop = 12;
+  await paint();
+
+  expect(content.scrollTop).toBe(12);
+});
+
+test('a shorter intermediate card can clamp the scroll position before the next plan paints', async () => {
+  const { content, complete, render } = planPlayer('Angular');
+  render();
+  complete();
+  await paint();
+  await paint();
+
+  complete('PlanReading');
+  content.scrollTop = 0;
+  await paint();
+  await paint();
+
+  expect(content.scrollTop).toBeGreaterThanOrEqual(70);
+});
+
+test('an existing Angular list can gain another row after the first frame', async () => {
+  const { content, complete, render, item } = planPlayer('Angular');
+  render();
+  vi.mocked(item.getBoundingClientRect).mockReturnValue(
+    new DOMRect(0, 20, 240, 45),
+  );
+
+  complete();
+  await paint();
+  vi.mocked(item.getBoundingClientRect).mockReturnValue(
+    new DOMRect(0, 145, 240, 45),
+  );
+  await paint();
+
+  expect(content.scrollTop).toBeGreaterThanOrEqual(70);
+});
+
+test('scrolling up while a replacement plan renders cancels the pending follow', async () => {
+  const { content, complete, render } = planPlayer('React');
+  render();
+  complete();
+  await paint();
+
+  complete('PlanReading');
+  content.dispatchEvent(new WheelEvent('wheel', { deltaY: -40 }));
+  content.scrollTop = 0;
+  await paint();
+
+  expect(content.scrollTop).toBe(0);
+});
+
+test('the player stops waiting for a missing plan after two frames', async () => {
+  const { content, complete, render } = planPlayer('Angular');
+
+  complete();
+  await paint();
+  await paint();
+  render();
+  await paint();
+
+  expect(content.scrollTop).toBe(0);
 });

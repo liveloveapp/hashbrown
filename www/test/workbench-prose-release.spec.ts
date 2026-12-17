@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import { createWorkbenchStore } from '../examples/quickstart/runtime/workbench';
+import type { WorkbenchCapture } from '../examples/quickstart/runtime/workbench-capture';
 import {
   workbenchMarkdownSource,
   workbenchRecipePrompts,
@@ -84,6 +85,30 @@ test('stopping between a transport chunk and the next SDK observation keeps the 
 });
 
 for (const sdk of ['react', 'angular'] as const) {
+  test(
+    sdk +
+      ' Prose stops with readable checklist text instead of a dangling marker',
+    () => {
+      const capture: WorkbenchCapture = JSON.parse(
+        readFileSync(
+          resolve(
+            import.meta.dirname,
+            '../public/video/docs/canonical-workbench-prose-' +
+              sdk +
+              '-capture.json',
+          ),
+          'utf8',
+        ),
+      );
+
+      const stopped = capture.events.find((frame) => frame.kind === 'cancel');
+
+      expect(stopped?.turn).toBe(2);
+      expect(stopped?.json).toMatch(/\n2[.)]\s+\S+\s+\S+/);
+      expect(stopped?.json.trim()).not.toMatch(/\n\d+[.)]?$/);
+    },
+  );
+
   test(
     sdk +
       ' Prose highlights the renderer and completion state instead of the recorder',

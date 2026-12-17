@@ -33,6 +33,8 @@ const focuses = [
   'handler',
   'continuation',
   'component',
+  'selectStepsCard',
+  'selectPlanReading',
   'schema',
   'plan',
   'markdown',

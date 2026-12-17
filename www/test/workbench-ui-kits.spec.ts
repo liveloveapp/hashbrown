@@ -225,7 +225,8 @@ test('preserves previous component identity and immutable kit metadata on later 
   ).toBe('StepsCard');
   expect(previous?.uiComponent).toBe('StepsCard');
   expect(store.getSnapshot().frame?.uiComponent).toBe('SummaryCard');
-  expect(store.accept(plan)).toBe(true);
+  expect(store.accept(plan)).toBe(false);
+  expect(store.getSnapshot().application.revision).toBe(1);
 });
 
 test('pins the actual SDK kit wrapper schema using the same shared props and descriptions', () => {

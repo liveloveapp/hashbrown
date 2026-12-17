@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { openPopover } from './workbench-popover';
+import { openPopover } from './menus/popover';
 import { WorkbenchPanel } from '../src/components/workbench/WorkbenchPanel';
 import { useSiteConfig } from '../src/components/use-site-config';
 import {

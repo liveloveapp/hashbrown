@@ -7,7 +7,8 @@ import linker from '@angular/compiler-cli/linker/babel';
 import { needsLinking } from '@angular/compiler-cli/linker';
 import { createRequire } from 'node:module';
 import { externalizeQuickJsWasm } from './workbench-wasm';
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { workbenchFavicon } from './workbench-favicon';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'vite';
 import {
@@ -41,6 +42,10 @@ for (const name of [
 cpSync(
   resolve('www/public/image/logo/brand-mark.svg'),
   resolve(work, 'public/hashbrown.svg'),
+);
+writeFileSync(
+  resolve(work, 'public/favicon.ico'),
+  workbenchFavicon(readFileSync(resolve('www/public/image/logo/favicon.png'))),
 );
 const sourceAssets = new Map<string, string>();
 mkdirSync(resolve(work, 'public/captures'), { recursive: true });
