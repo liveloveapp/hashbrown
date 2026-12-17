@@ -249,6 +249,13 @@
       },
       "dependsOn": ["workbench-build"]
     },
+    "workbench-release-check": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --import tsx www/src/tools/verify-workbench-release.ts"
+      }
+    },
     "workbench-e2e": {
       "executor": "nx:run-commands",
       "cache": false,

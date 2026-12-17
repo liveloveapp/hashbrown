@@ -61,60 +61,79 @@ export function workbenchScriptedSource(
   return scripted[lesson].source;
 }
 
-/** Short Live introductions describe the actual first action and the evidence to follow. */
+/** The behavior to look for in each lesson's result. */
 export const lessonPrompts: Record<WorkbenchLessonId, string> = {
-  'schema-interop': 'Compare the model schema with the order ownership check.',
+  'schema-interop':
+    'Both order IDs fit the schema. The app checks which order belongs to this customer.',
   'conversation-recovery':
-    'Recover a return label after the original connection drops.',
+    'A carrier receipt lets the app recover a label without issuing a second one.',
   'expose-markdown':
-    'The model supplies Markdown. The application configures citations.',
-  'sources-attribution': 'Trace each return requirement to its source.',
+    'The model supplies Markdown children. The app controls citations and the caret.',
+  'sources-attribution':
+    'Two answers can share a source and still keep separate attributions.',
   'provider-code-execution':
-    'Inspect a provider calculation and its generated refund file.',
-  'tool-grouping': 'Three order lookups return two matches and one error.',
+    'Scripted provider events carry code, its output and a file reference. The browser displays all three.',
+  'tool-grouping':
+    'Hashbrown groups two successful lookups and keeps the failed order visible.',
   subagents:
-    'Two calls to Returns check the return window and receipt requirement in parallel.',
-  'http-retries': 'The endpoint rejects the first attempt with HTTP 429.',
-  tools: 'Draft a plan, then accept it to use it in a follow-up.',
-  prose: 'Include a URL to try inline citations.',
-  'first-plan': 'Describe a goal to stream a two-step plan.',
-  conversation: 'Name your plan, then ask about it in a follow-up.',
+    'Two Returns calls finish out of order. Each run ID links a reply to the right call.',
+  'http-retries':
+    'Retry-After sets the delay. The retry budget limits how long the app can wait.',
+  tools: 'The model calls readContext to read the last plan you accepted.',
+  prose: 'Hashbrown connects a citation to its URL as the Markdown streams in.',
+  'first-plan':
+    'The model fills a two-step plan card. The preview leaves app state unchanged.',
+  conversation:
+    'Hashbrown includes earlier messages when the model answers a follow-up.',
   'system-instructions':
-    'Send the sample prompt to compare browser instructions with server policy.',
+    'The server replaces the browser’s garden instructions with its own demo plan.',
   'generative-ui':
-    'Describe a plan, then review the proposed card before accepting it.',
+    'The model selects a registered card. Only accepting it changes the plan.',
   'structured-output':
-    'Ask for a plan to see the typed fields that drive the card.',
+    'The model returns typed fields. The app decides how to display them.',
   streaming:
-    'Send the sample prompt to follow the title and steps as they arrive.',
-  schemas: 'Generate a plan to compare its fields with the response schema.',
-  debugging: 'Send a denied request, then clear the denial and retry.',
+    'The title streams as text. Each step appears once its string is complete.',
+  schemas:
+    'The response schema defines the title and steps the model can return.',
+  debugging:
+    'A denied request stops before the model runs. The retry has its own HTTP response.',
   'request-transformation':
-    'Send a prompt to compare the incoming and transformed requests.',
-  decisions: 'Ask what should happen next, then review the suggested action.',
-  predictions: 'Generate suggestions based on the current plan.',
+    'The server adds policy to the provider request while preserving the conversation.',
+  decisions:
+    'The model scores a suggested action. The app waits for your choice.',
+  predictions: 'A context ID ties suggestions to the plan that prompted them.',
   'ui-selection':
-    'Describe what you need to see, then review the proposed view.',
-  'ui-kits': 'Ask for a plan to see which registered card renders it.',
-  'ui-chatbot': 'Accept a proposal, then ask the assistant to read it back.',
+    'A confidence threshold determines whether the app suggests a view. You can still choose one.',
+  'ui-kits':
+    'The component kit limits the model to a summary card or an ordered list.',
+  'ui-chatbot':
+    'The follow-up displays the accepted plan without creating another revision.',
   'message-history':
-    'Start a conversation to keep, clear and restore its messages.',
-  'save-text-conversations': 'Select a slot to load or save a conversation.',
-  'agent-decisions': 'Send a request and follow it to the selected handler.',
+    'The next request includes only the messages retained in SDK history.',
+  'save-text-conversations':
+    'Selecting a saved conversation leaves the current chat intact until you load it.',
+  'agent-decisions':
+    'The model proposes a route. A server handler replies or asks for clarification.',
   'json-parser':
-    'Send the prompt to compare raw JSON with the parsed document.',
-  'natural-forms': 'Generate a draft, review its fields and apply your edits.',
+    'Partial fields appear before the app can validate the complete JSON document.',
+  'natural-forms':
+    'The model drafts a plan. Only applying the reviewed fields updates the app.',
   'shared-state':
-    'Edit the plan title and follow the shared state during a reply.',
-  activities: 'Ask for an explanation to follow the agent’s progress.',
-  interrupts: 'Send the sample prompt, then respond to the approval request.',
-  'javascript-runtime': 'Choose a script to run in QuickJS.',
+    'The agent receives the current plan title and updates its status as the reply streams.',
+  activities:
+    'Activity events report the agent’s progress without executing the plan.',
+  interrupts:
+    'The agent pauses for approval. Hashbrown sends the answers on the same turn.',
+  'javascript-runtime':
+    'QuickJS runs JavaScript against the functions the app exposes. No model is involved.',
   'local-models':
-    'Check browser support and prepare the local model before sending.',
-  'public-endpoint': 'Check access and start a local demo session.',
-  'server-threads': 'Load a saved thread before sending a follow-up.',
+    'Chrome runs the model on device. Hashbrown streams the result into a plan card.',
+  'public-endpoint':
+    'The server checks the session and thread owner before allowing access.',
+  'server-threads':
+    'A version check protects a newer save when two sessions edit the same thread.',
   'production-recovery':
-    'Attach the thread to inspect and resume a pending run.',
+    'Attach the thread to restore a pending approval. The server records a receipt when the plan is applied.',
 };
 
 /** Run choices reflect whether the user can edit input or vary a scenario. */

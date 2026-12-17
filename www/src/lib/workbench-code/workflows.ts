@@ -69,6 +69,7 @@ next();`;
 );
 if (!thread) return res.sendStatus(404);`,
           'ownerId',
+          '404',
         ),
         restore: example(`${chat}.setMessages(thread.messages);`),
         save: example(save, 'expectedVersion'),

@@ -64,7 +64,14 @@ ${component}
   ${code('tools', 'call')}
   ${code('tools', 'continuation')}
 }
-function orders(calls: Chat.ServerToolCall[], messages: Chat.AnyMessage[]) {
+type Selection = ${react ? "import('@hashbrownai/react').UseUiDecisionCandidatesResult" : "import('@hashbrownai/angular').UiDecisionResourceCandidatesRef"};
+function selectedConfidence(this: {selection: Selection}, selection: Selection): number | null {
+  ${code('ui-selection', 'decision')}
+  return confidence;
+}
+
+function orders(message: Chat.AnyMessage, messages: Chat.AnyMessage[]) {
+  if (message.role !== 'assistant') return;
   ${code('tool-grouping', 'handler')}
   for(const row of rows) {
     const showFailure = (id: string, message?: string) => {};
@@ -84,7 +91,7 @@ function markdown() {
   ${code('expose-markdown', 'parse')}
 }
 ${react ? 'function Prose() {' : 'class Prose {'}
-  ${code('prose', 'markdown')}
+  ${code('prose', 'request')}
   ${react ? 'const showReference = () => {}; const message = {content:""}; return (' + code('prose', 'render') + ');' : ''}
 }
 function local() {

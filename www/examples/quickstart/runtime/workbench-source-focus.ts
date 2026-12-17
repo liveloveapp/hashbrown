@@ -37,6 +37,8 @@ const focuses = [
   'selectPlanReading',
   'schema',
   'plan',
+  'partialTitle',
+  'firstStep',
   'markdown',
   'parse',
   'render',

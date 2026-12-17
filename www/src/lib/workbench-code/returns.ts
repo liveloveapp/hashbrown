@@ -19,23 +19,25 @@ export function returnsExamples(react: boolean, lesson: string): Examples {
     case 'tool-grouping':
       return {
         request: example(
-          `if (message.role === 'assistant') {
-  const calls = message.serverToolCalls ?? [];
-  const rows = groupServerToolCalls(calls);
-}`,
-          'serverToolCalls',
+          `${chat}.sendMessage({
+  role: 'user',
+  content: 'Check my last three orders.',
+});`,
         ),
         call: example(
-          `const start = {
-  type: EventType.TOOL_CALL_START,
-  toolCallName: 'lookupOrder',
+          `const result = {
+  type: EventType.TOOL_CALL_RESULT,
   toolCallId,
-  parentMessageId,
+  messageId: toolCallId + '-result',
+  role: 'tool',
+  content: JSON.stringify({ orderId: 1041 }),
 };`,
-          'toolCallName',
+          'TOOL_CALL_RESULT',
+          'content:',
         ),
         handler: example(
-          `const rows = groupServerToolCalls(calls, {
+          `const calls = message.serverToolCalls ?? [];
+const rows = groupServerToolCalls(calls, {
   labels: {
     lookupOrder: {
       group: calls =>
@@ -43,7 +45,7 @@ export function returnsExamples(react: boolean, lesson: string): Examples {
     },
   },
 });`,
-          'group:',
+          'groupServerToolCalls',
           'orders found',
         ),
         response: example(
@@ -271,7 +273,7 @@ with a receipt.[^policy]
       return {
         ...scripted,
         prompt: example(markdown),
-        component: example(markdown, 'citations:'),
+        component: example(markdown, 'exposeMarkdown'),
         parse: example(
           `const definition = markdownComponent({
   citations: true,

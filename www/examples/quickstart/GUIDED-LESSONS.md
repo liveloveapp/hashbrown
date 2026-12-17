@@ -71,3 +71,21 @@ npx nx workbench-check www
 npx nx e2e www
 npx nx test production-reference
 ```
+
+## Check a hosted release
+
+Run `npx nx workbench-release-check www` from the repository root with Playwright Chromium installed. The check opens each standalone lesson, docs embed, docs launcher and blog embed in both frameworks at desktop and phone widths. It uses reduced motion, blocks replay API requests, and checks the first step, Inspect, highlighted code, desktop full-file round trip, position and player dimensions. It leaves autoplay and subsequent turns to the dedicated playback checks.
+
+The default targets are `https://hashbrown.dev` and `https://workbench.hashbrown.dev`. For a paired deployment, set `DOCS_PRODUCTION_ORIGIN` and `NEXT_PUBLIC_WORKBENCH_ORIGIN` to the site and the workbench origin embedded by that site.
+
+```sh
+# Limit the run to two lessons and their placements.
+WORKBENCH_LESSONS=tools,prose npx nx workbench-release-check www
+
+# Send the sample prompts to the deployed model endpoints.
+WORKBENCH_LIVE=1 npx nx workbench-release-check www
+```
+
+Live incurs provider usage. It runs sequentially on the first desktop placement of each provider-backed lesson per framework and surface. The check approves the sample interrupt and verifies completion and Live source. Debugging must return its deliberate 403 before a successful retry. All other requests must return a provider response. Scripted scenarios, QuickJS, local models and separate server setups stay in Replay. Use the local fixture suite for detailed turn and state assertions.
+
+Review `dist/docs-workbench/release/report.json` for the origin pair, expected case count and results by path, SDK, width and lesson. A failure gives the command a nonzero exit status. Changed lesson IDs or a new teaching point should also update the actor and highlighted operation checked in `www/test/workbench-teaching.spec.ts`.
