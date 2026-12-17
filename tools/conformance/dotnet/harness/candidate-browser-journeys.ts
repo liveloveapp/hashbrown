@@ -72,8 +72,8 @@ import {
   type NativeToolPair,
 } from './native-wire';
 import {
-  startsObserverControl,
   type CandidateBrowserRecord,
+  startsObserverControl,
 } from './candidate-browser-manifest';
 import { runCandidateObserverPositiveControl } from './candidate-browser-observer-control';
 

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { diagramIdsIn, diagramTargetsIn } from '../src/lib/element-inventory';
 import {
+  diagramAuditGroups,
   type DiagramGeometry,
   geometryIssues,
   inventoryIssues,
@@ -114,4 +115,20 @@ test('discovers nested docs routes and ignores pages containing only code exampl
       },
     ]),
   ).toEqual([{ path: '/docs/react/concept/components', ids: ['components'] }]);
+});
+
+test('bounded diagram groups audit every page once at desktop and mobile widths', () => {
+  const pages = Object.freeze(['a', 'b', 'c', 'd', 'e']);
+
+  const groups = diagramAuditGroups(pages);
+
+  expect(groups).toHaveLength(4);
+  expect([...new Set(groups.map((group) => group.width))].sort()).toEqual([
+    1440, 320,
+  ]);
+  for (const width of [1440, 320]) {
+    const batches = groups.filter((group) => group.width === width);
+    expect(batches.flatMap((group) => group.pages).sort()).toEqual(pages);
+  }
+  expect(diagramAuditGroups(['only'])).toHaveLength(2);
 });
