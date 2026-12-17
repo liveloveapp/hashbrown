@@ -1,4 +1,4 @@
-## 0.10.0 (Unreleased)
+## 0.10.0 (2026-12-17)
 
 Update core, your framework package and your server adapter together. See the [React migration guide](www/content/docs/react/migrations/v0-10.md) or the [Angular migration guide](www/content/docs/angular/migrations/v0-10.md) for examples.
 
