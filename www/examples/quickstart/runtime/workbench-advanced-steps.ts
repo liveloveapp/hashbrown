@@ -81,7 +81,7 @@ function requestStep(item: TurnFrame, lesson: WorkbenchLessonId, show: Show) {
     const last: unknown = messages.at(-1);
     const tool = isRecord(last) && last.role === 'tool';
     show(
-      'request',
+      tool && lesson === 'natural-forms' ? 'continuation' : 'request',
       'Hashbrown',
       tool ? 'Sends the tool result' : 'Sends the conversation',
       tool

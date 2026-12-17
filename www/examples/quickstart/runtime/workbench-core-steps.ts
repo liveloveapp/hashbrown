@@ -333,7 +333,7 @@ function planSteps(lesson: WorkbenchLessonId, e: TurnEvidence) {
     step(
       e,
       title,
-      'parse',
+      'partialTitle',
       'Hashbrown',
       lesson === 'streaming' ? 'Streams the title' : 'Parses the title',
       'The title is available before the first step resolves.',
@@ -347,7 +347,7 @@ function planSteps(lesson: WorkbenchLessonId, e: TurnEvidence) {
     step(
       e,
       first,
-      'parse',
+      'firstStep',
       'Hashbrown',
       'Resolves the first step',
       'The array exposes each step when its string is complete.',
