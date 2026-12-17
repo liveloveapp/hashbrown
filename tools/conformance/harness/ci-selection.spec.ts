@@ -191,3 +191,23 @@ test('CI selects only necessary runners including configured example suites', ()
     'starter',
   ]);
 });
+
+test('website gets an isolated runner exactly when the graph includes its targets', () => {
+  const tasks = [
+    'www:build:production',
+    'www:workbench-check',
+    'dotnet-conformance:test-runtime',
+  ];
+
+  const lanes = validationLanes(tasks);
+
+  expect(lanes).toEqual([
+    'projects',
+    'website',
+    'approval',
+    'recovery',
+    'sessions',
+  ]);
+  expect(validationLanes(['www:lint'])).toEqual(['projects', 'website']);
+  expect(validationLanes(['www-other:test'])).toEqual(['projects']);
+});

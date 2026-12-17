@@ -168,7 +168,7 @@ jobs:
 
       - name: Cache Playwright browsers
         id: browsers
-        if: contains(fromJSON('["projects","examples","starter"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
+        if: contains(fromJSON('["projects","examples","starter","website"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
@@ -180,7 +180,7 @@ jobs:
         run: echo "Restored pinned browsers"
 
       - name: Install and check Playwright Chromium
-        if: contains(fromJSON('["projects","examples","starter"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
+        if: contains(fromJSON('["projects","examples","starter","website"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -211,7 +211,7 @@ jobs:
       # Cache only incremental compiler state, never pages, fetch responses or
       # preview keys. A lockfile or compiler configuration change starts fresh.
       - name: Cache Next.js compiler data
-        if: matrix.lane == 'projects' && steps.setup.outputs.website == 'true'
+        if: matrix.lane == 'website' && steps.setup.outputs.website == 'true'
         uses: actions/cache@v6
         with:
           path: |
@@ -222,11 +222,11 @@ jobs:
             next-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package-lock.json', 'www/next.config.ts', 'www/tsconfig.json') }}-
 
       - name: Next cache hit
-        if: matrix.lane == 'projects' && steps.setup.outputs.website == 'true' && hashFiles('www/.next/cache/.tsbuildinfo') != ''
+        if: matrix.lane == 'website' && steps.setup.outputs.website == 'true' && hashFiles('www/.next/cache/.tsbuildinfo') != ''
         run: echo "Restored compiler state"
 
       - name: Initialize Next.js compiler cache
-        if: matrix.lane == 'projects' && steps.setup.outputs.website == 'true'
+        if: matrix.lane == 'website' && steps.setup.outputs.website == 'true'
         run: mkdir -p www/.next/cache/turbopack
 
       - name: Validate affected projects
@@ -234,7 +234,11 @@ jobs:
         env:
           NX_VERBOSE_LOGGING: 'true'
           HASHBROWN_RUNTIME_PARTITION: projects
-        run: npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e --exclude=dotnet-starter --parallel=3
+        run: npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e --exclude=dotnet-starter,www --parallel=3
+
+      - name: Validate website
+        if: matrix.lane == 'website'
+        run: npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p www --parallel=3
 
       - name: Validate starter
         if: matrix.lane == 'starter'

@@ -687,6 +687,19 @@ app.post('/fixture-openai/v1/responses', async (req, res) => {
     );
   res.end();
 });
+// CI runs these paths in distinct processes. Each owns its HTTP fixture,
+// browser and report files. The default entry point still runs both paths.
+const guidedOnly = process.argv.includes('--guided-only');
+const fixturesOnly = process.argv.includes('--fixtures-only');
+if (
+  (guidedOnly || fixturesOnly) &&
+  (live ||
+    recording ||
+    process.env['WORKBENCH_LESSONS'] ||
+    (guidedOnly && fixturesOnly))
+) {
+  throw new Error('Split verification requires an unfiltered offline run');
+}
 const server = createServer(app);
 await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
 const address = server.address();
@@ -707,7 +720,8 @@ if (
 )
   throw new Error('Unknown WORKBENCH_LESSONS value');
 const lessons = workbenchLessons.filter(
-  (lesson) => !requestedLessons || requestedLessons.includes(lesson.id),
+  (lesson) =>
+    !guidedOnly && (!requestedLessons || requestedLessons.includes(lesson.id)),
 );
 const report: unknown[] = [];
 let nativeLocal: import('@playwright/test').BrowserContext | undefined;
@@ -749,7 +763,7 @@ function saveCheckpoint(complete = false) {
   );
 }
 try {
-  if (!live && process.env['WORKBENCH_RECORD'] !== '1') {
+  if (!fixturesOnly && !live && process.env['WORKBENCH_RECORD'] !== '1') {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     const guided = [];
     try {
@@ -1839,12 +1853,14 @@ try {
     );
     saveCheckpoint();
   }
-  writeFileSync(
-    resolve(work, `${live ? 'live' : 'fixture'}-report.json`),
-    JSON.stringify(report, null, 2),
-  );
-  saveCheckpoint(true);
-  console.log(JSON.stringify(report));
+  if (!guidedOnly) {
+    writeFileSync(
+      resolve(work, `${live ? 'live' : 'fixture'}-report.json`),
+      JSON.stringify(report, null, 2),
+    );
+    saveCheckpoint(true);
+    console.log(JSON.stringify(report));
+  }
 } finally {
   await nativeLocal?.close();
   pendingPreview?.release();

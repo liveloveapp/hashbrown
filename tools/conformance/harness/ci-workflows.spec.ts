@@ -771,13 +771,11 @@ test('Next restores only compiler caches for affected builds before Nx starts', 
   const prepare = steps.find(
     (step) => step.name === 'Initialize Next.js compiler cache',
   );
-  const build = steps.findIndex(
-    (step) => step.name === 'Validate affected projects',
-  );
+  const build = steps.findIndex((step) => step.name === 'Validate website');
 
   expect(cache?.uses).toBe('actions/cache@v6');
   expect(cache?.if).toBe(
-    "matrix.lane == 'projects' && steps.setup.outputs.website == 'true'",
+    "matrix.lane == 'website' && steps.setup.outputs.website == 'true'",
   );
   expect(cache?.with?.path.trim().split('\n')).toEqual([
     'www/.next/cache/turbopack',
@@ -858,4 +856,29 @@ test('package upgrade can archive the immutable historical host revision', () =>
     'fetch-depth': 0,
     'persist-credentials': false,
   });
+});
+
+test('website and starter runners preserve the entire affected target set and browser setup', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const steps = jobs.validation.steps as {
+    name: string;
+    run: string;
+    if?: string;
+  }[];
+  const targets = 'lint,test,typecheck,build,e2e,install-pack-e2e';
+
+  const website = steps.find((step) => step.name === 'Validate website');
+  const projects = steps.find(
+    (step) => step.name === 'Validate affected projects',
+  );
+
+  expect(website?.if).toBe("matrix.lane == 'website'");
+  expect(website?.run).toContain('npx nx run-many -t ' + targets + ' -p www');
+  expect(projects?.run).toContain(
+    'npx nx affected -t ' + targets + ' --exclude=dotnet-starter,www',
+  );
+  expect(
+    steps.find((step) => step.name === 'Install and check Playwright Chromium')
+      ?.if,
+  ).toContain('"website"');
 });

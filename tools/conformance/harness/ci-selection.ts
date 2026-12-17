@@ -74,6 +74,7 @@ export function selectCiSetup(taskIds: readonly string[]): {
 export function validationLanes(taskIds: readonly string[]): readonly string[] {
   return [
     'projects',
+    ...(taskIds.some((id) => id.startsWith('www:')) ? ['website'] : []),
     ...(taskIds.some((id) => id.startsWith('dotnet-starter:'))
       ? ['starter']
       : []),
