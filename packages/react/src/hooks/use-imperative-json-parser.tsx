@@ -89,7 +89,7 @@ export interface UseImperativeJsonParserResult<Output> {
  *
  * @public
  * @typeParam Schema - The Hashbrown schema used to resolve streaming values.
- * @param schema - Optional Skillet schema to resolve values from the parser state.
+ * @param schema - Skillet schema to resolve values from the parser state.
  */
 export function useImperativeJsonParser<Schema extends s.HashbrownType>(
   schema: Schema,
@@ -100,8 +100,11 @@ export function useImperativeJsonParser<Schema extends s.HashbrownType>(
  * When no schema is provided, `value` reflects the root parser state’s resolvedValue.
  *
  * @public
- * @param schema - Optional Skillet schema to resolve values from the parser state.
  */
+export function useImperativeJsonParser<
+  Output = unknown,
+>(): UseImperativeJsonParserResult<Output>;
+
 export function useImperativeJsonParser<Output = unknown>(
   schema?: s.HashbrownType<Output>,
 ): UseImperativeJsonParserResult<Output> {
@@ -186,7 +189,7 @@ export function useImperativeJsonParser<Output = unknown>(
         return nextSession;
       });
     },
-    [schema],
+    [schema, schemaKey],
   );
 
   const reset = useCallback(() => {

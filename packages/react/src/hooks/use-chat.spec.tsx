@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { type ReactNode } from 'react';
-import { HashbrownProvider } from '../hashbrown-provider';
+import { HashbrownContext, HashbrownProvider } from '../hashbrown-provider';
 import { s } from '@hashbrownai/core';
 import { useChat } from './use-chat';
 import { useStructuredChat } from './use-structured-chat';
@@ -17,6 +17,50 @@ vi.mock('@hashbrownai/core', async (importOriginal) => {
     createChatRuntime: createChatRuntimeMock,
     ɵassertRuntimeMessageSchedulingAllowed: vi.fn(),
   };
+});
+
+test('chat hooks detach from a replaced provider collector and attach to its successor', () => {
+  const detach = vi.fn();
+  const nextDetach = vi.fn();
+  const first = { attach: vi.fn(() => detach), dispose: vi.fn() };
+  const second = { attach: vi.fn(() => nextDetach), dispose: vi.fn() };
+  let collector = first;
+  const transport = { name: 'test', send: vi.fn() };
+  const schema = s.string('Answer');
+  createChatRuntimeMock.mockReset();
+  createChatRuntimeMock.mockImplementation(() =>
+    createRuntimeStub({ messages: [] }),
+  );
+  const { rerender, unmount } = renderHook(
+    () => ({
+      chat: useChat({ system: 'test' }),
+      structured: useStructuredChat({ system: 'test', schema }),
+    }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <HashbrownContext.Provider
+          value={{
+            collector,
+            transport,
+            decisionTransport: vi.fn(),
+            collectionEnabled: () => true,
+          }}
+        >
+          {children}
+        </HashbrownContext.Provider>
+      ),
+    },
+  );
+
+  collector = second;
+  rerender();
+  rerender();
+  unmount();
+
+  expect(first.attach).toHaveBeenCalledTimes(2);
+  expect(detach).toHaveBeenCalledTimes(2);
+  expect(second.attach).toHaveBeenCalledTimes(2);
+  expect(nextDetach).toHaveBeenCalledTimes(2);
 });
 
 test('useChat initializes with the provided message history', () => {
@@ -237,8 +281,8 @@ test('useChat and useStructuredChat reload ignore trailing activities', () => {
     { wrapper: ProviderWrapper },
   );
 
-  let chatReloaded = false;
-  let structuredReloaded = false;
+  let chatReloaded: unknown;
+  let structuredReloaded: unknown;
   act(() => {
     chatReloaded = result.current.chat.reload();
     structuredReloaded = result.current.structured.reload();
@@ -246,14 +290,8 @@ test('useChat and useStructuredChat reload ignore trailing activities', () => {
 
   expect(chatReloaded).toBe(true);
   expect(structuredReloaded).toBe(true);
-  expect(
-    (chatRuntime as unknown as { setMessages: ReturnType<typeof vi.fn> })
-      .setMessages,
-  ).toHaveBeenCalledWith([messages[0]]);
-  expect(
-    (structuredRuntime as unknown as { setMessages: ReturnType<typeof vi.fn> })
-      .setMessages,
-  ).toHaveBeenCalledWith([messages[0]]);
+  expect(chatRuntime.setMessages).toHaveBeenCalledWith([messages[0]]);
+  expect(structuredRuntime.setMessages).toHaveBeenCalledWith([messages[0]]);
 });
 
 test('useChat exposes the last run usage and finish reason from the runtime', () => {
@@ -335,7 +373,7 @@ function createRuntimeStub({
     stop: vi.fn(),
     setState: vi.fn(),
     setMessages: vi.fn(),
-  } as never;
+  };
 }
 
 function createMutableSignal<T>(initialValue: T) {

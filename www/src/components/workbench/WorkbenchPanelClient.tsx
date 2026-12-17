@@ -251,15 +251,12 @@ export function WorkbenchPanelClient(initial: WorkbenchPanelClientProps) {
       {initial.alternate && (
         <DropdownMenu
           triggerClassName={styles.sdkTrigger}
+          triggerLabel={`${props.sdk === 'react' ? 'React' : 'Angular'} framework for ${props.title}`}
           menuLabel={props.title + ' framework'}
           offsetY={6}
           label={
             <>
               <SdkLabel sdk={props.sdk} />
-              <span className={styles.hidden}>
-                {' '}
-                framework for {props.title}
-              </span>
               <ChevronDownIcon width="15px" height="15px" aria-hidden="true" />
             </>
           }

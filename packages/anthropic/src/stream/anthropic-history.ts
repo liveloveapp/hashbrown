@@ -212,7 +212,7 @@ export function cloneAnthropicHistoryBlocks(
   for (const block of value) {
     if (!record(block) || !caller(block['caller']))
       fail('contains an invalid native block');
-    let valid = false;
+    let valid: boolean;
     switch (block['type']) {
       case 'text':
         valid =

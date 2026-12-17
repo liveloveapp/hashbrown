@@ -135,7 +135,7 @@ function mountForLesson(id: string) {
       stop: vi.fn(),
       reset: vi.fn(),
     },
-    { embed: 'live' },
+    { embed: 'live', debug: true },
   );
   return { host, store, dispose: shell.dispose };
 }

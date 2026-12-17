@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { expect, onTestFinished, test, vi } from 'vitest';
+import { stubPopover } from './popover';
 import { DropdownMenu } from '../../src/components/menus/DropdownMenu';
 
 function menuAt(x: number, y: number) {
@@ -28,12 +29,7 @@ function menuAt(x: number, y: number) {
   vi.spyOn(menu, 'getBoundingClientRect').mockReturnValue(
     new DOMRect(0, 0, 134, 98),
   );
-  menu.showPopover = vi.fn(() =>
-    fireEvent(menu, Object.assign(new Event('toggle'), { newState: 'open' })),
-  );
-  menu.hidePopover = vi.fn(() =>
-    fireEvent(menu, Object.assign(new Event('toggle'), { newState: 'closed' })),
-  );
+  stubPopover(menu);
   return {
     button,
     menu,

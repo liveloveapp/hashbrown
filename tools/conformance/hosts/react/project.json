@@ -17,7 +17,7 @@
       "outputs": ["{workspaceRoot}/dist/tools/conformance/hosts/react"],
       "defaultConfiguration": "production",
       "options": {
-        "command": "vite build --config tools/conformance/hosts/react/vite.config.ts",
+        "command": "vite build --config tools/conformance/hosts/react/vite.config.mts",
         "cwd": "."
       },
       "configurations": {

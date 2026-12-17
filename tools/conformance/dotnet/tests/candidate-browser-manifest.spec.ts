@@ -95,6 +95,8 @@ function probe(body: string): string {
   return execFileSync(
     process.execPath,
     [
+      '--import',
+      'tsx',
       '--input-type=module',
       '-e',
       `

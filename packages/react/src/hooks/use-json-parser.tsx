@@ -160,7 +160,7 @@ export interface UseJsonParserResult<Output> {
  * @public
  * @typeParam Schema - The Hashbrown schema used to resolve streaming values.
  * @param json - The full JSON string that grows over time.
- * @param schema - Optional Skillet schema to resolve values from the parser state.
+ * @param schema - Skillet schema to resolve values from the parser state.
  */
 export function useJsonParser<Schema extends s.HashbrownType>(
   json: string,
@@ -173,8 +173,11 @@ export function useJsonParser<Schema extends s.HashbrownType>(
  *
  * @public
  * @param json - The full JSON string that grows over time.
- * @param schema - Optional Skillet schema to resolve values from the parser state.
  */
+export function useJsonParser<Output = unknown>(
+  json: string,
+): UseJsonParserResult<Output>;
+
 export function useJsonParser<Output = unknown>(
   json: string,
   schema?: s.HashbrownType<Output>,

@@ -1,4 +1,3 @@
-/* eslint-disable no-redeclare */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   RuntimeFunctionRef,

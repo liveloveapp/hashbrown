@@ -88,7 +88,7 @@ test('useStructuredCompletion retains the configured system message in runtime r
 test('the completion exposes the assistant message its output comes from', async () => {
   // Arrange
   const send = vi.fn(async (request: TransportRequest) => ({
-    events: (async function* () {
+    events: (async function* (): AsyncGenerator<AGUIEvent> {
       const identity = {
         threadId: request.input.threadId,
         runId: request.input.runId,
@@ -140,7 +140,7 @@ function ProviderWrapper({ children }: { children: ReactNode }) {
 }
 
 function successfulEvents(request: TransportRequest) {
-  return (async function* () {
+  return (async function* (): AsyncGenerator<AGUIEvent> {
     yield {
       type: EventType.RUN_STARTED,
       threadId: request.input.threadId,

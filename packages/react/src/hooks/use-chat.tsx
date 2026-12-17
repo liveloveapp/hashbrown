@@ -325,7 +325,7 @@ export function useChat<Tools extends Chat.AnyTool, State = unknown>(
     return getRuntime().start();
   }, []);
 
-  useEffect(() => config.collector.attach(getRuntime()), []);
+  useEffect(() => config.collector.attach(getRuntime()), [config.collector]);
 
   useEffect(() => {
     const threadChanged =

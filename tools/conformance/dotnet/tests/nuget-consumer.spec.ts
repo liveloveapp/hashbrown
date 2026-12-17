@@ -128,43 +128,48 @@ console.log('passed');`,
     );
   } catch (error) {
     if (!diagnostics) throw error;
-    const failure =
-      error && typeof error === 'object'
-        ? (error as Record<string, unknown>)
-        : {};
-    const phases = consumerPhaseRecords(failure.stderr);
-    const pending = new Map<string, ConsumerPhase>();
-    for (const phase of phases) {
-      const key = phase.phase + ':' + (phase.mutation ?? '');
-      if (phase.event === 'start') pending.set(key, phase);
-      else pending.delete(key);
-    }
-    const facts = {
-      code: ['ETIMEDOUT', 'ENOBUFS', 'ENOENT'].includes(failure.code as string)
-        ? failure.code
-        : 'FAILED',
-      status:
-        typeof failure.status === 'number' &&
-        Number.isSafeInteger(failure.status) &&
-        failure.status >= 0 &&
-        failure.status <= 255
-          ? failure.status
-          : null,
-      signal:
-        failure.signal === null
-          ? null
-          : ['SIGTERM', 'SIGKILL', 'SIGABRT', 'SIGSEGV', 'SIGINT'].includes(
-                failure.signal as string,
-              )
-            ? failure.signal
-            : 'UNKNOWN',
-      elapsedMs: Math.min(620_000, Math.max(0, Date.now() - started)),
-      completedMutations: phases.at(-1)?.completed ?? 0,
-      activePhase: [...pending.values()].at(-1) ?? null,
-      phases,
-    };
-    throw new Error('Consumer probe failed: ' + JSON.stringify(facts));
+    throw sanitizedProbeError(error, started);
   }
+}
+
+/** Exposes only the allowlisted child facts. Raw errors can contain credentials and source. */
+function sanitizedProbeError(error: unknown, started: number): Error {
+  const failure =
+    error && typeof error === 'object'
+      ? (error as Record<string, unknown>)
+      : {};
+  const phases = consumerPhaseRecords(failure.stderr);
+  const pending = new Map<string, ConsumerPhase>();
+  for (const phase of phases) {
+    const key = phase.phase + ':' + (phase.mutation ?? '');
+    if (phase.event === 'start') pending.set(key, phase);
+    else pending.delete(key);
+  }
+  const facts = {
+    code: ['ETIMEDOUT', 'ENOBUFS', 'ENOENT'].includes(failure.code as string)
+      ? failure.code
+      : 'FAILED',
+    status:
+      typeof failure.status === 'number' &&
+      Number.isSafeInteger(failure.status) &&
+      failure.status >= 0 &&
+      failure.status <= 255
+        ? failure.status
+        : null,
+    signal:
+      failure.signal === null
+        ? null
+        : ['SIGTERM', 'SIGKILL', 'SIGABRT', 'SIGSEGV', 'SIGINT'].includes(
+              failure.signal as string,
+            )
+          ? failure.signal
+          : 'UNKNOWN',
+    elapsedMs: Math.min(620_000, Math.max(0, Date.now() - started)),
+    completedMutations: phases.at(-1)?.completed ?? 0,
+    activePhase: [...pending.values()].at(-1) ?? null,
+    phases,
+  };
+  return new Error('Consumer probe failed: ' + JSON.stringify(facts));
 }
 
 /** Captures only the opt-in probe's public failure facts for diagnostic regression assertions. */
@@ -893,6 +898,8 @@ try {
 
 test('browser child artifacts follow the private evidence root instead of repository failure-upload defaults', () => {
   const result = probe(`
+// The browser runner imports TypeScript, just as it does under the tsx Nx target.
+await import('tsx');
 const {packagePlaywrightArguments,packageEvidenceEnvironment}=await import(${JSON.stringify(`file://${resolve('tools/conformance/dotnet/nuget-consumer/browser-runner.mjs')}`)});
 for(const kind of ['matrix','regressions']){
  const evidence='/private/tmp/owned-gate/browser';

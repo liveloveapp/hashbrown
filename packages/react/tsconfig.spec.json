@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "moduleResolution": "bundler",
     "outDir": "../../dist/out-tsc",
     "types": [
       "vitest",
@@ -12,7 +13,6 @@
     ]
   },
   "include": [
-    "vite.config.ts",
     "vite.config.mts",
     "vitest.config.ts",
     "vitest.config.mts",

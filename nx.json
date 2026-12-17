@@ -32,7 +32,7 @@
     ]
   },
   "targetDefaults": {
-    "@nx/angular:package": {
+    "@angular/build:library": {
       "cache": true,
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]

@@ -45,6 +45,7 @@ test('current recovered provider input requires exact native result witnesses an
     const failure = error as { stdout?: string; stderr?: string };
     throw new Error(
       `${failure.stdout ?? ''}\n${failure.stderr ?? String(error)}`,
+      { cause: error },
     );
   } finally {
     await rm(directory, { recursive: true, force: true });

@@ -67,6 +67,7 @@ export async function postDevTo(
     if ((error as Error).message.startsWith('HTTP 401')) {
       throw new Error(
         'Dev.to API key rejected; re-generate at https://dev.to/settings/extensions and update DEVTO_API_KEY.',
+        { cause: error },
       );
     }
     throw error;

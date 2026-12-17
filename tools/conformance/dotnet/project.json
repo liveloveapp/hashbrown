@@ -521,7 +521,7 @@
       "cache": false,
       "inputs": ["candidateConsumer"],
       "options": {
-        "command": "node tools/conformance/dotnet/candidate-consumer/browser-runner.mjs pilot"
+        "command": "node --import tsx tools/conformance/dotnet/candidate-consumer/browser-runner.mjs pilot"
       }
     },
     "candidate-recovery-browser": {
@@ -529,7 +529,7 @@
       "cache": false,
       "inputs": ["candidateConsumer"],
       "options": {
-        "command": "node tools/conformance/dotnet/candidate-consumer/browser-runner.mjs all"
+        "command": "node --import tsx tools/conformance/dotnet/candidate-consumer/browser-runner.mjs all"
       }
     },
     "release-recovery": {

@@ -205,6 +205,7 @@ function normalizeComponentProps(
       const message = error instanceof Error ? error.message : String(error);
       throw new Error(
         `Component prop "${key}" schema normalization failed (mode: input). ${message}`,
+        { cause: error },
       );
     }
     if (!s.isHashbrownType(next)) {

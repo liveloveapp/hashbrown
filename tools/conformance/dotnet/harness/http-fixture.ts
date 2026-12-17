@@ -356,6 +356,7 @@ export async function postRun(
   } catch (error) {
     throw new Error(
       `Native response read failed: ${String(error)}\n${body}\n${fixture.diagnostics()}\n${JSON.stringify(fixture.requests)}`,
+      { cause: error },
     );
   }
   const events = body

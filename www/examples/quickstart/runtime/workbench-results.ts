@@ -799,6 +799,7 @@ export function createWorkbenchResults(options: {
     const buttons = steps.map(({ actor, title }, index) => {
       const item = action('', () => seek(index));
       renderActor(item, actor, title);
+      item.setAttribute('aria-label', actor + ' ' + title);
       return item;
     });
     list.replaceChildren(...buttons);

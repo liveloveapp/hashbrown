@@ -267,6 +267,8 @@ function probe(body: string): string {
   return execFileSync(
     process.execPath,
     [
+      '--import',
+      'tsx',
       '--input-type=module',
       '-e',
       `
@@ -1104,7 +1106,7 @@ const ack=frame({type:'RUN_STARTED',threadId,runId});
 const post=Buffer.concat([frame({type:'TOOL_CALL_RESULT',toolCallId:'protected',content:'{"code":"PDX"}'}),frame({type:'RUN_FINISHED',threadId,runId})]);
 const changed=Buffer.from(post);changed[6]=33;
 const record=(seq,kind,extra={})=>({...scope,seq,kind,bytes:Buffer.alloc(0),incomingBody:Buffer.alloc(0),forwardedBody:Buffer.alloc(0),...extra});
-const stageReasons={'before-write':'Downstream closed'};
+const stageReasons={'before-write':'Downstream closed',write:'Downstream closed during write'};
 function facts(stage='before-write'){
  return {scenario:'failure.malformed-ack',requestId,runId,threadId,error:{name:'SyntaxError',message:'Unexpected token ! in actual source JSON'},recoveryRequired:true,records:[record(31,'request'),record(32,'upstream-headers',{status:200}),record(33,'upstream-body',{bytes:Buffer.from(ack)}),record(34,'upstream-ack'),record(35,'delivered-headers',{status:200}),record(36,'delivered-body',{bytes:Buffer.from(ack)}),record(37,'downstream-ack-write'),record(38,'upstream-body',{bytes:Buffer.from(post)}),record(39,'mutation',{reason:'malform-after-upstream-ack'}),record(40,'delivered-body',{bytes:Buffer.from(changed)}),record(41,'downstream-closed'),record(42,'fault',{reason:stageReasons[stage],faultCause:'downstream-closed',faultStage:stage,downstreamCloseSeq:41})],events:[{type:'RUN_STARTED',runId,requestId:runId,monotonicMs:10}],transport:[{kind:'started',requestId:runId,monotonicMs:1},{kind:'error',requestId:runId,monotonicMs:20},{kind:'disposed',requestId:runId,monotonicMs:21}]};
 }
@@ -1112,8 +1114,7 @@ const fault=value=>value.records.find(r=>r.kind==='fault');
 const close=value=>value.records.find(r=>r.kind==='downstream-closed');
 const request=value=>value.records.find(r=>r.kind==='request');
 
-// Only before-write has actual causal producer evidence; other stages remain unsupported.
-check(facts());
+for(const stage of Object.keys(stageReasons)) check(facts(stage));
 const epochZero=facts();for(const r of epochZero.records)r.routeEpoch=0;check(epochZero);
 const nativeAborted=facts();fault(nativeAborted).reason='aborted';for(const key of ['faultCause','faultStage','downstreamCloseSeq'])delete fault(nativeAborted)[key];check(nativeAborted);
 const mutations=[
@@ -1121,7 +1122,7 @@ const mutations=[
  ...['faultCause','faultStage','downstreamCloseSeq'].map(key=>['missing '+key,v=>delete fault(v)[key]]),
  ['wrong cause',v=>fault(v).faultCause='upstream-aborted'],
  ['wrong stage',v=>fault(v).faultStage='unknown-delivery'],
- ['stage/reason mismatch',v=>fault(v).faultStage='write'],
+ ['stage/reason mismatch',v=>fault(v).faultStage=fault(v).faultStage==='write'?'before-write':'write'],
  ['unrelated reason with forged marker',v=>fault(v).reason='Response byte limit'],
  ['write callback error with forged marker',v=>fault(v).reason='genuine write failure'],
  ...[0,-1,41.5,NaN,'41',40,42].map(seq=>['invalid close reference '+String(seq),v=>fault(v).downstreamCloseSeq=seq]),
@@ -1159,8 +1160,9 @@ const mutations=[
  ['missing recovery requirement',v=>v.recoveryRequired=false],
  ['uncorrupted delivered source',v=>v.records.find(r=>r.seq===40).bytes=Buffer.from(post)],
 ];
-for(const [label,mutate]of mutations){const value=facts();mutate(value);assert.throws(()=>check(value),undefined,label);}
-for(const [stage,reason]of [['write','Downstream closed during write'],['backpressure','Downstream closed during backpressure']]){const value=facts();fault(value).faultStage=stage;fault(value).reason=reason;assert.throws(()=>check(value),undefined,'Unsupported local disposal stage '+stage);}
+for(const stage of Object.keys(stageReasons))for(const [label,mutate]of mutations){const value=facts(stage);mutate(value);assert.throws(()=>check(value),undefined,stage+' '+label);}
+const unsupported=facts('backpressure');fault(unsupported).reason='Downstream closed during backpressure';
+assert.throws(()=>check(unsupported),undefined,'Unsupported local disposal stage');
 `);
 
   expect(output.trim()).toBe('passed');

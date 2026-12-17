@@ -49,6 +49,7 @@ export function DropdownMenu({
   label,
   children,
   triggerClassName,
+  triggerLabel,
   menuLabel,
   offsetY = 4,
 }: {
@@ -57,6 +58,8 @@ export function DropdownMenu({
   /** Contents of the panel. */
   children: ReactNode;
   triggerClassName?: string;
+  /** Accessible name when the visible trigger needs context. */
+  triggerLabel?: string;
   /** Accessible name for the popover when multiple menus share a page. */
   menuLabel?: string;
   offsetY?: number;
@@ -103,6 +106,7 @@ export function DropdownMenu({
         type="button"
         className={[styles.trigger, triggerClassName].filter(Boolean).join(' ')}
         popoverTarget={menuId}
+        aria-label={triggerLabel}
         aria-controls={menuId}
         aria-expanded={open}
         aria-haspopup="menu"
