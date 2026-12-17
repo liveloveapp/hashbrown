@@ -1167,3 +1167,25 @@ assert.throws(()=>check(unsupported),undefined,'Unsupported local disposal stage
 
   expect(output.trim()).toBe('passed');
 });
+
+test('a new thread waits only for durable publication after RUN_FINISHED and retains the exact Ready snapshot', () => {
+  const output = probe(`
+const {readPublishedThread}=await import(${JSON.stringify(pathToFileURL(resolve(__dirname, '../harness/candidate-browser-journeys.ts')).href)});
+const state = name=>({session:{state:name},effects:[]});
+const ready=state('Ready');
+const observations=[state('Publishing'),ready];
+
+const result=await readPublishedThread(async()=>observations.shift());
+
+assert.equal(result,ready);
+assert.equal(observations.length,0);
+for(const invalid of [state('Blocked'),state('PublicationUnknown'),{session:null,effects:[]},{...state('Publishing'),effects:['unexpected']},{...ready,effects:['unexpected']}]) {
+ const reads=[invalid,ready];
+ await assert.rejects(()=>readPublishedThread(async()=>reads.shift()));
+ assert.equal(reads.length,1);
+}
+await assert.rejects(()=>readPublishedThread(async()=>{throw Error('HTTP 500')}),/HTTP 500/);
+`);
+
+  expect(output.trim()).toBe('passed');
+});
