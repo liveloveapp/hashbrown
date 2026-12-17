@@ -202,7 +202,7 @@ function planPlayer(framework: 'React' | 'Angular') {
   vi.spyOn(item, 'getBoundingClientRect').mockReturnValue(
     new DOMRect(0, 145, 240, 45),
   );
-  return { content, complete, store, render: () => output.append(card) };
+  return { content, complete, store, item, render: () => output.append(card) };
 }
 
 const paint = () => new Promise(requestAnimationFrame);
@@ -245,6 +245,52 @@ test('a delayed plan never moves a reader who scrolled between frames', async ()
   await paint();
 
   expect(content.scrollTop).toBe(12);
+});
+
+test('a shorter intermediate card can clamp the scroll position before the next plan paints', async () => {
+  const { content, complete, render } = planPlayer('Angular');
+  render();
+  complete();
+  await paint();
+  await paint();
+
+  complete('PlanReading');
+  content.scrollTop = 0;
+  await paint();
+  await paint();
+
+  expect(content.scrollTop).toBeGreaterThanOrEqual(70);
+});
+
+test('an existing Angular list can gain another row after the first frame', async () => {
+  const { content, complete, render, item } = planPlayer('Angular');
+  render();
+  vi.mocked(item.getBoundingClientRect).mockReturnValue(
+    new DOMRect(0, 20, 240, 45),
+  );
+
+  complete();
+  await paint();
+  vi.mocked(item.getBoundingClientRect).mockReturnValue(
+    new DOMRect(0, 145, 240, 45),
+  );
+  await paint();
+
+  expect(content.scrollTop).toBeGreaterThanOrEqual(70);
+});
+
+test('scrolling up while a replacement plan renders cancels the pending follow', async () => {
+  const { content, complete, render } = planPlayer('React');
+  render();
+  complete();
+  await paint();
+
+  complete('PlanReading');
+  content.dispatchEvent(new WheelEvent('wheel', { deltaY: -40 }));
+  content.scrollTop = 0;
+  await paint();
+
+  expect(content.scrollTop).toBe(0);
 });
 
 test('the player stops waiting for a missing plan after two frames', async () => {

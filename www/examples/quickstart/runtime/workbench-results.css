@@ -184,6 +184,8 @@
   min-height: 0;
   flex: 1;
   overflow: auto;
+  /* The player follows the last plan row as the framework replaces the card. */
+  overflow-anchor: none;
   padding: 20px;
   overflow-wrap: anywhere;
 }

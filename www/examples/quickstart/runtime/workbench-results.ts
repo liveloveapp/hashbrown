@@ -652,16 +652,30 @@ export function createWorkbenchResults(options: {
   }
   let shown = -1;
   let followedTop = 0;
+  let scrollInput = 0;
+  for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
+    content.addEventListener(type, () => scrollInput++, {
+      passive: true,
+      signal: controller.signal,
+    });
+  }
   // Only follow plan changes while the reader hasn't scrolled elsewhere.
   // Framework renderers commit the card after the snapshot notification.
-  function followPlan(index: number, retry = true) {
-    if (Math.abs(content.scrollTop - followedTop) > 1) return;
+  function followPlan(index: number, input: number, retry = true) {
     window.requestAnimationFrame?.(() => {
+      // Angular may still show the previous step's list in this frame.
+      if (retry && framework === 'Angular') {
+        followPlan(index, input, false);
+        return;
+      }
+      // Replacing a tall card can briefly shrink the scroll range. The browser
+      // clamps scrollTop downward even when the reader hasn't moved.
       if (
         controller.signal.aborted ||
         shown !== index ||
         !content.clientHeight ||
-        Math.abs(content.scrollTop - followedTop) > 1
+        input !== scrollInput ||
+        content.scrollTop > followedTop + 1
       )
         return;
       const rows = output.querySelectorAll<HTMLElement>(
@@ -671,8 +685,7 @@ export function createWorkbenchResults(options: {
         .reverse()
         .find((row) => row.offsetHeight);
       if (!last) {
-        // Angular can commit its first list later in the same frame.
-        if (retry) followPlan(index, false);
+        if (retry) followPlan(index, input, false);
         return;
       }
       const bounds = content.getBoundingClientRect();
@@ -804,6 +817,11 @@ export function createWorkbenchResults(options: {
     const cursor = snapshot.cursor ?? events.length - 1;
     const streaming = !readOnly && snapshot.status === 'loading';
     const reviewing = !readOnly && snapshot.cursor !== null;
+    // Check before this step changes the card or the available height.
+    const canFollow =
+      shown !== cursor &&
+      !streaming &&
+      Math.abs(content.scrollTop - followedTop) <= 1;
     const recorded = readOnly || loadingExample;
     // Ignore setup notifications until there is an action worth replaying.
     // Recovery and other promptless flows can have real steps on turn zero.
@@ -996,7 +1014,7 @@ export function createWorkbenchResults(options: {
         (review && current && (hasSteps || frame.kind === 'accept')) ||
         (liveResult && frame.kind === 'complete' && hasSteps)
       ) {
-        followPlan(cursor);
+        if (canFollow) followPlan(cursor, scrollInput);
       } else if (review) {
         followedTop = 0;
         content.scrollTop = 0;
