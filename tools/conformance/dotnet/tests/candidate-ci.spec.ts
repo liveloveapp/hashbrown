@@ -251,17 +251,18 @@ try{
   expect(result.trim()).toBe('passed');
 }, 55_000);
 
-test('four explicit cold shards partition all372 and cannot certify a different scope', () => {
-  const result = probe(`
+for (const total of [4, 8]) {
+  test(`${total} explicit cold shards partition all372 and cannot certify a different scope`, () => {
+    const result = probe(`
 const {candidateBrowserManifest}=await import(${JSON.stringify(pathToFileURL(resolve(__dirname, '../harness/candidate-browser-manifest.ts')).href)});
 const {parseCandidateBrowserInvocation}=await import(${JSON.stringify(pathToFileURL(resolve(__dirname, '../candidate-consumer/browser-runner.mjs')).href)});
 const npm=path.join(root,'npm.json'), nuget=path.join(root,'nuget.json');
 const all=candidateBrowserManifest('all');
-const shards=['1/4','2/4','3/4','4/4'];
+const shards=Array.from({length:${total}},(_,i)=>(i+1)+'/'+${total});
 
 const parts=shards.map(shard=>candidateBrowserManifest('all',shard));
 
-assert.deepEqual(parts.map(part=>part.length),[93,93,93,93]);
+assert.deepEqual(parts.map(part=>part.length),${total}===4?[93,93,93,93]:[46,47,46,47,46,47,46,47]);
 assert.deepEqual(parts.flat(),all);
 for(const shard of shards){
  const plan=subject.candidateCiPlan(npm,nuget,shard);
@@ -271,14 +272,15 @@ for(const shard of shards){
  assert.throws(()=>parseCandidateBrowserInvocation(['pilot',...flags]));
  assert.throws(()=>parseCandidateBrowserInvocation(['all',...flags,'--shard='+shard]));
 }
-for(const shard of ['','0/4','5/4','1/3','1/4x','1','pilot']){
+for(const shard of ['','0/4','5/4','9/8','0/8','1/3','1/4x','1','pilot']){
  assert.throws(()=>candidateBrowserManifest('all',shard));
  assert.throws(()=>subject.candidateCiPlan(npm,nuget,shard));
 }
 `);
 
-  expect(result.trim()).toBe('passed');
-});
+    expect(result.trim()).toBe('passed');
+  });
+}
 
 test('browser inventory rejects retries, failures, skips and incomplete or duplicate results', () => {
   const result = probe(`

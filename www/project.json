@@ -289,7 +289,8 @@
         "forwardAllArgs": false,
         "commands": [
           "node dist/docs-workbench/node/verify-workbench.mjs --guided-only",
-          "node dist/docs-workbench/node/verify-workbench.mjs --fixtures-only"
+          "node dist/docs-workbench/node/verify-workbench.mjs --fixtures-only --framework=react",
+          "node dist/docs-workbench/node/verify-workbench.mjs --fixtures-only --framework=angular"
         ],
         "env": {
           "WORKBENCH_LIVE": "0",

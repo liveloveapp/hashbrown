@@ -107,13 +107,18 @@ export function candidateBrowserManifest(
   if (mode !== 'pilot' && mode !== 'all')
     throw new Error('Explicit candidate mode pilot or all required');
   if (shard !== undefined) {
-    if (mode !== 'all' || !/^[1-4]\/4$/.test(shard))
-      throw new Error('Expected a single candidate shard 1/4 through 4/4');
-    // Keep each chat + responses pair together. Never partition by row count.
-    const start = (Number(shard[0]) - 1) * 2;
-    const pair = candidateBrowserCompositions.slice(start, start + 2);
+    if (mode !== 'all' || !/^(?:[1-4]\/4|[1-8]\/8)$/.test(shard))
+      throw new Error('Expected a single reviewed candidate shard');
+    // Keep every scenario for an API together. Retain the original pair
+    // selection for local replays of evidence from four-runner builds.
+    const size = shard.endsWith('/8') ? 1 : 2;
+    const start = (Number(shard[0]) - 1) * size;
+    const compositions = candidateBrowserCompositions.slice(
+      start,
+      start + size,
+    );
     return Object.freeze(
-      records.filter((record) => pair.includes(record.composition)),
+      records.filter((record) => compositions.includes(record.composition)),
     );
   }
   return mode === 'all'

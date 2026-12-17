@@ -638,7 +638,18 @@ test('CI and npm validation jobs install only the exact historical SDK into an i
     jobs[0].steps.find(
       (step: { uses?: string }) => step.uses === 'actions/setup-dotnet@v6',
     ).if,
-  ).toBe("steps.setup.outputs.dotnet == 'true'");
+  ).toBe("matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'");
+  for (const name of [
+    'Start PostgreSQL for .NET contracts',
+    'Stop PostgreSQL',
+  ]) {
+    const condition = jobs[0].steps.find(
+      (step: { name?: string }) => step.name === name,
+    ).if;
+    expect(condition).toContain(
+      "matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'",
+    );
+  }
 });
 
 test('cold artifact upload preserves hidden allowlisted receipts without broadening other uploads', () => {
@@ -802,12 +813,16 @@ test('every independent browser shard and the full inventory check are mandatory
   const groups = ['candidate-cold-recovery', 'dotnet-source-browser'];
 
   for (const id of groups) {
+    const shards =
+      id === 'candidate-cold-recovery'
+        ? [1, 2, 3, 4, 5, 6, 7, 8]
+        : [1, 2, 3, 4];
     expect(jobs[id].strategy).toEqual({
       'fail-fast': false,
-      matrix: { shard: [1, 2, 3, 4] },
+      matrix: { shard: shards },
     });
     expect(JSON.stringify(jobs[id].steps)).toContain(
-      '--shard=${{ matrix.shard }}/4',
+      '--shard=${{ matrix.shard }}/' + shards.length,
     );
     expect(jobs[id]['continue-on-error']).toBeUndefined();
   }

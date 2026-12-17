@@ -46,7 +46,7 @@ export function parseCandidateBrowserInvocation(args) {
   if (
     args[0] === 'all' &&
     typeof last === 'string' &&
-    /^--shard=[1-4]\/4$/.test(last)
+    /^--shard=(?:[1-4]\/4|[1-8]\/8)$/.test(last)
   )
     return {
       mode: 'all',

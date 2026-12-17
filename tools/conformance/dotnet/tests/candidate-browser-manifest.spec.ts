@@ -229,7 +229,7 @@ assert.deepEqual(actual, original.filter(id => !removed.includes(id)), 'All othe
 test('each independently owned cold run starts the positive observer control exactly once', () => {
   const result = probe(`
 const {candidateBrowserManifest, startsObserverControl}=await import(manifestUrl);
-for (const shard of [undefined,'1/4','2/4','3/4','4/4']) {
+for (const shard of [undefined,'1/4','2/4','3/4','4/4',...Array.from({length:8},(_,i)=>(i+1)+'/8')]) {
   const manifest=candidateBrowserManifest('all',shard);
 
   const controls=manifest.filter(record=>startsObserverControl(record,shard));

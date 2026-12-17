@@ -116,13 +116,15 @@ test('download rejects paths outside the evidence directory', (t) => {
   assert.throws(() => run([artifact]), /unsafe/i);
 });
 
-test('browser evidence requires all eight named archives in separate directories', (t) => {
+test('browser evidence requires all twelve named archives in separate directories', (t) => {
   const { dir, run, artifact } = fixture(t);
   const shards = ['candidate-cold-recovery', 'source-browser'].flatMap((kind) =>
-    [1, 2, 3, 4].map((index) => ({
-      ...artifact,
-      name: `dotnet-${kind}-${index}`,
-    })),
+    (kind === 'source-browser' ? [1, 2, 3, 4] : [1, 2, 3, 4, 5, 6, 7, 8]).map(
+      (index) => ({
+        ...artifact,
+        name: `dotnet-${kind}-${index}`,
+      }),
+    ),
   );
 
   assert.throws(() => run(shards.slice(1), 'browser'));

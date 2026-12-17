@@ -170,11 +170,13 @@ export async function executePhases(
     );
   };
   for (let i = 0; i < phases.length;) {
-    // Paired checks read the same qualified archive, with distinct evidence
-    // directories. Keep the published release sequence strictly serial.
+    // NuGet and npm prepare independent temporary installations. Later
+    // checks share read-only inputs and own separate evidence directories.
+    // Keep the published release sequence strictly serial.
     const pair =
       report.profile === 'pr' &&
-      ((phases[i].name === 'docs' && phases[i + 1]?.name === 'upgrade') ||
+      ((phases[i].name === 'candidate' && phases[i + 1]?.name === 'npm') ||
+        (phases[i].name === 'docs' && phases[i + 1]?.name === 'upgrade') ||
         (phases[i].name === 'smoke' && phases[i + 1]?.name === 'regressions'));
     const batch = phases.slice(i, i + (pair ? 2 : 1));
     i += batch.length;
@@ -256,7 +258,16 @@ export function acceptancePlan(
     profile === 'pr'
       ? phase('smoke', [...browser, ...shared, '--smoke'], 15)
       : phase('matrix', [...browser, ...shared], 60),
-    phase('regressions', [...browser, ...shared, '--regressions'], 7),
+    phase(
+      'regressions',
+      [
+        ...browser,
+        ...shared,
+        '--regressions',
+        ...(profile === 'pr' ? ['--split-frameworks'] : []),
+      ],
+      7,
+    ),
     phase(
       'final-qualification',
       [path.join(here, 'qualify.mjs'), ...metadata],

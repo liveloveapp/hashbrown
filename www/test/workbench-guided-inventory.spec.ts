@@ -43,7 +43,8 @@ test('the cached Workbench check requires both guided and interactive paths in i
   expect(options.parallel).toBe(true);
   expect(options.commands).toEqual([
     verify + ' --guided-only',
-    verify + ' --fixtures-only',
+    verify + ' --fixtures-only --framework=react',
+    verify + ' --fixtures-only --framework=angular',
   ]);
   expect(options.env).toMatchObject({
     WORKBENCH_LIVE: '0',

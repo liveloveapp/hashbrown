@@ -691,6 +691,22 @@ app.post('/fixture-openai/v1/responses', async (req, res) => {
 // browser and report files. The default entry point still runs both paths.
 const guidedOnly = process.argv.includes('--guided-only');
 const fixturesOnly = process.argv.includes('--fixtures-only');
+const frameworkArgs = process.argv.filter((arg) =>
+  arg.startsWith('--framework='),
+);
+const selectedFramework = frameworkArgs[0]?.slice('--framework='.length);
+if (
+  frameworkArgs.length &&
+  (!fixturesOnly ||
+    frameworkArgs.length !== 1 ||
+    (selectedFramework !== 'react' && selectedFramework !== 'angular'))
+) {
+  throw new Error('Expected one offline fixture framework');
+}
+// Each process owns its fixture state, HTTP origin and checkpoint. Shared
+// cross-framework embed probes run once in the React process.
+const sharedProbes = selectedFramework !== 'angular';
+const prefix = selectedFramework ? selectedFramework + '-' : '';
 if (
   (guidedOnly || fixturesOnly) &&
   (live ||
@@ -758,7 +774,7 @@ if (live && lessons.some((lesson) => lesson.id === 'local-models')) {
 /** Retains completed-path evidence separately from the publication-gating final report. */
 function saveCheckpoint(complete = false) {
   writeFileSync(
-    resolve(work, 'checkpoint-report.json'),
+    resolve(work, prefix + 'checkpoint-report.json'),
     JSON.stringify({ complete, results: report }, null, 2),
   );
 }
@@ -807,6 +823,7 @@ try {
   }
   for (const lesson of lessons) {
     for (const framework of ['react', 'angular']) {
+      if (selectedFramework && selectedFramework !== framework) continue;
       // Exercise the public URL separately from the live fixture (or recorder).
       if (!live && (lesson.id === 'tools' || lesson.id === 'prose')) {
         const page = await browser.newPage();
@@ -1824,7 +1841,11 @@ try {
     }
   }
   // A cross-origin docs page drives a replay embed; fixtures only.
-  if (!live && lessons.some((lesson) => lesson.id === 'tools')) {
+  if (
+    sharedProbes &&
+    !live &&
+    lessons.some((lesson) => lesson.id === 'tools')
+  ) {
     report.push(
       ...(await verifyEmbedWorkbench({
         browser,
@@ -1834,7 +1855,11 @@ try {
     saveCheckpoint();
   }
   // The embed's tab row (four tabs, More, mode toggle) fits the 790px frame.
-  if (!live && lessons.some((lesson) => lesson.id === 'ui-kits')) {
+  if (
+    sharedProbes &&
+    !live &&
+    lessons.some((lesson) => lesson.id === 'ui-kits')
+  ) {
     report.push(
       ...(await verifyEmbedTabsRowFits({
         browser,
@@ -1844,7 +1869,11 @@ try {
     saveCheckpoint();
   }
   // The generative UI replay keeps its spacing grid at embed and full width.
-  if (!live && lessons.some((lesson) => lesson.id === 'generative-ui')) {
+  if (
+    sharedProbes &&
+    !live &&
+    lessons.some((lesson) => lesson.id === 'generative-ui')
+  ) {
     report.push(
       ...(await verifyWorkbenchAlignment({
         browser,
@@ -1855,7 +1884,7 @@ try {
   }
   if (!guidedOnly) {
     writeFileSync(
-      resolve(work, `${live ? 'live' : 'fixture'}-report.json`),
+      resolve(work, `${prefix}${live ? 'live' : 'fixture'}-report.json`),
       JSON.stringify(report, null, 2),
     );
     saveCheckpoint(true);

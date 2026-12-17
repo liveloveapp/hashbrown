@@ -52,14 +52,16 @@ logs and native model request evidence under the test-results diagnostics folder
 ## CI cost and browser coverage
 
 PR and main validation use `npx nx package-pr-acceptance dotnet-conformance`.
-This explicit PR profile prepares fresh NuGet and npm consumers, qualifies their
+This PR profile prepares fresh NuGet and npm consumers concurrently, qualifies their
 actual loaded identities, compiles all 32 documented programs, runs upgrade
 checks, and verifies 64 essential browser cases across all eight
 framework/provider/model API combinations. All six native approval browser
 regressions and final consumer qualifications remain required. The PR profile
 runs documentation and upgrade checks together. Once both pass, it runs smoke
 and approval suites with separate Playwright outputs and qualification logs.
-Both must pass before final qualification. Reports identify
+The approval suite runs one worker per framework with separate reports. The
+combined report must match all six pinned identities with zero retries before
+final qualification. Reports identify
 this profile as `pr`; it does not claim full-matrix acceptance.
 
 `npx nx package-acceptance dotnet-conformance` retains the original complete
@@ -573,9 +575,9 @@ the 54-case published-package live record above.
 ### PR and main CI timing
 
 The full local targets keep their original scope. CI runs four source browser
-shards and four independent cold recovery shards. Each cold runner builds fresh
+shards and eight independent cold recovery shards. Each cold runner builds fresh
 archives and repeats all isolation checks and the observer control. It owns one
-framework and provider pair across both model APIs. Each runner has its own
+framework, provider and model API combination. Each runner has its own
 database and one Playwright worker with zero retries.
 
 The inventory job checks the uploaded results against an unfiltered Playwright
@@ -589,7 +591,13 @@ the projects runner. Keep the file ownership test and the measured balance in
 sync when moving a slow fixture.
 
 The CI performance workflow compares the latest run with recent runs for the
-same event. Its summary includes queueing, aggregate runner time, dependency
-installation and cache restores. Check both elapsed time and runner minutes
+same event. It tracks up to 20 full runs among the latest 50, including the
+number green under 15 minutes and successful median and p90 elapsed times.
+It includes queueing, deployments, the range of cold recovery durations,
+aggregate runner time, dependency installation and cache restores. Check both elapsed time and runner minutes
 when adjusting concurrency. The report uses read-only Actions metadata and runs
 after CI completes.
+
+For local validation on a busy host, use `--parallel=2` with Nx run-many and
+`VITEST_MAX_WORKERS=2` for website tests. This limits competing processes
+without changing case selection, deadlines or retry policies.
