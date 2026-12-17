@@ -81,6 +81,9 @@ jobs:
 
       - name: Install dependencies
         if: steps.validate.outputs.skip != 'true'
+        env:
+          npm_config_prefer_offline: 'true'
+          HUSKY: '0'
         run: npm ci
 
       - name: Build
@@ -118,9 +121,31 @@ jobs:
           fi
           npx vercel "${args[@]}"
 
+      - name: Select documentation audit browser version
+        id: playwright
+        if: &production-www steps.validate.outputs.skip != 'true' && matrix.key == 'www' && inputs.environment == 'production'
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore documentation audit browser
+        if: *production-www
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
       - name: Install documentation audit browser
-        if: steps.validate.outputs.skip != 'true' && matrix.key == 'www' && inputs.environment == 'production'
-        run: npx playwright install --with-deps chromium
+        if: *production-www
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx playwright install chromium
+          check_chromium() {
+            node -e 'const { chromium } = require("@playwright/test"); (async () => { const browser = await chromium.launch(); await browser.close(); })()'
+          }
+          if ! check_chromium; then
+            npx playwright install-deps chromium
+            check_chromium
+          fi
 
       - name: Create GitHub deployment
         if: steps.validate.outputs.skip != 'true'
@@ -163,13 +188,13 @@ jobs:
         run: |
           set -o pipefail
           args=(deploy --prebuilt --yes --cwd "$DIR"
-            -m githubDeployment=1
-            -m "githubCommitRef=$BRANCH"
-            -m "githubCommitSha=$SHA"
-            -m "githubCommitRepo=${GITHUB_REPOSITORY#*/}"
-            -m "githubOrg=${GITHUB_REPOSITORY_OWNER}"
-            -m "githubRepo=${GITHUB_REPOSITORY#*/}"
-            -m "githubCommitOrg=${GITHUB_REPOSITORY_OWNER}")
+            --meta githubDeployment=1
+            --meta "githubCommitRef=$BRANCH"
+            --meta "githubCommitSha=$SHA"
+            --meta "githubCommitRepo=${GITHUB_REPOSITORY#*/}"
+            --meta "githubOrg=${GITHUB_REPOSITORY_OWNER}"
+            --meta "githubRepo=${GITHUB_REPOSITORY#*/}"
+            --meta "githubCommitOrg=${GITHUB_REPOSITORY_OWNER}")
           if [[ "$ENVIRONMENT" == "production" ]]; then
             args+=(--prod)
           fi

@@ -99,7 +99,7 @@ jobs:
 
       - name: Test NuGet release proof validation and CI metrics
         if: matrix.lane == 'projects'
-        run: node --test scripts/nuget-release.spec.mjs scripts/ci-performance.spec.mjs
+        run: node --test scripts/nuget-release.spec.mjs scripts/ci-performance.spec.mjs scripts/download-artifacts.spec.mjs
 
       # Regenerate the full runner-local task graph for run-browser-suites.ts.
       - *select-fixtures
@@ -519,6 +519,9 @@ jobs:
         run: docker rm --force hashbrown-postgres-source || true
 
   browser-inventory:
+    permissions:
+      contents: read
+      actions: read
     name: Verify complete browser inventories
     needs: [plan, candidate-cold-recovery, dotnet-source-browser]
     if: ${{ success() && needs.plan.outputs.dotnet == 'true' }}
@@ -530,10 +533,9 @@ jobs:
       - *npm-hit
       - *install
       - name: Download current run evidence
-        uses: actions/download-artifact@v8
-        with:
-          pattern: dotnet-*-*-[1-4]
-          path: ${{ runner.temp }}/inventories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/download-artifacts.py browser
       - name: Compare actual passes with unfiltered discovery
         run: |
           set -euo pipefail

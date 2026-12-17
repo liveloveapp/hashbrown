@@ -95,7 +95,7 @@ export async function validateAcceptanceInputs(root, pointer) {
     return verifyConsumer(JSON.parse(await fs.readFile(pointer, 'utf8')));
 }
 
-/** Runs bounded phases once, joining independent PR checks before any downstream browser use. */
+/** Runs bounded phases once, joining independent PR checks before downstream qualification. */
 export async function executePhases(
   phases,
   directory,
@@ -170,12 +170,12 @@ export async function executePhases(
     );
   };
   for (let i = 0; i < phases.length;) {
-    // Both consume the same qualified archive read-only, in distinct work
+    // Paired checks read the same qualified archive, with distinct evidence
     // directories. Keep the published release sequence strictly serial.
     const pair =
       report.profile === 'pr' &&
-      phases[i].name === 'docs' &&
-      phases[i + 1]?.name === 'upgrade';
+      ((phases[i].name === 'docs' && phases[i + 1]?.name === 'upgrade') ||
+        (phases[i].name === 'smoke' && phases[i + 1]?.name === 'regressions'));
     const batch = phases.slice(i, i + (pair ? 2 : 1));
     i += batch.length;
     const results = await Promise.allSettled(batch.map(execute));

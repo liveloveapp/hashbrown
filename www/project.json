@@ -95,6 +95,7 @@
         "default",
         "^production",
         "ciTooling",
+        "{workspaceRoot}/.github/workflows/deploy.yml",
         "{workspaceRoot}/packages/dotnet/api/reference-docs.json"
       ]
     },
@@ -107,6 +108,11 @@
       "inputs": ["default", "^production", "ciTooling"]
     },
     "e2e": {
+      "executor": "nx:noop",
+      "dependsOn": ["site-reports", "workbench-check"]
+    },
+    "site-reports": {
+      "cache": false,
       "executor": "nx:run-commands",
       "options": {
         "commands": [
@@ -116,7 +122,7 @@
         ],
         "parallel": false
       },
-      "dependsOn": ["build", "workbench-check"]
+      "dependsOn": ["build"]
     },
     "collect-docs": {
       "executor": "nx:run-commands",
