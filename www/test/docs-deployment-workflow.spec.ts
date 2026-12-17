@@ -60,3 +60,52 @@ test('remote verification is an uncached Nx target without a local build depende
   });
   expect(target.dependsOn ?? []).toEqual([]);
 });
+
+test('Vercel receives all GitHub metadata through the supported long option', () => {
+  const deploy = step(workflow(), 'Deploy to Vercel');
+
+  expect(deploy).not.toMatch(/\s-m\s/);
+  expect(
+    [...deploy.matchAll(/--meta "?([a-zA-Z]+)=/g)].map((m) => m[1]),
+  ).toEqual([
+    'githubDeployment',
+    'githubCommitRef',
+    'githubCommitSha',
+    'githubCommitRepo',
+    'githubOrg',
+    'githubRepo',
+    'githubCommitOrg',
+  ]);
+});
+
+test('production reuses pinned Chromium and must launch it before deployment even on cache hits', () => {
+  const source = workflow();
+  const cache = step(source, 'Restore documentation audit browser');
+  const launch = step(source, 'Install documentation audit browser');
+
+  expect(cache).toContain('actions/cache/restore@v6');
+  expect(cache).toContain('playwright-${{ runner.os }}-${{ runner.arch }}-');
+  expect(cache).toContain('steps.playwright.outputs.version');
+  expect(launch).toContain('npx playwright install chromium');
+  expect(launch).toContain('chromium.launch()');
+  expect(launch).toContain('npx playwright install-deps chromium');
+  expect(launch).not.toContain('cache-hit');
+  expect(source.indexOf(launch)).toBeLessThan(
+    source.indexOf('- name: Create GitHub deployment'),
+  );
+});
+
+test('website e2e requires both built-site reports and Workbench verification independently', () => {
+  const { targets } = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'),
+  );
+
+  expect(targets.e2e.dependsOn).toEqual(['site-reports', 'workbench-check']);
+  expect(targets['site-reports'].dependsOn).toEqual(['build']);
+  expect(targets['site-reports'].cache).toBe(false);
+  expect(targets['site-reports'].options.commands).toEqual([
+    'tsx www/src/tools/route-report.ts',
+    'tsx www/src/tools/mobile-layout-report.ts',
+    'tsx www/src/tools/diagram-report.ts',
+  ]);
+});

@@ -56,7 +56,10 @@ This explicit PR profile prepares fresh NuGet and npm consumers, qualifies their
 actual loaded identities, compiles all 32 documented programs, runs upgrade
 checks, and verifies 64 essential browser cases across all eight
 framework/provider/model API combinations. All six native approval browser
-regressions and final consumer qualifications remain required. Reports identify
+regressions and final consumer qualifications remain required. The PR profile
+runs documentation and upgrade checks together. Once both pass, it runs smoke
+and approval suites with separate Playwright outputs and qualification logs.
+Both must pass before final qualification. Reports identify
 this profile as `pr`; it does not claim full-matrix acceptance.
 
 `npx nx package-acceptance dotnet-conformance` retains the original complete
