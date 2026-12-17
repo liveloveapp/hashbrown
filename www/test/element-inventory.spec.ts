@@ -20,17 +20,24 @@ test('counts custom elements outside code, ignoring ones inside fences and inlin
   expect(counts).toEqual({ 'hb-code-example': 1, 'hb-alert': 1 });
 });
 
-test('docs pages render hb-workbench through the docs element map', () => {
-  const root = resolve(import.meta.dirname, '../content/docs');
-  const pages = readdirSync(root, { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.md'))
-    .map((file) => readFileSync(join(root, file), 'utf8'));
+for (const sdk of ['angular', 'react'] as const) {
+  test(`${sdk} docs pages render hb-workbench through the docs element map`, () => {
+    const root = resolve(import.meta.dirname, '../content/docs', sdk);
+    const pages = readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.md'))
+      .map((file) => readFileSync(join(root, file), 'utf8'));
 
-  const count = pages.reduce((total, page) => total + workbenchCount(page), 0);
+    const count = pages.reduce(
+      (total, page) => total + workbenchCount(page),
+      0,
+    );
 
-  expect(count).toBeGreaterThan(40);
-  expect(Object.hasOwn(docsComponents('react'), 'hb-workbench')).toBe(true);
-});
+    // Each framework currently renders 39 instances. A combined floor of 40
+    // could miss almost an entire framework disappearing.
+    expect(count).toBeGreaterThanOrEqual(39);
+    expect(Object.hasOwn(docsComponents(sdk), 'hb-workbench')).toBe(true);
+  });
+}
 
 test('workbench inventory candidates preserve rendered tags and ignore escaped or fenced lookalikes', () => {
   const pages = [

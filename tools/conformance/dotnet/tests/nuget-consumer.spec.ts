@@ -1171,10 +1171,15 @@ try {
   expect(output).toBe('');
 });
 
-test('PR package acceptance overlaps documentation and upgrade only, drains both and blocks downstream checks on either failure', () => {
-  const result = probe(`
+for (const [left, right, next] of [
+  ['docs', 'upgrade', 'smoke'],
+  ['smoke', 'regressions', 'final-qualification'],
+]) {
+  test(`PR acceptance joins ${left} and ${right} and blocks ${next} on either failure`, () => {
+    const result = probe(`
 const {executePhases}=await import(${JSON.stringify(`file://${resolve('tools/conformance/dotnet/nuget-consumer/run.mjs')}`)});
-for(const fail of ['docs','upgrade','none']) {
+const [a,b,next]=${JSON.stringify([left, right, next])};
+for(const fail of [a,b,'none']) {
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'acceptance-phases-'));
  try {
  const report={profile:'pr',phases:[]};
@@ -1185,16 +1190,17 @@ for(const fail of ['docs','upgrade','none']) {
  const timer=setInterval(()=>{if(peer && !fs.existsSync(path.join(root,peer)))return;
  clearInterval(timer);process.exit(fail===name?7:0)},10);
  \`,root,name,peer,fail]});
- const running=executePhases([phase('docs','upgrade'),phase('upgrade','docs'),phase('smoke','')],root,report);
+ const running=executePhases([phase(a,b),phase(b,a),phase(next,'')],root,report);
  if(fail==='none') await running;
  else await assert.rejects(()=>running,error=>error.message.includes(fail+' failed (7)'));
  const ledger=JSON.parse(await fs.readFile(path.join(root,'phases.json'),'utf8'));
  assert.deepEqual(ledger.phases,report.phases);
- assert.deepEqual(report.phases.map(p=>p.name), fail==='none'?['docs','upgrade','smoke']:['docs','upgrade']);
+ assert.deepEqual(report.phases.map(p=>p.name), fail==='none'?[a,b,next]:[a,b]);
  for(const p of report.phases)assert.equal(p.status,p.name===fail?7:0);
  }finally{ await fs.rm(root,{recursive:true,force:true}); }
 }
 `);
 
-  expect(result.trim().split('\n').at(-1)).toBe('passed');
-});
+    expect(result.trim().split('\n').at(-1)).toBe('passed');
+  });
+}

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { run } from './prepare.mjs';
 import { qualifyConsumer } from './qualify.mjs';
 import { hashFile } from './verify.mjs';
 import { qualifyConsumer as qualifyNpm } from '../live-consumer/qualify.mjs';
@@ -58,11 +59,22 @@ export async function runPackageBrowser(args = process.argv.slice(2)) {
     npmMetadata && path.isAbsolute(npmMetadata),
     'Explicit already prepared npm metadata required',
   );
+  const kind = regressions ? 'regressions' : smoke ? 'smoke' : 'matrix';
+  // Concurrent PR suites must never overwrite one another's qualification logs.
+  const qualify = (stage) =>
+    qualifyConsumer(metadata, (command, args, cwd, environment) =>
+      run(
+        command,
+        args,
+        cwd,
+        environment,
+        path.join(cwd, 'logs', `${kind}-${stage}-qualification.log`),
+      ),
+    );
   const expected = await hashFile(metadata);
-  const before = await qualifyConsumer(metadata);
+  const before = await qualify('before');
   const npmBefore = await qualifyNpm(npmMetadata);
   const servers = [];
-  const kind = regressions ? 'regressions' : smoke ? 'smoke' : 'matrix';
   const evidenceDirectory =
     process.env.HASHBROWN_PACKAGE_EVIDENCE_DIRECTORY ??
     path.join(before.root, 'browser-reports');
@@ -121,7 +133,7 @@ export async function runPackageBrowser(args = process.argv.slice(2)) {
     failure = error;
   } finally {
     for (const server of servers.reverse()) await server.stop();
-    const after = await qualifyConsumer(metadata);
+    const after = await qualify('after');
     const npmAfter = await qualifyNpm(npmMetadata);
     assert.equal(
       await hashFile(metadata),
