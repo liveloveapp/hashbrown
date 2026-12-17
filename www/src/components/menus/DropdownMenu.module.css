@@ -23,9 +23,17 @@
   padding: 0;
   border: none;
   background: none;
+  max-height: calc(100dvh - 16px);
+  max-width: calc(100dvw - 16px);
   overflow: visible;
 
   &:popover-open {
     display: flex;
+  }
+}
+
+@media (max-height: 140px) {
+  .panel {
+    overflow: auto;
   }
 }

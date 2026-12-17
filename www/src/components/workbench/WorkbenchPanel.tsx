@@ -3,7 +3,6 @@ import { DOCS_DEMOS } from '../elements/docs-demo-media';
 import { DocsDemoVideo } from '../elements/DocsDemoVideo';
 import {
   isHostedWorkbenchLesson,
-  PARTIAL_CAPTURE_LESSONS,
   WORKBENCH_LESSONS_WITHOUT_CAPTURE,
   type WorkbenchLessonId,
   workbenchLessonTitle,
@@ -83,7 +82,6 @@ function panelProps(
     width,
     height,
     hasCapture: !WORKBENCH_LESSONS_WITHOUT_CAPTURE.includes(lesson),
-    partialCapture: PARTIAL_CAPTURE_LESSONS.includes(lesson),
     availability,
     openHref,
     fallback: <DocsDemoVideo demo={mediaId} deferPoster />,

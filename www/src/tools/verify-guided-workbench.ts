@@ -17,6 +17,17 @@ export async function verifyGuidedWorkbench(
     const request = route.request();
     if (
       live &&
+      lesson.id === 'debugging' &&
+      request.method() === 'POST' &&
+      request.url() === origin + lesson.endpoint + '?demoDenied=1'
+    )
+      return route.fulfill({
+        status: 403,
+        headers: { 'X-Workbench-Source': 'demo-failure' },
+        json: { error: 'Demo denial' },
+      });
+    if (
+      live &&
       (lesson.id === 'public-endpoint' || lesson.id === 'server-threads') &&
       request.method() === 'GET' &&
       new URL(request.url()).pathname === '/api/workbench/server/session'
@@ -112,6 +123,23 @@ export async function verifyGuidedWorkbench(
       Math.max(...overflow),
       framework + '/' + lesson.id + ' at 320px',
     ).toBeLessThanOrEqual(1);
+    if (['tools', 'ui-chatbot', 'local-models'].includes(lesson.id)) {
+      // The final, changed step must be visible without scrolling the player.
+      const before = await play.boundingBox();
+      await panel.getByRole('button', { name: 'Previous step' }).click();
+      await panel.getByRole('button', { name: 'Next step' }).click();
+      const content = panel.locator('.wb-result-content');
+      await expect(content.locator('.wb-summary li').last()).toBeInViewport({
+        ratio: 0.99,
+      });
+      expect((await play.boundingBox())?.y).toBe(before?.y);
+      await content.evaluate((element) => (element.scrollTop = 0));
+      await header
+        .getByRole('button', { name: 'Inspect', exact: true })
+        .click();
+      await header.getByRole('button', { name: 'Steps', exact: true }).click();
+      expect(await content.evaluate((element) => element.scrollTop)).toBe(0);
+    }
     await panel.getByRole('button', { name: 'Replay', exact: true }).click();
     await panel.getByRole('button', { name: 'Pause', exact: true }).click();
     // Live setup must survive hiding the SDK client and returning to it.
@@ -135,7 +163,27 @@ export async function verifyGuidedWorkbench(
     await expect(panel.locator('.wb-source-hit').first()).toBeVisible();
     await mode(choice);
     await header.getByRole('button', { name: 'Steps', exact: true }).click();
-    if (lesson.id === 'production-recovery') {
+    if (lesson.id === 'debugging') {
+      await page.setViewportSize({ width: 320, height: 700 });
+      const send = panel.getByRole('button', { name: 'Send', exact: true });
+      const prompt = panel.getByRole('textbox', { name: 'Your message' });
+      await send.click();
+      await expect(panel).toHaveClass(/has-reply/);
+      await send.evaluate((button) => button.blur());
+      expect((await prompt.boundingBox())?.width).toBeGreaterThan(130);
+      expect((await send.boundingBox())?.height).toBeLessThanOrEqual(48);
+      await expect(
+        panel
+          .locator('.wb-result-evidence')
+          .getByText(/Turn off “Deny requests/),
+      ).toBeInViewport({ ratio: 0.99 });
+      const denial = panel.getByRole('checkbox', { name: 'Demo denial' });
+      await denial.uncheck();
+      await expect(denial).not.toBeChecked();
+      await prompt.focus();
+      await denial.check();
+      await expect(denial).toBeChecked();
+    } else if (lesson.id === 'production-recovery') {
       await expect(play).toBeHidden();
       await expect(
         panel.getByRole('button', { name: 'Create server thread' }),

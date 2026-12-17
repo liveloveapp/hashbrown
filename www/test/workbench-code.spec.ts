@@ -17,21 +17,47 @@ function consumer(react: boolean) {
   const component = react ? 'function App() {' : 'class App {';
   return `
 import {
-  s, HttpTransport, groupServerToolCalls, Chat, SubagentRun,
+  s, HttpTransport, createHttpTransport, decodeDecision, groupServerToolCalls, Chat, SubagentRun,
   markdownComponent, collectTurnSources, collectTurnAttributions,
   groupTurns, experimental_chrome,
 } from '@hashbrownai/core';
 import {
-  ${react ? 'useTool, useUiChat, useChat, useStructuredChat, ProseRenderer' : 'createTool, uiChatResource, chatResource, structuredChatResource'},
+  ${react ? 'useTool, useUiChat, useChat, useStructuredChat, useJsonParser, ProseRenderer' : 'createTool, uiChatResource, chatResource, structuredChatResource, injectJsonParser'},
   exposeComponent, exposeMarkdown,
 } from '@hashbrownai/${react ? 'react' : 'angular'}';
-${react ? '' : 'import {input, signal} from "@angular/core";'}
+${react ? '' : 'import {computed, input, signal} from "@angular/core";'}
 
 type Plan = {title: string; steps: string[]};
 ${react ? 'function SummaryCard(props: Plan) {return <p>{props.title}</p>}' : 'class SummaryCard {readonly title = input.required<string>(); readonly steps = input.required<string[]>();}'}
 const url = '/api/chat';
 ${code('http-retries', 'policy')}
 ${code('tools', 'component')}
+
+function debug() {
+  const logResponse = (status: number, url: string) => {};
+  ${code('debugging', 'response')}
+}
+function dispatch(response: unknown, plan: Plan) {
+  const schema = s.object('Route', {
+    route: s.enumeration('Action', ['outline', 'record', 'clarify']),
+  });
+  const outline = (plan: Plan) => plan.title;
+  const recordDemo = (plan: Plan) => plan.title;
+  ${code('agent-decisions', 'decision')}
+  ${code('agent-decisions', 'handler')}
+}
+const planSchema = s.object('Plan', {title: s.string('Title')});
+declare function validatePlan(input: unknown): Plan;
+declare function reportError(error: unknown): void;
+${react ? 'function Preview(assistant: {json: string}) { const chat = useChat({system: "Return JSON", transport});' : 'class Preview { readonly assistant = signal({json: ""}); readonly chat = chatResource({system: "Return JSON", transport});'}
+  ${code('json-parser', 'parse')}
+  ${react ? 'function check() {' : 'check() {'}
+    ${code('json-parser', 'render')}
+  }
+  ${react ? 'function validate() {' : 'validate() {'}
+    ${code('json-parser', 'validate')}
+  }
+}
 
 ${component}
   ${react ? 'const readPlan = () => ({plan:null, revision:0});' : 'readonly plan = signal({plan:null, revision:0});'}
@@ -66,7 +92,60 @@ function local() {
 }`;
 }
 
-test('the Tools and returns teaching code type-checks against the current SDKs', () => {
+for (const react of [true, false]) {
+  const sdk = react ? 'React' : 'Angular';
+
+  test(sdk + ' shows a read-only ordered list for PlanReading', () => {
+    const { reading } = teachingExamples('ui-chatbot', react);
+
+    const code = reading?.code;
+
+    expect(code).toContain('<ol>');
+    expect(code).toContain('<li');
+    expect(code).not.toContain('<button');
+  });
+
+  test(sdk + ' reads HTTP status inside the fetch callback', () => {
+    const { response } = teachingExamples('debugging', react);
+
+    const highlight = response?.code.split('\n')[response.start - 1];
+
+    expect(response?.code).toContain('fetchImpl');
+    expect(highlight).toContain('status');
+    expect(response?.code).toContain('return response');
+  });
+
+  test(
+    sdk + ' separates source completion from parser completion and validation',
+    () => {
+      const { render, validate } = teachingExamples('json-parser', react);
+
+      const source = render?.code;
+      const validation = validate?.code;
+
+      expect(source).toContain('lastRunFinishReason');
+      expect(source).toContain("'stop'");
+      expect(validation).toContain(source);
+      expect(validation).toContain('parserState');
+      expect(validation).toContain(
+        react ? 'JSON.parse(json)' : 'JSON.parse(this.json())',
+      );
+      expect(validation).toContain('validatePlan');
+    },
+  );
+
+  test(sdk + ' shows the routing threshold before dispatching', () => {
+    const { handler } = teachingExamples('agent-decisions', react);
+
+    const code = handler?.code;
+
+    expect(code).toContain('0.75');
+    expect(code).toContain('clarify');
+    expect(code).toContain('decision.value.route');
+  });
+}
+
+test('teaching code type-checks against the current SDKs', () => {
   const root = repoRoot();
   const files = new Map([
     [join(root, 'ReactExample.tsx'), consumer(true)],

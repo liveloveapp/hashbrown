@@ -61,8 +61,6 @@ export interface WorkbenchPanelClientProps {
   readonly height: number;
   /** Whether a capture is published; without one Replay shows the video. */
   readonly hasCapture: boolean;
-  /** Whether the capture starts after a reload the video includes. */
-  readonly partialCapture: boolean;
   readonly availability: WorkbenchLiveAvailability;
   /** The hosted workbench link, or null when the hosted site lacks the lesson. */
   readonly openHref: string | null;
@@ -82,6 +80,7 @@ type Ready = Extract<WorkbenchChildMessage, { type: 'hb-workbench:ready' }>;
 const NARROW_QUERY = '(max-width: 799px)';
 // Taller than the 16:10 recordings: a docs column is narrow, and the embed
 // needs room for chat, inspector and player. The poster holds the same box.
+const FRAME_HEIGHT = 520;
 const FRAME_RATIO = '4 / 3';
 // How long a frame gets to say ready, and then to load the capture.
 const LOAD_TIMEOUT_MS = 8000;
@@ -236,9 +235,19 @@ export function WorkbenchPanelClient(initial: WorkbenchPanelClientProps) {
     initial.alternate?.sdk === (pin ?? selected) ? initial.alternate : initial;
   const hydrated = useHydrated();
   const narrow = useNarrow();
+  // Changing SDK remounts the player, including the keyboard user's trigger.
+  // Sibling panels also remount, but only the active picker should take focus.
+  const restorePicker = useRef(false);
+  const onActionsMount = useCallback((actions: HTMLDivElement | null) => {
+    if (!actions || !restorePicker.current) return;
+    restorePicker.current = false;
+    actions
+      .querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')
+      ?.focus({ preventScroll: true });
+  }, []);
   const fragment = hydrated && workspace ? '#workspace=' + workspace : '';
   const openLink = props.openHref && (
-    <div className={styles.panelActions}>
+    <div className={styles.panelActions} ref={onActionsMount}>
       {initial.alternate && (
         <DropdownMenu
           triggerClassName={styles.sdkTrigger}
@@ -263,7 +272,9 @@ export function WorkbenchPanelClient(initial: WorkbenchPanelClientProps) {
                 role="menuitemradio"
                 aria-checked={sdk === props.sdk}
                 disabled={busy && sdk !== props.sdk}
-                onClick={() => {
+                onClick={(event) => {
+                  restorePicker.current =
+                    event.detail === 0 && props.sdk !== sdk;
                   setPin(undefined);
                   setAutoplay(false);
                   update({ sdk });
@@ -385,7 +396,6 @@ function TabbedPanel({
   width,
   height,
   hasCapture,
-  partialCapture,
   autoplay,
   availability,
   openHref,
@@ -841,7 +851,7 @@ function TabbedPanel({
             <iframe
               ref={setFrame}
               className={styles.frame}
-              style={{ height: 520 }}
+              style={{ height: FRAME_HEIGHT }}
               src={`${origin}/${sdk}.html?lesson=${lesson}&embed=replay${fragment}`}
               title={`Hashbrown workbench replay: ${title}`}
             />
@@ -853,17 +863,11 @@ function TabbedPanel({
                 aria-hidden="true"
               />
             )}
-            {partialCapture && (
-              <p className={styles.note}>
-                This replay starts after the page reload; the video shows the
-                whole run.
-              </p>
-            )}
           </>
         ) : (
           <img
             className={styles.frame}
-            style={{ height: 520 }}
+            style={{ height: FRAME_HEIGHT }}
             src={`/video/docs/${mediaId}-poster.png`}
             width={width}
             height={height}
@@ -874,19 +878,22 @@ function TabbedPanel({
       </div>
       <div {...panelProps('live')}>
         {!availability.live ? (
-          <p className={styles.loopback}>
-            {availability.reason === 'production-reference' ? (
-              <>
-                Live recovery requires the TypeScript/Postgres reference server.{' '}
-                <a href={availability.href}>Run the reference</a>.
-              </>
-            ) : (
-              <>
-                This lesson runs only on a local server.{' '}
-                <a href={availability.href}>Run the example locally</a>.
-              </>
-            )}
-          </p>
+          <div
+            role="status"
+            className={styles.setup}
+            style={{ height: FRAME_HEIGHT }}
+          >
+            <span>
+              {availability.reason === 'production-reference'
+                ? 'Live recovery requires the TypeScript/Postgres reference server.'
+                : 'This lesson runs only on a local server.'}
+            </span>
+            <a href={availability.href}>
+              {availability.reason === 'production-reference'
+                ? 'Run the reference'
+                : 'Run the example locally'}
+            </a>
+          </div>
         ) : liveFailed ? (
           <p className={styles.loopback}>
             Couldn&apos;t load the live workbench.
@@ -908,7 +915,7 @@ function TabbedPanel({
             key={liveAttempt}
             ref={setLiveFrame}
             className={styles.frame}
-            style={{ height: 520 }}
+            style={{ height: FRAME_HEIGHT }}
             src={`${origin}/${sdk}.html?lesson=${lesson}&embed=live${fragment}`}
             title={`Hashbrown workbench live: ${title}`}
             allow="language-model; clipboard-write"
