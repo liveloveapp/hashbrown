@@ -414,10 +414,10 @@ function lessonPoints(
               ),
               response: file('runtime/workbench-transport.ts')(
                 'Read the HTTP response',
-                "'response',",
+                'fetchImpl: async',
                 'request.requestId,',
                 'status: response.status',
-                'requestId: request.requestId',
+                'url: response.url',
               ),
             }
           : {}),
@@ -628,7 +628,14 @@ function lessonPoints(
         ),
       };
     case 'ui-kits':
-    case 'ui-chatbot':
+    case 'ui-chatbot': {
+      const resolve = (name: string) =>
+        sdk(
+          'Resolve ' + name,
+          'exposeComponent(',
+          'fallback: KitFallback',
+          name === 'SummaryCard' ? ': KitSummaryCard' : '? ' + name,
+        );
       return {
         ...chat(),
         error: error(),
@@ -646,13 +653,10 @@ function lessonPoints(
           'const result',
           'return result',
         ),
-        component: sdk(
-          'Resolve the component',
-          'exposeComponent(',
-          'fallback: KitFallback',
-          "name === 'StepsCard'",
-          ': KitSummaryCard',
-        ),
+        component: resolve('SummaryCard'),
+        ...(lesson === 'ui-kits'
+          ? { selectStepsCard: resolve('StepsCard') }
+          : { selectPlanReading: resolve('PlanReading') }),
         parse: parsed(),
         render: sdk(
           'Render the summary',
@@ -678,6 +682,7 @@ function lessonPoints(
         ),
         accept: accept(),
       };
+    }
     case 'message-history':
     case 'save-text-conversations': {
       const history = file('runtime/workbench-history-client.ts');
@@ -747,10 +752,10 @@ function lessonPoints(
         ),
         handler: agent(
           'Dispatch to a handler',
-          'const content =',
-          'Please clarify whether',
-          'trace.handler ===',
-          'Please clarify whether',
+          'const fallback = !valid',
+          'handler: fallback',
+          'confidence < 0.75',
+          'handler: fallback',
         ),
         render: file('runtime/workbench-authoring-controls.ts')(
           'Show the handler reply',

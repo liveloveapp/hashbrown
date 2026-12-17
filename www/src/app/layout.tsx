@@ -9,6 +9,7 @@ import { RememberSdk } from '../components/site/RememberSdk';
 import { ThreadplaneLinkSignal } from '../components/site/ThreadplaneLinkSignal';
 import { WebsiteCollectorSignal } from '../components/site/WebsiteCollectorSignal';
 import { ToastContainer } from '../components/toast/ToastContainer';
+import { chunkRecoveryScript } from '../lib/chunk-recovery';
 import {
   pageMetadata,
   SITE_TITLE_TEMPLATE,
@@ -66,6 +67,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${code.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: chunkRecoveryScript }} />
+      </head>
       <body>
         <PreAnalyticsBeacon />
         <RememberSdk />

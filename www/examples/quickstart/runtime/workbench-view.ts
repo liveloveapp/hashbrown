@@ -117,6 +117,7 @@ import {
 } from './workbench-timeline';
 import {
   isWorkbenchPlan,
+  sameWorkbenchPlan,
   type WorkbenchFrame,
   type WorkbenchSnapshot,
   type WorkbenchStore,
@@ -178,7 +179,8 @@ export function canAcceptSummary(
     snapshot.status === 'complete' &&
     snapshot.turn === origin.turn &&
     snapshot.application.revision === origin.revision &&
-    isWorkbenchPlan(props)
+    isWorkbenchPlan(props) &&
+    !sameWorkbenchPlan(props, snapshot.application.plan)
   );
 }
 /** Cancels a loading capture and stops the SDK only while it has active work. */
@@ -665,7 +667,7 @@ export function mountWorkbench(
     renderWorkbenchSidebar(nav, {
       framework: commands.framework,
       fixedTopic: options.fixedSidebarTopic,
-      hideCreate: options.disableNewConversation || !!embed,
+      hideCreate: options.disableNewConversation || localOnly,
       currentLesson: (commands.lesson?.id ??
         'generative-ui') as WorkbenchLessonId,
       conversations: navigation?.conversations ?? [
@@ -1152,7 +1154,8 @@ export function mountWorkbench(
     if (!embed) header.children[1].replaceWith(results.sdkSwitch);
     chat.hidden = split.element.hidden = true;
     layout.append(chat, split.element, results.panel);
-    if (debugging && embed !== 'replay') form.prepend(debugControls);
+    // Keep the switch anchored below the composer when focus reveals actions.
+    if (debugging && embed !== 'replay') form.append(debugControls);
     results.output.append(live, replay);
     if (resultLesson === 'local-models') {
       const prep = element('div', '', 'wb-prepare-model');

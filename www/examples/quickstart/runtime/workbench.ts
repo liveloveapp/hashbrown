@@ -705,7 +705,8 @@ export function createWorkbenchStore(
       finishReason !== 'stop' ||
       appliedTurn === turn ||
       !propsReady ||
-      !isWorkbenchPlan(props)
+      !isWorkbenchPlan(props) ||
+      sameWorkbenchPlan(props, application.plan)
     )
       return false;
     if (options.localModel) {

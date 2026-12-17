@@ -51,6 +51,22 @@ test('runtime output stays data and never becomes assistant chat', () => {
   expect(last?.text).toBeUndefined();
 });
 
+test('readback keeps the component during parsing and only the player label at completion', () => {
+  const reading = events('ui-chatbot').filter(
+    (frame) => frame.uiComponent === 'PlanReading',
+  );
+
+  const parsing = recordedResult('ui-chatbot', reading[0]);
+  const complete = recordedResult('ui-chatbot', reading.at(-1));
+
+  expect(parsing?.facts).toContainEqual({
+    label: 'Component',
+    value: 'PlanReading',
+  });
+  expect(complete?.facts).toEqual([]);
+  expect(complete?.plan?.steps).toHaveLength(2);
+});
+
 test('the natural form shows the reviewed draft and keeps the committed revision visible', () => {
   const frames = events('natural-forms');
 

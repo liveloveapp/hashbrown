@@ -151,11 +151,20 @@ const confidence = meta?.nextAction.confidence;`;
       return {
         decision: example(`const decision = decodeDecision(schema, response);
 const confidence = decision.meta.route.confidence;`),
-        handler: example(`const reply = route === 'outline'
+        handler: example(
+          `const route =
+  confidence >= 0.75 && confidence <= 1
+    ? decision.value.route
+    : 'clarify';
+
+const reply = route === 'outline'
   ? outline(plan)
   : route === 'record'
     ? recordDemo(plan)
-    : 'Please clarify.';`),
+    : 'Please clarify.';`,
+          'confidence >=',
+          "'clarify'",
+        ),
         render: template(
           react,
           '<p>{message.content}</p>',
@@ -173,22 +182,37 @@ const parser = useJsonParser(json, planSchema);`
 readonly parser = injectJsonParser(
   this.json, planSchema,
 );`;
+      const source = `const sourceComplete =
+  !${ref}chat.isLoading${read} &&
+  !${ref}chat.error${read} &&
+  !${ref}chat.recovery${read}.required &&
+  ${ref}chat.lastRunFinishReason${read} === 'stop';`;
+      const validate = example(
+        `${source}
+const parsed = ${ref}parser.parserState${read}.complete;
+if (sourceComplete && parsed && !${ref}parser.error${read}) {
+  try {
+    const plan = validatePlan(JSON.parse(${ref}json${read}));
+  } catch (error) {
+    reportError(error);
+  }
+}`,
+        'validatePlan',
+      );
       return {
         response: example(parser, '?.json'),
-        parse: example(parser, 'Parser('),
+        parse:
+          lesson === 'natural-forms' ? validate : example(parser, 'Parser('),
         handler,
-        validate: example(
-          `const complete = ${ref}parser.parserState${read}.complete;
-if (complete && !${ref}parser.error${read}) {
-  const plan = validatePlan(JSON.parse(json));
-}`,
-          'validatePlan',
-        ),
-        render: template(
-          react,
-          `<h2>{parser.value?.title}</h2>`,
-          `<h2>{{ parser.value()?.title }}</h2>`,
-        ),
+        validate,
+        render:
+          lesson === 'json-parser'
+            ? example(source, 'lastRunFinishReason')
+            : template(
+                react,
+                `<h2>{parser.value?.title}</h2>`,
+                `<h2>{{ parser.value()?.title }}</h2>`,
+              ),
         review: example(`const draft = {
   title: plan.title,
   steps: [...plan.steps],
@@ -274,6 +298,17 @@ const plan = message.content;`,
       };
     case 'ui-kits':
     case 'ui-chatbot': {
+      const expose = (key: string, component: string, description: string) =>
+        example(
+          `const ${key} = exposeComponent(${component}, {
+  name: '${component}',
+  description: '${description}',
+  ${react ? 'props' : 'input'}: planProps,
+  children: false,
+  fallback: KitFallback,
+});`,
+          'name:',
+        );
       const components =
         lesson === 'ui-kits' ? '[summary, steps]' : '[summary, reading]';
       const kit = `${react ? 'const kit = useUiKit' : 'readonly kit = createUiKit'}({
@@ -284,43 +319,54 @@ ${react ? 'const chat = useUiChat' : 'readonly chat = uiChatResource'}({
   components: [${ref}kit],
   transport,
 });`;
-      return {
-        schema: example(kit, 'components:'),
-        handler,
-        component: example(`const steps = exposeComponent(StepsCard, {
-  name: 'StepsCard',
-  description: 'Show ordered steps.',
-  ${react ? 'props' : 'input'}: planProps,
-  children: false,
-  fallback: KitFallback,
-});`),
-        parse: example(kit, 'components: [' + ref + 'kit]'),
-        render: template(react, `<h2>{title}</h2>`, `<h2>{{ title() }}</h2>`),
-        stepsCard: template(
-          react,
-          `<ol>
+      const list = template(
+        react,
+        `<ol>
   {steps.map((step, i) => (
     <li key={i}>{step}</li>
   ))}
 </ol>`,
-          `<ol>
+        `<ol>
   @for (step of steps(); track $index) {
     <li>{{ step }}</li>
   }
 </ol>`,
-          'steps',
+        'steps',
+      );
+      return {
+        schema: example(kit, 'components:'),
+        handler,
+        component: expose(
+          'summary',
+          'SummaryCard',
+          'Propose a plan for review.',
         ),
-        reading: template(
-          react,
+        ...(lesson === 'ui-kits'
+          ? {
+              selectStepsCard: expose(
+                'steps',
+                'StepsCard',
+                'Show ordered steps.',
+              ),
+            }
+          : {
+              selectPlanReading: expose(
+                'reading',
+                'PlanReading',
+                'Read the saved plan without editing it.',
+              ),
+            }),
+        parse: example(kit, 'components: [' + ref + 'kit]'),
+        render: template(react, `<h2>{title}</h2>`, `<h2>{{ title() }}</h2>`),
+        stepsCard: list,
+        reading: example(
           `<article>
-  <h2>{title}</h2>
-  <p>{steps.join(' ')}</p>
-</article>`,
-          `<article>
-  <h2>{{ title() }}</h2>
-  <p>{{ steps().join(' ') }}</p>
+  <h2>${react ? '{title}' : '{{ title() }}'}</h2>
+  ${list.code.replaceAll('\n', '\n  ')}
 </article>`,
           'steps',
+          'steps',
+          list.language,
         ),
         accept: action('Accept plan', 'save(plan)'),
       };

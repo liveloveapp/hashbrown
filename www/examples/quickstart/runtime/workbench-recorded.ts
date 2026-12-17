@@ -202,7 +202,12 @@ export function recordedResult(
     };
   }
   if (frame.localModel) fact('Local model', frame.localModel.state);
-  if (frame.uiComponent) fact('Component', frame.uiComponent);
+  // The completed step already labels the result as a read-only PlanReading.
+  if (
+    frame.uiComponent &&
+    !(frame.uiComponent === 'PlanReading' && frame.kind === 'complete')
+  )
+    fact('Component', frame.uiComponent);
   if (frame.kind === 'accept') fact('Saved revision', application.revision);
   const plan = card(frame.props);
   return { facts, plan, code: plan ? undefined : frame.json || undefined };

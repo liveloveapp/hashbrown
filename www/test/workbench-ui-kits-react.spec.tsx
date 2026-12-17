@@ -192,13 +192,15 @@ for (const lesson of ['ui-kits', 'ui-chatbot'] as const) {
     );
     expect(store.getSnapshot().application.revision).toBe(1);
     await send(host);
+    const update =
+      lesson === 'ui-kits' ? { ...props, steps: ['Outline', 'Film'] } : props;
     const secondUser = chat.sendMessage.mock.calls[1][0];
     const secondComponent = lesson === 'ui-kits' ? 'StepsCard' : 'PlanReading';
     const second = {
       ui: [
         {
           [secondComponent]: {
-            props: { complete: true, partialValue: props, value: props },
+            props: { complete: true, partialValue: update, value: update },
           },
         },
       ],
@@ -206,7 +208,9 @@ for (const lesson of ['ui-kits', 'ui-chatbot'] as const) {
     await act(() =>
       store.record('event', {
         type: 'TEXT_MESSAGE_CONTENT',
-        delta: JSON.stringify({ ui: [{ [secondComponent]: { props } }] }),
+        delta: JSON.stringify({
+          ui: [{ [secondComponent]: { props: update } }],
+        }),
       }),
     );
     chat.lastAssistantMessage = {

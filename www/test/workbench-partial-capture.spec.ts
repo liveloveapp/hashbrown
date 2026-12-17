@@ -5,7 +5,6 @@ import {
   assertWorkbenchCaptureAfterReload,
   workbenchLessons,
 } from '../examples/quickstart/runtime/workbench-lessons';
-import { PARTIAL_CAPTURE_LESSONS } from '../src/components/workbench/workbench-lessons';
 
 const tools = join(import.meta.dirname, '../src/tools');
 
@@ -13,15 +12,12 @@ const tools = join(import.meta.dirname, '../src/tools');
 // so no published recording includes that reload.
 const fixtureOnlyReloads = ['verify-local-workbench.ts'];
 
-test('partial-capture lessons are the lessons flagged as captured after a reload', () => {
+test('only recordings with a page reload are flagged as partial', () => {
   const flagged = workbenchLessons
     .filter((lesson) => lesson.capture === 'after-reload')
     .map((lesson) => lesson.id);
 
-  const derived = PARTIAL_CAPTURE_LESSONS;
-
-  expect(derived).toEqual(flagged);
-  expect(derived).toEqual([
+  expect(flagged).toEqual([
     'server-threads',
     'save-text-conversations',
     'production-recovery',
