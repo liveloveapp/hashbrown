@@ -280,7 +280,12 @@
       "outputs": ["{workspaceRoot}/dist/docs-workbench/verification"],
       "dependsOn": ["workbench-build"],
       "options": {
-        "command": "node dist/docs-workbench/node/verify-workbench.mjs",
+        "parallel": true,
+        "forwardAllArgs": false,
+        "commands": [
+          "node dist/docs-workbench/node/verify-workbench.mjs --guided-only",
+          "node dist/docs-workbench/node/verify-workbench.mjs --fixtures-only"
+        ],
         "env": {
           "WORKBENCH_LIVE": "0",
           "WORKBENCH_RECORD": "0",

@@ -167,6 +167,7 @@ test('ordinary previews and production still await validation and PR Gate requir
     'preview',
     'candidate-cold-recovery',
     'dotnet-source-browser',
+    'browser-inventory',
   ]);
   expect(jobs['pr-gate'].steps[0].env.CI_RESULT).toBe('${{ needs.ci.result }}');
   expect(jobs['pr-gate'].steps[0].run).toMatch(
@@ -237,7 +238,7 @@ test('candidate cold recovery uses existing affected selection in an independent
   );
   expect(upload?.if).toBe('always()');
   expect(upload?.with).toEqual({
-    name: 'dotnet-candidate-cold-recovery',
+    name: 'dotnet-candidate-cold-recovery-${{ matrix.shard }}',
     path: 'test-results/dotnet-candidate-recovery',
     'retention-days': 7,
     'if-no-files-found': 'error',
@@ -269,6 +270,7 @@ test('PR aggregate requires actual candidate success exactly when the existing d
           CANDIDATE_REQUIRED: required,
           CANDIDATE_RESULT: result,
           SOURCE_BROWSER_RESULT: 'success',
+          INVENTORY_RESULT: required === 'true' ? 'success' : 'skipped',
         },
         stdio: 'pipe',
       });
@@ -358,16 +360,16 @@ test('full source .NET browser qualification has its own selected pinned uncache
     step.run?.includes('npx nx provider-e2e'),
   );
   expect(sourceRun?.run).toBe(
-    'npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json',
+    'npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4',
   );
   expect(scripts).not.toMatch(
-    /--grep|--project|--shard|--retries|--timeout|--smoke|--pilot|--regressions|live-provider|nx affected/,
+    /--grep|--project|--retries|--timeout|--smoke|--pilot|--regressions|live-provider|nx affected/,
   );
   const upload = steps.find(
     (step) => step.uses === 'actions/upload-artifact@v7',
   );
   expect(upload?.if).toBe('always()');
-  expect(upload?.with?.name).toBe('dotnet-source-browser');
+  expect(upload?.with?.name).toBe('dotnet-source-browser-${{ matrix.shard }}');
   expect(upload?.with?.path).toContain('test-results/dotnet-source-browser');
   expect(upload?.with?.path).toContain('test-results/conformance/dotnet');
   expect(upload?.with?.path).toContain('playwright-report/conformance/dotnet');
@@ -392,6 +394,7 @@ test('actual PR Gate Bash requires both independent .NET results and rejects unk
     candidate: string,
     source: string,
     ci = 'success',
+    inventory = 'success',
   ) => {
     try {
       execFileSync('bash', ['-c', step.run], {
@@ -403,6 +406,7 @@ test('actual PR Gate Bash requires both independent .NET results and rejects unk
           CANDIDATE_REQUIRED: required,
           CANDIDATE_RESULT: candidate,
           SOURCE_BROWSER_RESULT: source,
+          INVENTORY_RESULT: inventory,
         },
         stdio: 'pipe',
       });
@@ -431,6 +435,10 @@ test('actual PR Gate Bash requires both independent .NET results and rejects unk
   expect(step.env.SOURCE_BROWSER_RESULT).toBe(
     '${{ needs.dotnet-source-browser.result }}',
   );
+  for (const result of ['failure', 'cancelled', 'skipped', ''])
+    expect(execute('true', 'success', 'success', 'success', result)).toBe(
+      false,
+    );
   for (const ci of ['failure', 'cancelled', 'skipped', ''])
     expect(execute('true', 'success', 'success', ci)).toBe(false);
 });
@@ -655,7 +663,7 @@ test('cold artifact upload preserves hidden allowlisted receipts without broaden
   expect(uploads).toHaveLength(1);
   expect(uploads[0].if).toBe('always()');
   expect(uploads[0].with).toEqual({
-    name: 'dotnet-candidate-cold-recovery',
+    name: 'dotnet-candidate-cold-recovery-${{ matrix.shard }}',
     path: 'test-results/dotnet-candidate-recovery',
     'retention-days': 7,
     'if-no-files-found': 'error',
@@ -793,12 +801,12 @@ test('Next restores only compiler caches for affected builds before Nx starts', 
   const prepare = steps.find(
     (step) => step.name === 'Initialize Next.js compiler cache',
   );
-  const build = steps.findIndex(
-    (step) => step.name === 'Validate affected projects',
-  );
+  const build = steps.findIndex((step) => step.name === 'Validate website');
 
   expect(cache?.uses).toBe('actions/cache@v6');
-  expect(cache?.if).toBe("steps.setup.outputs.website == 'true'");
+  expect(cache?.if).toBe(
+    "matrix.lane == 'website' && steps.setup.outputs.website == 'true'",
+  );
   expect(cache?.with?.path.trim().split('\n')).toEqual([
     'www/.next/cache/turbopack',
     'www/.next/cache/.tsbuildinfo',
@@ -817,4 +825,90 @@ test('Next restores only compiler caches for affected builds before Nx starts', 
   expect(restore).toBeGreaterThanOrEqual(0);
   expect(restore).toBeLessThan(initialize);
   expect(initialize).toBeLessThan(build);
+});
+
+test('every independent browser shard and the full inventory check are mandatory', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const groups = ['candidate-cold-recovery', 'dotnet-source-browser'];
+
+  for (const id of groups) {
+    expect(jobs[id].strategy).toEqual({
+      'fail-fast': false,
+      matrix: { shard: [1, 2, 3, 4] },
+    });
+    expect(JSON.stringify(jobs[id].steps)).toContain(
+      '--shard=${{ matrix.shard }}/4',
+    );
+    expect(jobs[id]['continue-on-error']).toBeUndefined();
+  }
+  expect(jobs['browser-inventory'].needs).toEqual(['plan', ...groups]);
+  expect(jobs['pr-gate'].needs).toContain('browser-inventory');
+  expect(jobs['pr-gate'].steps[0].env.INVENTORY_RESULT).toBe(
+    '${{ needs.browser-inventory.result }}',
+  );
+});
+
+test('validation splits independent work while retaining every selected Nx target', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const steps = jobs.validation.steps as {
+    name: string;
+    run: string;
+    if?: string;
+  }[];
+  const commands = (name: string) => steps.find((step) => step.name === name);
+
+  expect(jobs.validation.strategy).toEqual({
+    'fail-fast': false,
+    matrix: { lane: '${{ fromJSON(needs.plan.outputs.lanes) }}' },
+  });
+  expect(commands('Validate affected projects')?.run).toContain(
+    '--exclude=dotnet-starter',
+  );
+  expect(commands('Validate starter')?.run).toContain(
+    'npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p dotnet-starter',
+  );
+  expect(commands('Run affected conformance suites')?.if).toBe(
+    "matrix.lane == 'examples'",
+  );
+  expect(commands('Check affected selection')?.run).toContain(
+    'test "$LANES" = "$SELECTED_LANES"',
+  );
+});
+
+test('package upgrade can archive the immutable historical host revision', () => {
+  const { jobs } = readWorkflow('pr-main');
+
+  const checkout = jobs['dotnet-package'].steps.find(
+    (step: { uses?: string }) => step.uses === 'actions/checkout@v7',
+  );
+
+  expect(checkout.with).toEqual({
+    'fetch-depth': 0,
+    'persist-credentials': false,
+  });
+});
+
+test('website and starter runners preserve the entire affected target set and browser setup', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const steps = jobs.validation.steps as {
+    name: string;
+    run: string;
+    if?: string;
+  }[];
+  const targets = 'lint,test,typecheck,build,e2e,install-pack-e2e';
+
+  const website = steps.find((step) => step.name === 'Validate website');
+  const projects = steps.find(
+    (step) => step.name === 'Validate affected projects',
+  );
+
+  expect(website?.if).toBe("matrix.lane == 'website'");
+  expect(website?.run).toContain('npx nx run-many -t ' + targets + ' -p www');
+  expect(projects?.run).toContain(
+    'npx nx affected -t ' + targets + ' --exclude=dotnet-starter,www',
+  );
+  expect(
+    steps.find((step) => step.name === 'Install and check Playwright Chromium')
+      ?.if,
+  ).toContain('"website"');
 });

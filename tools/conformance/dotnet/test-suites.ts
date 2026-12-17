@@ -101,3 +101,29 @@ export const dotnetTestSuites = {
     'tests/published-consumer.spec.ts',
   ],
 } as const;
+
+/** Group slow durability fixtures by measured time. New runtime tests stay in the projects lane. */
+export function runtimeFiles(partition?: string): readonly string[] {
+  const files = dotnetTestSuites.runtime;
+  if (!partition) return files;
+  const groups: Record<string, readonly string[]> = {
+    approval: ['native-approval-durability'],
+    recovery: ['native-browser-recovery-durability', 'durable-interrupts'],
+    sessions: [
+      'native-session-durability',
+      'recovery',
+      'native-browser-recovery-wire',
+      'candidate-native-evidence',
+      'recovery-observer',
+      'candidate-split-producer',
+    ],
+  };
+  if (partition !== 'projects' && !Object.hasOwn(groups, partition))
+    throw new Error('Unknown runtime partition');
+  return files.filter((file) => {
+    const group = Object.keys(groups).find((key) =>
+      groups[key].some((name) => file === 'tests/' + name + '.spec.ts'),
+    );
+    return (group ?? 'projects') === partition;
+  });
+}

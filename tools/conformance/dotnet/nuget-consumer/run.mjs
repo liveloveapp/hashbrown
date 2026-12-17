@@ -95,14 +95,14 @@ export async function validateAcceptanceInputs(root, pointer) {
     return verifyConsumer(JSON.parse(await fs.readFile(pointer, 'utf8')));
 }
 
-/** Runs sequential bounded child processes exactly once, retaining failure status before throwing. */
+/** Runs bounded phases once, joining independent PR checks before any downstream browser use. */
 export async function executePhases(
   phases,
   directory,
   report,
   environment = process.env,
 ) {
-  for (const phase of phases) {
+  const execute = async (phase) => {
     const started = Date.now();
     const record = {
       name: phase.name,
@@ -159,10 +159,6 @@ export async function executePhases(
       path.join(directory, `${phase.name}.log`),
       sanitize(output),
     );
-    await fs.writeFile(
-      path.join(directory, 'phases.json'),
-      JSON.stringify(report, null, 2),
-    );
     assert.equal(
       status,
       0,
@@ -172,6 +168,24 @@ export async function executePhases(
     console.log(
       `Package acceptance ${phase.name}: passed (${record.milliseconds}ms)`,
     );
+  };
+  for (let i = 0; i < phases.length;) {
+    // Both consume the same qualified archive read-only, in distinct work
+    // directories. Keep the published release sequence strictly serial.
+    const pair =
+      report.profile === 'pr' &&
+      phases[i].name === 'docs' &&
+      phases[i + 1]?.name === 'upgrade';
+    const batch = phases.slice(i, i + (pair ? 2 : 1));
+    i += batch.length;
+    const results = await Promise.allSettled(batch.map(execute));
+    // There is only one ledger writer, even on timeout or child failure.
+    await fs.writeFile(
+      path.join(directory, 'phases.json'),
+      JSON.stringify(report, null, 2),
+    );
+    for (const result of results)
+      if (result.status === 'rejected') throw result.reason;
   }
 }
 

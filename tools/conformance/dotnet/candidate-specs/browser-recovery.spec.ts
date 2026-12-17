@@ -6,7 +6,10 @@ import { runCandidateBrowserJourney } from '../harness/candidate-browser-journey
 const mode = process.env['HASHBROWN_CANDIDATE_BROWSER_MODE'];
 if (mode !== 'pilot' && mode !== 'all')
   throw new Error('Explicit candidate browser pilot or all mode required');
-for (const record of candidateBrowserManifest(mode))
+for (const record of candidateBrowserManifest(
+  mode,
+  process.env['HASHBROWN_CANDIDATE_SHARD'],
+))
   test(record.id, async ({ browser }) => {
     if (mode === 'pilot') await runCandidateKnownStringPilot(browser, record);
     else await runCandidateBrowserJourney(browser, record);

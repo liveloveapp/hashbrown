@@ -250,3 +250,49 @@ try{
 
   expect(result.trim()).toBe('passed');
 }, 55_000);
+
+test('four explicit cold shards partition all372 and cannot certify a different scope', () => {
+  const result = probe(`
+const {candidateBrowserManifest}=await import(${JSON.stringify(pathToFileURL(resolve(__dirname, '../harness/candidate-browser-manifest.ts')).href)});
+const {parseCandidateBrowserInvocation}=await import(${JSON.stringify(pathToFileURL(resolve(__dirname, '../candidate-consumer/browser-runner.mjs')).href)});
+const npm=path.join(root,'npm.json'), nuget=path.join(root,'nuget.json');
+const all=candidateBrowserManifest('all');
+const shards=['1/4','2/4','3/4','4/4'];
+
+const parts=shards.map(shard=>candidateBrowserManifest('all',shard));
+
+assert.deepEqual(parts.map(part=>part.length),[93,93,93,93]);
+assert.deepEqual(parts.flat(),all);
+for(const shard of shards){
+ const plan=subject.candidateCiPlan(npm,nuget,shard);
+ assert.deepEqual(plan.slice(0,3),subject.candidateCiPlan(npm,nuget).slice(0,3));
+ const flags=plan[3].args.slice(4);
+ assert.equal(parseCandidateBrowserInvocation(['all',...flags]).shard,shard);
+ assert.throws(()=>parseCandidateBrowserInvocation(['pilot',...flags]));
+ assert.throws(()=>parseCandidateBrowserInvocation(['all',...flags,'--shard='+shard]));
+}
+for(const shard of ['','0/4','5/4','1/3','1/4x','1','pilot']){
+ assert.throws(()=>candidateBrowserManifest('all',shard));
+ assert.throws(()=>subject.candidateCiPlan(npm,nuget,shard));
+}
+`);
+
+  expect(result.trim()).toBe('passed');
+});
+
+test('browser inventory rejects retries, failures, skips and incomplete or duplicate results', () => {
+  const result = probe(`
+const {sourceIds, checkInventory}=await import(${JSON.stringify(pathToFileURL(resolve(__dirname, '../candidate-consumer/inventory.mjs')).href)});
+const row={projectName:'react',expectedStatus:'passed',status:'expected',results:[{retry:0,status:'passed'}]};
+const report=(test)=>({errors:[],suites:[{title:'file',suites:[{title:'group',specs:[{title:'scenario',file:'x',tests:[test]}]}]}]});
+
+const planned=sourceIds(report({...row,status:'skipped',results:[]}),false);
+const actual=sourceIds(report(row),true);
+
+checkInventory(planned,actual);
+for(const invalid of [[],[...actual,...actual],['invented']]) assert.throws(()=>checkInventory(planned,invalid));
+for(const invalid of [{...row,status:'skipped'},{...row,results:[]},{...row,results:[{status:'failed',retry:0}]},{...row,results:[...row.results,...row.results]},{...row,expectedStatus:'failed'}]) assert.throws(()=>sourceIds(report(invalid),true));
+`);
+
+  expect(result.trim()).toBe('passed');
+});

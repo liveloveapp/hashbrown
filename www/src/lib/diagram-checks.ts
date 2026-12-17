@@ -101,3 +101,13 @@ export function diagramNavigationIssue(
   if (url.origin === origin) return undefined;
   return `Diagram navigation left audited origin ${origin}; received ${url.origin}${url.pathname}`;
 }
+
+/** Use up to two independent contexts per width, preserving report order. */
+export function diagramAuditGroups<T>(pages: readonly T[]) {
+  const middle = Math.ceil(pages.length / 2);
+  return [1440, 320].flatMap((width) =>
+    [pages.slice(0, middle), pages.slice(middle)]
+      .filter((batch) => batch.length)
+      .map((batch) => ({ width, pages: batch })),
+  );
+}

@@ -1,4 +1,4 @@
-import { selectCiSetup } from './ci-selection';
+import { selectCiSetup, validationLanes } from './ci-selection';
 
 test('source-only checks do not provision browsers or PostgreSQL', () => {
   const tasks = ['core:build', 'core:test', 'core:e2e', 'www:lint'];
@@ -171,4 +171,43 @@ test('website compiler caching follows build tasks including named configuration
   const results = selected.map((id) => selectCiSetup([id]).website);
 
   expect(results).toEqual([true, true, false, false]);
+});
+
+test('CI selects only necessary runners including configured example suites', () => {
+  expect(validationLanes([])).toEqual(['projects']);
+  expect(validationLanes(['conformance:example-e2e:ci'])).toEqual([
+    'projects',
+    'examples',
+  ]);
+  expect(
+    validationLanes([
+      'dotnet-starter:build',
+      'dotnet-starter:test',
+      'conformance:example-e2e',
+    ]),
+  ).toEqual(['projects', 'starter', 'examples']);
+  expect(validationLanes(['dotnet-starter:lint'])).toEqual([
+    'projects',
+    'starter',
+  ]);
+});
+
+test('website gets an isolated runner exactly when the graph includes its targets', () => {
+  const tasks = [
+    'www:build:production',
+    'www:workbench-check',
+    'dotnet-conformance:test-runtime',
+  ];
+
+  const lanes = validationLanes(tasks);
+
+  expect(lanes).toEqual([
+    'projects',
+    'website',
+    'approval',
+    'recovery',
+    'sessions',
+  ]);
+  expect(validationLanes(['www:lint'])).toEqual(['projects', 'website']);
+  expect(validationLanes(['www-other:test'])).toEqual(['projects']);
 });

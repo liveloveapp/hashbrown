@@ -42,6 +42,17 @@ export function parseCandidateArguments(args) {
 export function parseCandidateBrowserInvocation(args) {
   if (!Array.isArray(args) || !['pilot', 'all'].includes(args[0]))
     throw Error('Explicit candidate browser mode pilot or all required');
+  const last = args.at(-1);
+  if (
+    args[0] === 'all' &&
+    typeof last === 'string' &&
+    /^--shard=[1-4]\/4$/.test(last)
+  )
+    return {
+      mode: 'all',
+      shard: last.slice(8),
+      ...parseCandidateArguments(args.slice(1, -1)),
+    };
   return { mode: args[0], ...parseCandidateArguments(args.slice(1)) };
 }
 
@@ -70,6 +81,7 @@ export function candidateBrowserChildEnvironment(source, trusted) {
     HASHBROWN_CANDIDATE_NPM_METADATA: trusted.npmMetadataPath,
     HASHBROWN_CANDIDATE_NUGET_METADATA: trusted.nugetMetadataPath,
     HASHBROWN_CANDIDATE_BROWSER_MODE: trusted.mode,
+    ...(trusted.shard ? { HASHBROWN_CANDIDATE_SHARD: trusted.shard } : {}),
     HASHBROWN_PACKAGE_REACT_URL: trusted.origins.react,
     HASHBROWN_PACKAGE_ANGULAR_URL: trusted.origins.angular,
     HASHBROWN_CANDIDATE_EVIDENCE: trusted.evidenceDirectory,
@@ -340,7 +352,7 @@ async function acquireCandidateBrowser({
       ),
     ).href
   );
-  const manifest = candidateBrowserManifest(invocation.mode);
+  const manifest = candidateBrowserManifest(invocation.mode, invocation.shard);
   const raw = nugetCandidate.packagePointer;
   assert.ok(
     raw && path.isAbsolute(raw),
@@ -372,7 +384,11 @@ async function acquireCandidateBrowser({
   console.error(`CANDIDATE_BROWSER_EVIDENCE ${evidence}`);
   await fs.writeFile(
     path.join(evidence, 'manifest.json'),
-    JSON.stringify({ mode: invocation.mode, records: manifest }, null, 2),
+    JSON.stringify(
+      { mode: invocation.mode, shard: invocation.shard, records: manifest },
+      null,
+      2,
+    ),
   );
   const servers = [];
   let errors = [];
@@ -441,6 +457,7 @@ async function acquireCandidateBrowser({
           pointers: anchors,
           status,
           manifest,
+          shard: invocation.shard,
           errors: errors.map((error) => error.stack ?? String(error)),
         },
         null,
@@ -459,6 +476,7 @@ export async function runCandidateBrowser(invocation, seams) {
     invocation.mode,
     `--npm-metadata=${invocation.npmMetadataPath}`,
     `--metadata=${invocation.nugetMetadataPath}`,
+    ...(invocation.shard === undefined ? [] : [`--shard=${invocation.shard}`]),
   ]);
   const qualification =
     seams ??

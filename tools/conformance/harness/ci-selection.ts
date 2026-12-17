@@ -69,3 +69,24 @@ export function selectCiSetup(taskIds: readonly string[]): {
       }),
   };
 }
+
+/** Split only independent work present in the complete affected graph. */
+export function validationLanes(taskIds: readonly string[]): readonly string[] {
+  return [
+    'projects',
+    ...(taskIds.some((id) => id.startsWith('www:')) ? ['website'] : []),
+    ...(taskIds.some((id) => id.startsWith('dotnet-starter:'))
+      ? ['starter']
+      : []),
+    ...(taskIds.some((id) => id.split(':')[1] === 'example-e2e')
+      ? ['examples']
+      : []),
+    ...(taskIds.some(
+      (id) =>
+        id.split(':').slice(0, 2).join(':') ===
+        'dotnet-conformance:test-runtime',
+    )
+      ? ['approval', 'recovery', 'sessions']
+      : []),
+  ];
+}

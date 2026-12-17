@@ -694,14 +694,15 @@ const nightly=await fs.readFile('.github/workflows/nightly.yml','utf8');
 assert.ok(nightly.includes('npx nx package-acceptance dotnet-conformance'));
 assert.ok(workflow.includes('npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json'));
 assert.ok(!workflow.includes('npx nx prepare-live-consumer dotnet-conformance'));
-assert.ok(workflow.replace(/\\s+/g,' ').includes('needs: [ci, targets, preview, candidate-cold-recovery, dotnet-source-browser]'));
+const {parse}=await import('yaml');
+assert.deepEqual(parse(workflow).jobs['pr-gate'].needs,['ci','targets','preview','candidate-cold-recovery','dotnet-source-browser','browser-inventory']);
 assert.ok(workflow.includes('if [[ "$CI_RESULT" != "success" ]]'));
 assert.ok(workflow.includes('timeout-minutes: 90'));
 const {spawnSync}=await import('node:child_process');
 const marker='        run: |';
 const gate=workflow.slice(workflow.lastIndexOf(marker)+marker.length).split('\\n').map(line=>line.replace(/^          /,'')).join('\\n');
-for(const result of ['failure','skipped','cancelled'])assert.equal(spawnSync('bash',['-c',gate],{env:{PATH:process.env.PATH,CI_RESULT:result,TARGETS_RESULT:'success',PREVIEW_RESULT:'skipped',CANDIDATE_REQUIRED:'true',CANDIDATE_RESULT:'success',SOURCE_BROWSER_RESULT:'success'}}).status,1);
-assert.equal(spawnSync('bash',['-c',gate],{env:{PATH:process.env.PATH,CI_RESULT:'success',TARGETS_RESULT:'success',PREVIEW_RESULT:'skipped',CANDIDATE_REQUIRED:'true',CANDIDATE_RESULT:'success',SOURCE_BROWSER_RESULT:'success'}}).status,0);
+for(const result of ['failure','skipped','cancelled'])assert.equal(spawnSync('bash',['-c',gate],{env:{PATH:process.env.PATH,CI_RESULT:result,TARGETS_RESULT:'success',PREVIEW_RESULT:'skipped',CANDIDATE_REQUIRED:'true',CANDIDATE_RESULT:'success',SOURCE_BROWSER_RESULT:'success',INVENTORY_RESULT:'success'}}).status,1);
+assert.equal(spawnSync('bash',['-c',gate],{env:{PATH:process.env.PATH,CI_RESULT:'success',TARGETS_RESULT:'success',PREVIEW_RESULT:'skipped',CANDIDATE_REQUIRED:'true',CANDIDATE_RESULT:'success',SOURCE_BROWSER_RESULT:'success',INVENTORY_RESULT:'success'}}).status,0);
 
 assert.ok(workflow.includes('packages/dotnet/packages.lock.json'));
 assert.ok(workflow.includes('tests/fixtures/pre-extraction-host.json'));
@@ -1168,4 +1169,32 @@ try {
   );
 
   expect(output).toBe('');
+});
+
+test('PR package acceptance overlaps documentation and upgrade only, drains both and blocks downstream checks on either failure', () => {
+  const result = probe(`
+const {executePhases}=await import(${JSON.stringify(`file://${resolve('tools/conformance/dotnet/nuget-consumer/run.mjs')}`)});
+for(const fail of ['docs','upgrade','none']) {
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'acceptance-phases-'));
+ try {
+ const report={profile:'pr',phases:[]};
+ const phase=(name,peer)=>({name,timeout:3500,argv:['-e',\`
+ const fs=require('node:fs'), path=require('node:path');
+ const [root,name,peer,fail]=process.argv.slice(1);
+ fs.writeFileSync(path.join(root,name),'started');
+ const timer=setInterval(()=>{if(peer && !fs.existsSync(path.join(root,peer)))return;
+ clearInterval(timer);process.exit(fail===name?7:0)},10);
+ \`,root,name,peer,fail]});
+ const running=executePhases([phase('docs','upgrade'),phase('upgrade','docs'),phase('smoke','')],root,report);
+ if(fail==='none') await running;
+ else await assert.rejects(()=>running,error=>error.message.includes(fail+' failed (7)'));
+ const ledger=JSON.parse(await fs.readFile(path.join(root,'phases.json'),'utf8'));
+ assert.deepEqual(ledger.phases,report.phases);
+ assert.deepEqual(report.phases.map(p=>p.name), fail==='none'?['docs','upgrade','smoke']:['docs','upgrade']);
+ for(const p of report.phases)assert.equal(p.status,p.name===fail?7:0);
+ }finally{ await fs.rm(root,{recursive:true,force:true}); }
+}
+`);
+
+  expect(result.trim().split('\n').at(-1)).toBe('passed');
 });

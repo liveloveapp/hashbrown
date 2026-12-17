@@ -475,6 +475,9 @@
           "env": "DOTNET_TEST_POSTGRES"
         },
         {
+          "env": "HASHBROWN_RUNTIME_PARTITION"
+        },
+        {
           "env": "HASHBROWN_DOTNET_HOST_MODE"
         }
       ]

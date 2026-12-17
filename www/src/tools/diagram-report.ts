@@ -7,6 +7,7 @@ import { chromium, expect, type Locator } from '@playwright/test';
 import { DOCS_DIAGRAMS } from '../components/diagrams/diagram-catalog';
 import { listDocs, readDoc, SDKS } from '../lib/content';
 import {
+  diagramAuditGroups,
   type DiagramGeometry,
   diagramNavigationIssue,
   diagramRequestIssue,
@@ -167,9 +168,14 @@ let fatalError: string | undefined;
 try {
   const origin = await start();
   auditedOrigin = origin;
-  browser = await chromium.launch();
-  for (const width of [1440, 320]) {
-    const context = await browser.newContext({
+  const instance = await chromium.launch();
+  browser = instance;
+  const groups = diagramAuditGroups(targets).map((group) => ({
+    ...group,
+    rows: [] as typeof results,
+  }));
+  async function audit({ width, pages, rows }: (typeof groups)[number]) {
+    const context = await instance.newContext({
       viewport: { width, height: 1000 },
       serviceWorkers: 'block',
     });
@@ -189,7 +195,7 @@ try {
       }
       return route.continue();
     });
-    for (const [targetIndex, target] of targets.entries()) {
+    for (const [targetIndex, target] of pages.entries()) {
       pageErrors.length = 0;
       const response = await page.goto(origin + target.path, {
         waitUntil: 'load',
@@ -205,7 +211,7 @@ try {
       const placementIssues = inventoryIssues(target.ids, actual, catalog);
       if (!response?.ok()) placementIssues.push(`HTTP ${response?.status()}`);
       if (placementIssues.length) {
-        results.push({
+        rows.push({
           page: target.path,
           viewport: width,
           issues: [...placementIssues, ...pageErrors],
@@ -314,29 +320,42 @@ try {
               ),
             })
             .catch(() => undefined);
-        results.push({
+        rows.push({
           page: target.path,
           viewport: width,
           diagram: id,
           issues,
         });
-        if (results.filter((result) => result.issues.length).length >= 5)
+        if (
+          groups
+            .flatMap((group) => group.rows)
+            .filter((result) => result.issues.length).length >= 5
+        )
           throw new Error(
             'Diagram audit stopped after five failures; see report.json and screenshots',
           );
       }
-      results.push({
+      rows.push({
         page: target.path,
         viewport: width,
         issues: [...placementIssues, ...pageErrors],
       });
       if ((targetIndex + 1) % 10 === 0)
         console.log(
-          `Diagram audit ${width}px: ${targetIndex + 1}/${targets.length} pages`,
+          `Diagram audit ${width}px: ${targetIndex + 1}/${pages.length} pages in group`,
         );
     }
     await context.close();
   }
+  // Drain every context before closing Chromium, even when one navigation fails.
+  const outcomes = await Promise.allSettled(groups.map(audit));
+  results.push(...groups.flatMap((group) => group.rows));
+  for (const outcome of outcomes)
+    if (outcome.status === 'rejected') throw outcome.reason;
+  const expected =
+    2 * targets.reduce((total, target) => total + 1 + target.ids.length, 0);
+  if (results.length !== expected)
+    throw new Error('Incomplete diagram audit results');
 } catch (error) {
   fatalError = error instanceof Error ? error.message : String(error);
   console.error(`Diagram audit failed: ${fatalError}`);

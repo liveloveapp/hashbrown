@@ -55,9 +55,39 @@ test('complete .NET entry point aggregates three serial Jest suites and orders r
   }
 });
 
+// Load the actual Jest config in a fresh process so the CI runner's own
+// partition cannot change the default-scope contract or pollute module caches.
+const runtimeConfig = (partition = '') =>
+  JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        '--import',
+        'tsx',
+        '-e',
+        `console.log(JSON.stringify(require('./${root}/jest.runtime.config.ts')))`,
+      ],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, HASHBROWN_RUNTIME_PARTITION: partition },
+      },
+    ),
+  );
+
+test('the configured runtime partitions together select the exact unfiltered Jest inventory', () => {
+  const lanes = ['projects', 'approval', 'recovery', 'sessions'];
+
+  const selected = lanes.flatMap((lane) => runtimeConfig(lane).testMatch);
+
+  expect(selected.sort()).toEqual([...runtimeConfig().testMatch].sort());
+});
+
 for (const suite of owners) {
   test(`.NET ${suite} Jest configuration preserves the base behavior and selects its explicit specs`, () => {
-    const config = require(join(process.cwd(), root, `jest.${suite}.config`));
+    const config =
+      suite === 'runtime'
+        ? runtimeConfig()
+        : require(join(process.cwd(), root, `jest.${suite}.config`));
     const manifest = dotnetTestSuites;
 
     expect(config).toEqual({

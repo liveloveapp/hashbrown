@@ -73,7 +73,8 @@ export function validateCandidateBrowserResults(
 export default class CandidateBrowserReporter implements Reporter {
   private expected: readonly Readonly<{ id: string }>[] = [];
   private outcomes: (CandidateBrowserResult &
-    Readonly<{ errors: readonly string[] }>)[] = [];
+    Readonly<{ readonly durationMs: number; errors: readonly string[] }>)[] =
+    [];
   private faults: string[] = [];
   private output = '';
 
@@ -113,6 +114,7 @@ export default class CandidateBrowserReporter implements Reporter {
     this.outcomes.push({
       id: test.title,
       status,
+      durationMs: result.duration,
       errors: result.errors.map((error) => error.message ?? String(error)),
     });
   }
@@ -139,6 +141,7 @@ export default class CandidateBrowserReporter implements Reporter {
           {
             kind: 'source-candidate-browser',
             mode: process.env['HASHBROWN_CANDIDATE_BROWSER_MODE'],
+            shard: process.env['HASHBROWN_CANDIDATE_SHARD'],
             manifest: this.expected,
             outcomes: this.outcomes,
             validation,
