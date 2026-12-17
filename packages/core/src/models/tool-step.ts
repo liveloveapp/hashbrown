@@ -720,6 +720,7 @@ export function completeRunningStep(
   });
 }
 
+/** Copy a step without the label from its previous status. */
 function withoutLabel<T extends Record<string, unknown>>(step: T): T {
   return Object.fromEntries(
     Object.entries(step).filter(([key]) => key !== 'label'),
