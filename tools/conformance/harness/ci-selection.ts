@@ -1,5 +1,6 @@
 /** Selects expensive CI fixtures from the complete Nx task graph, including dependencies. */
 export function selectCiSetup(taskIds: readonly string[]): {
+  readonly website: boolean;
   readonly dotnet: boolean;
   readonly browser: boolean;
   readonly python: boolean;
@@ -20,6 +21,10 @@ export function selectCiSetup(taskIds: readonly string[]): {
   });
   return {
     starter,
+    website: taskIds.some((id) => {
+      const [project, target] = id.split(':');
+      return project === 'www' && target === 'build';
+    }),
     python: taskIds.some((id) => {
       const [project, target] = id.split(':');
       return (
