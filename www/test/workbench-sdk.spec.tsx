@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { expect, onTestFinished, test, vi } from 'vitest';
+import { openPopover } from './workbench-popover';
 import { WorkbenchPanel } from '../src/components/workbench/WorkbenchPanel';
 import { useSiteConfig } from '../src/components/use-site-config';
 import {
@@ -64,9 +65,8 @@ test('a saved SDK applies to every blog panel and link, with docs pinned to the 
   expect(links()).toEqual(['/angular.html', '/angular.html', '/react.html']);
   expect(document.cookie).toContain('hb-sdk=angular');
   const trigger = getByRole('button', { name: 'Angular framework for Tools' });
-  fireEvent.click(trigger);
+  openPopover(trigger);
   const option = getAllByRole('menuitemradio', { name: 'React' })[0];
-  (option.closest('[role="menu"]') as HTMLElement).hidePopover = vi.fn();
   fireEvent.click(option);
   expect(links()).toEqual(['/react.html', '/react.html', '/react.html']);
   expect(getByRole('button', { name: 'react' })).toBeTruthy();

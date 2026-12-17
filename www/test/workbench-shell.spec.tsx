@@ -307,7 +307,9 @@ test('drags the split relative to chat and inspector', () => {
   const capture = vi.fn();
   (separator as HTMLElement).setPointerCapture = capture;
   const fire = (type: string, clientX: number) =>
-    separator?.dispatchEvent(new MouseEvent(type, { clientX, bubbles: true }));
+    separator?.dispatchEvent(
+      new PointerEvent(type, { clientX, bubbles: true, pointerId: 1 }),
+    );
 
   fire('pointerdown', 500);
   const focused = document.activeElement;
@@ -345,7 +347,9 @@ test('persists the split once when a drag ends', () => {
     'getBoundingClientRect',
   ).mockReturnValue(rect(600, 1000));
   const fire = (type: string, clientX: number) =>
-    separator?.dispatchEvent(new MouseEvent(type, { clientX, bubbles: true }));
+    separator?.dispatchEvent(
+      new PointerEvent(type, { clientX, bubbles: true, pointerId: 1 }),
+    );
 
   fire('pointerdown', 500);
   fire('pointermove', 550);
@@ -376,9 +380,7 @@ test('ignores pointer moves from a different pointer during a drag', () => {
   ).mockReturnValue(rect(600, 1000));
   const fire = (type: string, clientX: number, pointerId: number) =>
     separator?.dispatchEvent(
-      Object.assign(new MouseEvent(type, { clientX, bubbles: true }), {
-        pointerId,
-      }),
+      new PointerEvent(type, { clientX, bubbles: true, pointerId }),
     );
 
   fire('pointerdown', 500, 1);
@@ -410,7 +412,9 @@ test('ends a split drag when pointer capture is lost', () => {
     rect(600, 1000),
   );
   const fire = (type: string, clientX: number) =>
-    separator?.dispatchEvent(new MouseEvent(type, { clientX, bubbles: true }));
+    separator?.dispatchEvent(
+      new PointerEvent(type, { clientX, bubbles: true, pointerId: 1 }),
+    );
 
   fire('pointerdown', 500);
   fire('pointermove', 600);

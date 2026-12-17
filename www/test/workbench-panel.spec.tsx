@@ -10,6 +10,7 @@ import {
   workbenchLessons,
 } from '../examples/quickstart/runtime/workbench-lessons';
 import { DOCS_DEMOS } from '../src/components/elements/docs-demo-media';
+import { openPopover } from './workbench-popover';
 import { WorkbenchPanel } from '../src/components/workbench/WorkbenchPanel';
 import { createEmbedClient } from '../src/components/workbench/embed-client';
 import {
@@ -1735,8 +1736,7 @@ test('blog panels switch the capture, frame and source together', () => {
 
   const trigger = getByRole('button', { name: 'React framework for Tools' });
   expect(trigger.querySelector('svg')).toBeTruthy();
-  getByRole('menu').hidePopover = vi.fn();
-  fireEvent.click(trigger);
+  openPopover(trigger);
   fireEvent.click(getByRole('menuitemradio', { name: 'Angular' }));
   intersect();
 
@@ -2030,8 +2030,8 @@ test('a sibling framework change cannot discard an in-flight reply when it compl
   if (!frame) throw new Error('No live session');
   const message = { type: 'hb-workbench:busy', version: 1 };
   await fromFrame(frame, { ...message, busy: true });
+  openPopover(getByRole('button', { name: /framework for Tools/ }));
   const menu = getByRole('menu', { name: 'Tools framework' });
-  menu.hidePopover = vi.fn();
 
   const sdk = frame.src.includes('/react.html') ? 'angular' : 'react';
   fireEvent.click(menu.querySelectorAll('button')[sdk === 'angular' ? 1 : 0]);
