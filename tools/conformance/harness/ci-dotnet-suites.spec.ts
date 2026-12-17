@@ -156,3 +156,32 @@ test('PR and full acceptance require the published wrapper within the unchanged 
     ).toBe('recovery-upgrade-runner.mjs');
   }
 });
+
+test('the longest runtime fixtures have dedicated capacity before package checks', () => {
+  const groups = {
+    approval: ['live-approval-journal'],
+    recovery: [
+      'native-browser-recovery-held-results',
+      'native-browser-recovery-results',
+      'live-fixture',
+      'responses-recovery-native',
+    ],
+    sessions: [
+      'server-identity',
+      'responses-contract',
+      'pending-interrupts',
+      'interrupt-resume',
+      'retention',
+    ],
+  };
+
+  for (const [lane, names] of Object.entries(groups)) {
+    const files = runtimeConfig(lane).testMatch;
+
+    expect(files).toEqual(
+      expect.arrayContaining(
+        names.map((name) => '<rootDir>/tests/' + name + '.spec.ts'),
+      ),
+    );
+  }
+});

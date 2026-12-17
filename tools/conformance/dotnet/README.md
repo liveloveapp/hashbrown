@@ -574,7 +574,7 @@ the 54-case published-package live record above.
 
 ### PR and main CI timing
 
-The full local targets keep their original scope. CI runs four source browser
+The full local targets keep their original scope. CI runs six source browser
 shards and eight independent cold recovery shards. Each cold runner builds fresh
 archives and repeats all isolation checks and the observer control. It owns one
 framework, provider and model API combination. Each runner has its own
@@ -587,7 +587,8 @@ satisfy PR Gate. Use the numbered artifacts for diagnosis.
 
 The runtime Jest suite has separate Nx cache keys for the projects, approval,
 recovery and sessions partitions. New files in the runtime inventory default to
-the projects runner. Keep the file ownership test and the measured balance in
+the projects runner. It must finish runtime before package tests, so budget
+for both when balancing the lanes. Keep the ownership test and the balance in
 sync when moving a slow fixture.
 
 The CI performance workflow compares the latest run with recent runs for the

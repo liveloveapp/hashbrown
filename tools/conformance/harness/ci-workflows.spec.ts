@@ -364,7 +364,7 @@ test('full source .NET browser qualification has its own selected pinned uncache
     step.run?.includes('npx nx provider-e2e'),
   );
   expect(sourceRun?.run).toBe(
-    'npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4',
+    'npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/6',
   );
   expect(scripts).not.toMatch(
     /--grep|--project|--retries|--timeout|--smoke|--pilot|--regressions|live-provider|nx affected/,
@@ -824,7 +824,7 @@ test('every independent browser shard and the full inventory check are mandatory
     const shards =
       id === 'candidate-cold-recovery'
         ? [1, 2, 3, 4, 5, 6, 7, 8]
-        : [1, 2, 3, 4];
+        : [1, 2, 3, 4, 5, 6];
     expect(jobs[id].strategy).toEqual({
       'fail-fast': false,
       matrix: { shard: shards },
