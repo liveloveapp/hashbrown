@@ -1361,7 +1361,10 @@ test('candidate proxy aborts a genuinely backpressured socket without stranding 
 });
 
 /** Exercises the same real persisted-byte race with or without an already-started parent shutdown. */
-async function exercisePrewriteDisposal(shutdownFirst: boolean): Promise<void> {
+async function exerciseDisposal(
+  shutdownFirst: boolean,
+  stage: 'before-write' | 'write' = 'before-write',
+): Promise<void> {
   let upstreamRequests = 0;
   let allowFrame: () => void = () => undefined;
   let allowLater: () => void = () => undefined;
@@ -1397,6 +1400,7 @@ async function exercisePrewriteDisposal(shutdownFirst: boolean): Promise<void> {
       let ownedResponse: ServerResponse | undefined;
       let releaseAppend: () => void = () => undefined;
       let appendPersisted: () => void = () => undefined;
+      const terminalWritten = Promise.withResolvers<void>();
       let responseClosed: () => void = () => undefined;
       const appendReleased = new Promise<void>((resolve) => {
         releaseAppend = resolve;
@@ -1485,6 +1489,11 @@ async function exercisePrewriteDisposal(shutdownFirst: boolean): Promise<void> {
               await realAppend(...args);
               if (typeof args[0] !== 'string') return;
               const record = JSON.parse(args[0]);
+              if (
+                record.kind === 'delivered-body' &&
+                record.bytesBase64 === terminal.toString('base64')
+              )
+                terminalWritten.resolve();
               if (
                 record.kind === 'upstream-body' &&
                 record.bytesBase64 === terminal.toString('base64')
@@ -1576,6 +1585,12 @@ async function exercisePrewriteDisposal(shutdownFirst: boolean): Promise<void> {
         if (!client || !ownedResponse)
           throw new Error('Actual client and owned response required');
 
+        if (stage === 'write') {
+          // Keep the real terminal write pending until the client closes its socket.
+          ownedResponse.cork();
+          releaseAppend();
+          await bounded(terminalWritten.promise);
+        }
         const stopping = shutdownFirst ? proxy.close() : undefined;
         client.destroy();
         await bounded(closed);
@@ -1627,7 +1642,9 @@ async function exercisePrewriteDisposal(shutdownFirst: boolean): Promise<void> {
         const offset = acknowledgement.length + frame.indexOf('{');
         const corrupted = Buffer.from(actualSourcePrefix);
         corrupted[offset] = 33;
-        expect(delivered).toEqual(corrupted);
+        expect(delivered).toEqual(
+          stage === 'write' ? Buffer.concat([corrupted, terminal]) : corrupted,
+        );
         expect(mutation.seq).toBeGreaterThan(ack.seq);
         expect(late.seq).toBeGreaterThan(mutation.seq);
         expect(closeRecords[0].seq).toBeGreaterThan(late.seq);
@@ -1642,7 +1659,11 @@ async function exercisePrewriteDisposal(shutdownFirst: boolean): Promise<void> {
         expect(records.filter((record) => record.kind === 'complete')).toEqual(
           [],
         );
-        expect(faults[0].reason).toBe('Downstream closed');
+        expect(faults[0].reason).toBe(
+          stage === 'write'
+            ? 'Downstream closed during write'
+            : 'Downstream closed',
+        );
         if (shutdownFirst) {
           const stop = proxy
             .records()
@@ -1655,7 +1676,7 @@ async function exercisePrewriteDisposal(shutdownFirst: boolean): Promise<void> {
         } else {
           expect(faults[0]).toMatchObject({
             faultCause: 'downstream-closed',
-            faultStage: 'before-write',
+            faultStage: stage,
             downstreamCloseSeq: closeRecords[0].seq,
           });
         }
@@ -1722,11 +1743,15 @@ async function exercisePrewriteDisposal(shutdownFirst: boolean): Promise<void> {
 }
 
 test('candidate proxy brands actual downstream disposal before a later write after malformed delivery', async () => {
-  await exercisePrewriteDisposal(false);
+  await exerciseDisposal(false);
+});
+
+test('candidate proxy identifies client disposal during a pending post-mutation write', async () => {
+  await exerciseDisposal(false, 'write');
 });
 
 test('candidate proxy does not brand disposal after shutdown has begun', async () => {
-  await exercisePrewriteDisposal(true);
+  await exerciseDisposal(true);
 });
 
 test('candidate proxy brands actual downstream disposal while delivered headers await persistence', async () => {

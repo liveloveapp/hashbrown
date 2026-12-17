@@ -90,7 +90,7 @@ export function assemblePackage(name, root = workspaceRoot) {
   }
 
   const distRoot = join(root, 'dist', 'packages', name);
-  // ng-packagr and assembly need separate cache outputs. Otherwise restoring
+  // Angular compilation and assembly need separate cache outputs. Otherwise restoring
   // the compiler cache can overwrite the assembled manifest and its hook.
   if (name === 'angular') {
     const compiled = join(root, 'dist', 'compiled', name);

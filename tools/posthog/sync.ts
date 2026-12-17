@@ -96,6 +96,7 @@ async function loadLocal<T>(
       } catch (err) {
         throw new Error(
           `${path}: ${err instanceof Error ? err.message : String(err)}`,
+          { cause: err },
         );
       }
     }),

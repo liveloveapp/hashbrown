@@ -27,7 +27,7 @@ export const reducer = createReducer(
       names: tools.map((tool) => tool.name),
       entities: tools.reduce(
         (acc, tool) => {
-          let schema = tool.schema;
+          let schema: s.SchemaInput;
           try {
             schema = s.normalizeSchemaInput(tool.schema);
           } catch (error) {
@@ -35,6 +35,7 @@ export const reducer = createReducer(
               error instanceof Error ? error.message : String(error);
             throw new Error(
               `Tool "${tool.name}" schema normalization failed (mode: input). ${message}`,
+              { cause: error },
             );
           }
 

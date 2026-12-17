@@ -13,9 +13,8 @@ const final =
 async function source() {
   let calls = 0;
   const server = createServer(async (incoming, response) => {
-    for await (const _chunk of incoming) {
-      /* drain actual request */
-    }
+    incoming.resume();
+    await once(incoming, 'end');
     calls++;
     response.writeHead(200, { 'Content-Type': 'text/event-stream' });
     response.write(ack);
@@ -122,9 +121,8 @@ test('withholding completion drains the entire actual source before awaiting phy
     const records = proxy.records(threadId);
     const commit = records.find((record) => record.kind === 'commit-verified');
     const loss = records.find((record) => record.kind === 'post-commit-loss');
-    expect(commit).toBeDefined();
-    expect(loss).toBeDefined();
-    expect(commit!.seq).toBeLessThan(loss!.seq);
+    if (!commit || !loss) throw new Error('Expected commit and loss receipts');
+    expect(commit.seq).toBeLessThan(loss.seq);
   } finally {
     release();
     await proxy.close();
@@ -223,9 +221,8 @@ async function terminalSource(
   let prematureClose = false;
   let reachedEof = false;
   const server = createServer(async (incoming, response) => {
-    for await (const _chunk of incoming) {
-      /* drain the actual request */
-    }
+    incoming.resume();
+    await once(incoming, 'end');
     response.on('error', () => undefined);
     response.once('close', () => {
       if (!response.writableFinished) prematureClose = true;
@@ -329,7 +326,9 @@ async function terminalControl(mode: Parameters<typeof terminalSource>[0]) {
       errors.push(closeError);
     }
     if (errors.length > 1)
-      throw new AggregateError(errors, 'TERMINAL_CONTROL_ACQUISITION_FAILED');
+      throw new AggregateError(errors, 'TERMINAL_CONTROL_ACQUISITION_FAILED', {
+        cause: error,
+      });
     throw error;
   }
 }
@@ -379,7 +378,7 @@ test('normal client terminal cancellation keeps the real upstream alive until it
       .find((record) => record.kind === 'upstream-complete');
 
     expect(source).toBeDefined();
-    expect(source!.seq).toBeLessThan(complete.seq);
+    expect(source?.seq).toBeLessThan(complete.seq);
     expect(worker.reachedEof()).toBe(true);
     expect(
       proxy.records(threadId).filter((record) => record.kind === 'fault'),

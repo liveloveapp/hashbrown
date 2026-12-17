@@ -1,6 +1,6 @@
 process.env['HASHBROWN_DOTNET_HOST_MODE'] ??= 'source';
 
-export default {
+module.exports = {
   displayName: 'dotnet-conformance',
   preset: '../../../jest.preset.js',
   testEnvironment: 'node',

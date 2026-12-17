@@ -84,7 +84,7 @@ async function run(
   let request: unknown;
   const events: AGUIEvent[] = [];
   const started = performance.now();
-  let elapsedMs = 0;
+  let elapsedMs: number;
   const cap = options.cap ?? 256;
   const capture = () => {
     if (options.cancelMs !== undefined) {

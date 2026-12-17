@@ -10,7 +10,7 @@ vi.mock('./use-structured-chat', () => ({
   useStructuredChat: vi.fn(),
 }));
 
-const useStructuredChatMock = vi.mocked(useStructuredChat);
+const useStructuredChatMock = vi.mocked(useStructuredChat, { partial: true });
 
 test('useUiChat renders components from UiKit and exposed component inputs', () => {
   // Arrange
@@ -18,8 +18,7 @@ test('useUiChat renders components from UiKit and exposed component inputs', () 
     createElement('button', null, label);
   const ExtraButton = ({ label }: { label: string }) =>
     createElement('button', null, label);
-  const FallbackButton = ({ label }: { label?: string }) =>
-    createElement('span', null, label ?? 'loading');
+  const FallbackButton = () => createElement('span', null, 'loading');
 
   const uiKit = ɵcreateUiKit({
     components: [
@@ -36,6 +35,7 @@ test('useUiChat renders components from UiKit and exposed component inputs', () 
   useStructuredChatMock.mockReturnValue({
     messages: [
       {
+        id: 'kit-response',
         role: 'assistant',
         content: {
           ui: [
@@ -61,7 +61,7 @@ test('useUiChat renders components from UiKit and exposed component inputs', () 
         toolCalls: [],
       },
     ],
-  } as ReturnType<typeof useStructuredChat>);
+  });
 
   // Act
   const { result } = renderHook(() =>
@@ -81,7 +81,8 @@ test('useUiChat renders components from UiKit and exposed component inputs', () 
     }),
   );
 
-  const ui = result.current.messages[0]?.ui ?? [];
+  const message = result.current.messages[0];
+  const ui = message?.role === 'assistant' ? (message.ui ?? []) : [];
 
   // Assert
   expect(ui).toHaveLength(2);
@@ -106,7 +107,7 @@ test('useUiChat forwards the system prompt string unchanged', () => {
   });
   useStructuredChatMock.mockReturnValue({
     messages: [],
-  } as ReturnType<typeof useStructuredChat>);
+  });
 
   // Act
   renderHook(() =>
@@ -130,7 +131,7 @@ test('useUiChat forwards and returns shared agent state unchanged', () => {
     messages: [],
     state,
     setState,
-  } as ReturnType<typeof useStructuredChat>);
+  });
 
   // Act
   const { result } = renderHook(() =>
@@ -169,7 +170,7 @@ test('useUiChat passes activity messages through', () => {
       },
       activity,
     ],
-  } as unknown as ReturnType<typeof useStructuredChat>);
+  });
 
   // Act
   const { result } = renderHook(() =>

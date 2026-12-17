@@ -11,6 +11,8 @@ function probe(body: string, timeout = 20_000): string {
   return execFileSync(
     process.execPath,
     [
+      '--import',
+      'tsx',
       '--input-type=module',
       '-e',
       `

@@ -426,7 +426,7 @@ export interface CandidateFaultObservation {
     routeEpoch?: number;
     /** Producer-owned local disposal cause; acceptance independently validates its proof. */
     faultCause?: string;
-    /** Producer-observed delivery boundary; only before-write is supported. */
+    /** Producer-observed delivery boundary for a local client disconnect. */
     faultStage?: string;
     /** Actual persisted downstream-close sequence referenced by the fault. */
     downstreamCloseSeq?: number;
@@ -988,20 +988,21 @@ function assertCandidateMalformedOutcome(
       (key) => Object.hasOwn(fault, key),
     );
     if (typed) {
+      assert.ok(
+        fault.faultStage === 'before-write' || fault.faultStage === 'write',
+        'Owned disposal stage required',
+      );
       assert.equal(
         fault.reason,
-        'Downstream closed',
+        fault.faultStage === 'write'
+          ? 'Downstream closed during write'
+          : 'Downstream closed',
         'Unexpected malformed proxy fault',
       );
       assert.equal(
         fault.faultCause,
         'downstream-closed',
         'Owned disposal cause required',
-      );
-      assert.equal(
-        fault.faultStage,
-        'before-write',
-        'Owned prewrite disposal stage required',
       );
       assert.ok(
         Number.isSafeInteger(fault.downstreamCloseSeq) &&

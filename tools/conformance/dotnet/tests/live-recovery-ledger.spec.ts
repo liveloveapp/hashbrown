@@ -14,7 +14,9 @@ test('requires every exact recovery case and three separately reserved preflight
   expect(() => ledger.assertComplete()).toThrow(
     'RECOVERY_QUALIFICATION_INCOMPLETE',
   );
-  ledger.case(releaseRecoveryCases().at(-1)!.id);
+  const last = releaseRecoveryCases().at(-1);
+  if (!last) throw new Error('Expected a recovery case');
+  ledger.case(last.id);
 
   expect(() => ledger.assertComplete()).not.toThrow();
 });

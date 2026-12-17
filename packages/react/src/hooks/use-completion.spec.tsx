@@ -1,4 +1,4 @@
-import { EventType } from '@ag-ui/core';
+import { type AGUIEvent, EventType } from '@ag-ui/core';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { TransportRequest } from '@hashbrownai/core';
@@ -80,7 +80,7 @@ function ProviderWrapper({ children }: { children: ReactNode }) {
 }
 
 function successfulEvents(request: TransportRequest) {
-  return (async function* () {
+  return (async function* (): AsyncGenerator<AGUIEvent> {
     yield {
       type: EventType.RUN_STARTED,
       threadId: request.input.threadId,

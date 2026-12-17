@@ -155,7 +155,10 @@ test('useStructuredChat applies a changed schema and ignores an equal one', () =
   const { rerender } = renderHook(
     ({ schema }: { schema: s.SchemaOutput }) =>
       useStructuredChat({ system: 'You are a portfolio analyst.', schema }),
-    { initialProps: { schema: first() }, wrapper: ProviderWrapper },
+    {
+      initialProps: { schema: first() as s.SchemaOutput },
+      wrapper: ProviderWrapper,
+    },
   );
   const initial = createChatRuntimeMock.mock.calls[0]?.[0].responseSchema;
   runtime.updateOptions.mockClear();
@@ -248,7 +251,7 @@ function createRuntimeStub({
     stop: vi.fn(),
     setState: vi.fn(),
     setMessages: vi.fn(),
-  } as never;
+  };
 }
 
 function createMutableSignal<T>(initialValue: T) {

@@ -418,8 +418,8 @@ const foregroundReducer = createReducer(
       }
 
       if (action.payload.type === EventType.MESSAGES_SNAPSHOT) {
-        let message: Chat.Internal.AssistantMessage | null = null;
-        let toolCalls: Chat.Internal.ToolCall[] = [];
+        let message: Chat.Internal.AssistantMessage | null;
+        let toolCalls: Chat.Internal.ToolCall[];
         try {
           const messages =
             decision?.kind === 'accepted'

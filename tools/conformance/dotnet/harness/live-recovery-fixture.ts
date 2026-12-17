@@ -224,11 +224,13 @@ export async function startLiveRecoveryWorker(options: {
         throw new Error('RECOVERY_WORKER_START');
       await new Promise<void>((done) => setTimeout(done, 20));
     }
-    if (!child.pid || !output.identityVerified())
+    const url = output.url();
+    const { pid } = child;
+    if (!url || !pid || !output.identityVerified())
       throw new Error('RECOVERY_LOADED_IDENTITY');
     return Object.freeze({
-      url: output.url()!,
-      pid: child.pid,
+      url,
+      pid,
       loaded: Object.freeze({
         identity: host.loaded.identity,
         sha256: host.loaded.sha256,
@@ -242,7 +244,7 @@ export async function startLiveRecoveryWorker(options: {
         if (process.platform !== 'win32') {
           let alive = true;
           try {
-            process.kill(-child.pid!, 0);
+            process.kill(-pid, 0);
           } catch {
             alive = false;
           }

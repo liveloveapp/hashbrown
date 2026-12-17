@@ -433,8 +433,9 @@ export function assertColdRecoveryEvidence(value: ColdRecoveryEvidence): void {
       'getWeather',
       'lookupAirport',
     ]);
-    const browser = calls.find((call) => call.name === 'getWeather')!;
-    const server = calls.find((call) => call.name === 'lookupAirport')!;
+    const browser = calls.find((call) => call.name === 'getWeather');
+    const server = calls.find((call) => call.name === 'lookupAirport');
+    assert.ok(browser && server);
     assert.deepEqual(browser.arguments, { city: 'Paris' });
     assert.deepEqual(server.arguments, { code: 'PDX' });
     assert.equal(proof.browser.entries, 1);
@@ -541,12 +542,12 @@ export function assertRecoveryRuntimeAdoption(
       }
     }
     assert.equal(results.size, 2);
-    assert.deepEqual(JSON.parse(results.get(browser.id)!), {
+    assert.deepEqual(JSON.parse(identifier(results.get(browser.id))), {
       city: 'Paris',
       temperatureC: 21,
       condition: 'sunny',
     });
-    assert.deepEqual(JSON.parse(results.get(server.id)!), {
+    assert.deepEqual(JSON.parse(identifier(results.get(server.id))), {
       code: 'PDX',
       name: 'Portland International Airport',
     });

@@ -103,6 +103,7 @@ export class XAuth {
     } catch (error) {
       throw new Error(
         `X access token expired and refresh failed; run \`${X_AUTH_COMMAND}\`. Underlying: ${(error as Error).message}`,
+        { cause: error },
       );
     }
     await this.credentials.put('x', storedTokens(tokens));

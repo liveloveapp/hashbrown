@@ -355,7 +355,7 @@ export function useStructuredChat<
     return getRuntime().start();
   }, []);
 
-  useEffect(() => config.collector.attach(getRuntime()), []);
+  useEffect(() => config.collector.attach(getRuntime()), [config.collector]);
 
   useEffect(() => {
     const threadChanged =

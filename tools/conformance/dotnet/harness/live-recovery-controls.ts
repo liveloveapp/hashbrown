@@ -255,7 +255,7 @@ export async function runDeterministicReleaseRecoveryControls(
             Provider: 'openai',
             ModelApi: 'responses',
             Model: 'gpt-4.1-mini',
-            ModelEndpoint: endpoint!.url + '/v1',
+            ModelEndpoint: endpoint.url + '/v1',
             ApiKey: 'deterministic-control-only',
             AzureAuthentication: 'api-key',
             FixtureLiveRecoveryMutation: mutation ?? '',

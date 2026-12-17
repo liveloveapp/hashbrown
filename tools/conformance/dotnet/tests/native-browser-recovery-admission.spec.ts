@@ -45,6 +45,7 @@ test('native browser recovery requires explicit V2 capability and strict admissi
     const failure = error as { stdout?: string; stderr?: string };
     throw new Error(
       `${failure.stdout ?? ''}\n${failure.stderr ?? String(error)}`,
+      { cause: error },
     );
   } finally {
     await rm(directory, { recursive: true, force: true });

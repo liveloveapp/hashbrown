@@ -147,6 +147,7 @@ export async function selectReleaseRecoveryPackages(
         },
       }),
     });
+    const { location } = fixture.loaded;
     const anchor = recoveryDigest(provenance);
     deadline?.assertActive();
     const assertAnchored = async () => {
@@ -166,14 +167,11 @@ export async function selectReleaseRecoveryPackages(
         'RECOVERY_PROVENANCE_CHANGED',
       );
       // The original fixture role was deeply qualified above. Recheck its physical loaded assembly at case boundaries.
-      assert.equal(
-        await realpath(fixture.loaded!.location),
-        fixture.loaded!.location,
-      );
-      assert.ok((await lstat(fixture.loaded!.location)).isFile());
+      assert.equal(await realpath(location), location);
+      assert.ok((await lstat(location)).isFile());
       assert.equal(
         createHash('sha256')
-          .update(await readFile(fixture.loaded!.location))
+          .update(await readFile(location))
           .digest('hex'),
         provenance.loadedSha256,
         'RECOVERY_PROVENANCE_CHANGED',

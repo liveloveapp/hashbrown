@@ -271,7 +271,7 @@ jobs:
           exit 1
 
       - name: Run fresh candidate isolation and all cold recovery journeys
-        run: node tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery"
+        run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery"
 
       - name: Upload allowlisted candidate cold evidence
         if: always()

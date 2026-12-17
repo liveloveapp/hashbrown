@@ -51,7 +51,7 @@ test('useJsonParser re-resolves when schema changes without resetting parser sta
   const { result, rerender } = renderHook(
     ({ schema }) => useJsonParser(json, schema),
     {
-      initialProps: { schema: schemaA },
+      initialProps: { schema: schemaA as typeof schemaA | typeof schemaB },
     },
   );
 

@@ -1,4 +1,3 @@
-/* eslint no-redeclare: off */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Chat, s } from '@hashbrownai/core';
 import { type DependencyList, useCallback, useMemo, useState } from 'react';

@@ -45,6 +45,7 @@ test('cold PostgreSQL browser settlement evidence cannot fall back to a legacy w
     const failure = error as { stdout?: string; stderr?: string };
     throw new Error(
       `${failure.stdout ?? ''}\n${failure.stderr ?? String(error)}`,
+      { cause: error },
     );
   } finally {
     await rm(directory, { recursive: true, force: true });

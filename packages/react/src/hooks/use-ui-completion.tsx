@@ -130,12 +130,12 @@ export const useUiCompletion = <
   const [components, setComponents] = useState(initialComponents);
   const uiKit = useUiKit<ExposedComponent<any>>({ components });
 
-  const uiSchema = useMemo(() => uiKit.schema, [uiKit.serializedSchema]);
+  const uiSchema = uiKit.schema;
 
   const { result: structured, message: completionMessage } =
     useStructuredCompletionWithMessage<Input, typeof uiSchema, State>({
       ...completionOptions,
-      schema: uiSchema as any,
+      schema: uiSchema,
       system,
       tools,
       ui: true,
