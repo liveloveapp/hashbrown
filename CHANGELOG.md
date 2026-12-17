@@ -1,26 +1,24 @@
-## 0.10.0-rc.1 (2026-12-17)
+## 0.10.0 (Unreleased)
 
-This release candidate is available on npm under `next`. Install the same version of core, your framework package and your server adapter. For example, a React application using OpenAI can run `npm install @hashbrownai/core@0.10.0-rc.1 @hashbrownai/react@0.10.0-rc.1 @hashbrownai/openai@0.10.0-rc.1`. The migration steps from rc.0 still apply.
-
-- Core preserves the original error as `cause` when tool schema normalization or string pattern compilation fails.
-- Angular uses the updated package build and declares its runtime dependency on `tslib`.
-- Recovery tests now check that resuming a cancelled tool call leaves the original step metadata intact.
-
-## 0.10.0-rc.0 (2026-12-16)
+Update core, your framework package and your server adapter together. See the [React migration guide](www/content/docs/react/migrations/v0-10.md) or the [Angular migration guide](www/content/docs/angular/migrations/v0-10.md) for examples.
 
 ### Breaking changes
 
-- Structured chat assistants and structured completions now expose `json`, `preview`, `result` and `validation`. Render `preview` while streaming, save `json` for replay and use `result` after validation succeeds. Replace structured assistant `content` and structured completion `output` reads. Plain chat and UI completion keep their existing fields.
-- Client tools validate completed arguments before the handler runs. Handlers receive transformed values while history retains the original JSON arguments. Remove duplicate parsing when using a schema that provides both Standard JSON Schema and Standard Schema.
+- In React and Angular, replace reads of structured assistant `content` and structured completion `output`. Render `preview` while streaming, persist `json` for replay, and use `result` once `validation` succeeds. Plain chat and UI completion keep their existing fields.
+- Client tools validate completed arguments before the handler runs. Handlers receive transformed values while conversation history retains the original JSON arguments. Remove duplicate parsing when using a schema that provides both Standard JSON Schema and Standard Schema.
 - `s.fromJsonSchema()` rejects reserved property names, mismatched `enum` and `const` values and unsupported keywords inside union branches.
 
 ### Skillet and recovery
 
 - Use `s.custom()` and `s.parseAsync()` for custom validation and transforms. `s.dateTime()` converts a timestamp with an explicit offset to a JavaScript `Date`. `s.uuid()` validates UUID strings.
 - Tagged `s.anyOf()` branches can resolve even when the discriminator arrives last. For portability across providers, put the union in a required object property. Overlapping branches are checked in declaration order.
-- Structured chat can validate a restored answer with `validateMessage(id)`. Custom checks and transforms wait for explicit validation by default. Choose automatic restoration only for work that is safe to repeat.
+- Call `validateMessage(id)` to validate a restored structured chat answer. Custom checks and transforms wait for explicit validation by default. Choose automatic restoration only for work that is safe to repeat.
+- Resuming a cancelled tool call preserves the original step metadata for replay.
 
-See the [React migration guide](www/content/docs/react/migrations/v0-10.md) and [Angular migration guide](www/content/docs/angular/migrations/v0-10.md).
+### Diagnostics and packaging
+
+- Core preserves the original error as `cause` when tool schema normalization or string pattern compilation fails.
+- The Angular package declares its runtime dependency on `tslib`.
 
 ## 0.9.0 (2026-12-15)
 
