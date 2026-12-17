@@ -31,3 +31,23 @@ test('every browser-scripted lesson has recording provenance and contributor gui
     `${hostedWorkbenchLessons.length * 2} framework paths`,
   );
 });
+
+test('the cached Workbench check requires both guided and interactive paths in isolated processes', () => {
+  const config = JSON.parse(
+    readFileSync(join(import.meta.dirname, '../project.json'), 'utf8'),
+  );
+  const verify = 'node dist/docs-workbench/node/verify-workbench.mjs';
+
+  const { options } = config.targets['workbench-check'];
+
+  expect(options.parallel).toBe(true);
+  expect(options.commands).toEqual([
+    verify + ' --guided-only',
+    verify + ' --fixtures-only',
+  ]);
+  expect(options.env).toMatchObject({
+    WORKBENCH_LIVE: '0',
+    WORKBENCH_RECORD: '0',
+    WORKBENCH_LESSONS: '',
+  });
+});

@@ -93,10 +93,21 @@ export function metadataArgument() {
   return metadata;
 }
 
+/** Keep documentation smoke diagnostics separate from concurrent upgrade checks. */
+function runDocsSmoke(command, args, cwd, environment) {
+  return run(
+    command,
+    args,
+    cwd,
+    environment,
+    join(cwd, 'logs/docs-qualification-smoke.log'),
+  );
+}
+
 /** Compiles every declared source against one isolated, locked candidate dependency closure. */
 export async function compileRecipes(variants, metadata, kind) {
   const pointerHash = await hashFile(metadata);
-  await qualifyConsumer(metadata);
+  await qualifyConsumer(metadata, runDocsSmoke);
   assert.equal(await hashFile(metadata), pointerHash, 'Pointer changed');
   const pointer = JSON.parse(await fs.readFile(metadata, 'utf8'));
   const baseline = await verifyConsumer(pointer);
@@ -311,7 +322,7 @@ export async function compileRecipes(variants, metadata, kind) {
       { flag: 'wx' },
     );
   }
-  await qualifyConsumer(metadata);
+  await qualifyConsumer(metadata, runDocsSmoke);
   assert.equal(await hashFile(metadata), pointerHash, 'Pointer changed');
   console.log(`Qualified ${variants.length} exact ${kind} package programs`);
 }

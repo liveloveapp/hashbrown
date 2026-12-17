@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { selectCiSetup } from './ci-selection';
+import { selectCiSetup, validationLanes } from './ci-selection';
 
 const graph = JSON.parse(readFileSync(process.argv[2], 'utf8')) as {
   tasks: { tasks: Record<string, unknown> };
@@ -23,3 +23,5 @@ const recipe = taskIds.some((id) =>
 console.log(
   `website=${setup.website}\nstarter=${setup.starter}\ndotnet=${setup.dotnet}\nbrowser=${setup.browser}\npython=${setup.python}\npython_native=${native}\npython_recipe=${recipe}`,
 );
+
+console.log('lanes=' + JSON.stringify(validationLanes(taskIds)));

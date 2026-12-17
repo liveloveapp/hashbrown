@@ -71,7 +71,10 @@ import {
   expectNativeToolPairs,
   type NativeToolPair,
 } from './native-wire';
-import type { CandidateBrowserRecord } from './candidate-browser-manifest';
+import {
+  type CandidateBrowserRecord,
+  startsObserverControl,
+} from './candidate-browser-manifest';
 import { runCandidateObserverPositiveControl } from './candidate-browser-observer-control';
 
 const knownString = '  Known café 🛫\n';
@@ -154,6 +157,27 @@ interface Status {
     monotonicMs: number;
   }[];
 }
+/**
+ * The client can see RUN_FINISHED before the journal finishes publication.
+ * Poll only that transient state. Any unexpected effect or state fails immediately.
+ */
+export async function readPublishedThread(
+  read: () => Promise<NativeState>,
+): Promise<NativeState> {
+  let snapshot: NativeState | undefined;
+  await expect
+    .poll(async () => {
+      snapshot = await read();
+      assert.deepEqual(snapshot.effects, []);
+      const state = snapshot.session?.state;
+      if (state !== 'Publishing') assert.equal(state, 'Ready');
+      return state;
+    })
+    .toBe('Ready');
+  assert.ok(snapshot);
+  return snapshot;
+}
+
 interface NativeState {
   readonly session: {
     id: string;
@@ -650,9 +674,9 @@ class Journey {
   async status(page: Page): Promise<Status> {
     return JSON.parse(await page.getByTestId('status').innerText());
   }
-  async state(): Promise<NativeState> {
+  async state(threadId = this.threadId): Promise<NativeState> {
     const response = await fetch(
-      `${this.active.url}/__test/native-recovery-state?threadId=${encodeURIComponent(this.threadId)}`,
+      `${this.active.url}/__test/native-recovery-state?threadId=${encodeURIComponent(threadId)}`,
       { headers: auth, signal: AbortSignal.timeout(5000) },
     );
     assert.equal(response.status, 200);
@@ -1456,16 +1480,7 @@ class Journey {
       )
       .toBe(true);
     await expect
-      .poll(async () => {
-        if (threadId === this.threadId)
-          return (await this.state()).session?.state;
-        const response = await fetch(
-          `${this.active.url}/__test/native-recovery-state?threadId=${encodeURIComponent(threadId)}`,
-          { headers: auth, signal: AbortSignal.timeout(5000) },
-        );
-        assert.equal(response.status, 200);
-        return ((await response.json()) as NativeState).session?.state;
-      })
+      .poll(async () => (await this.state(threadId)).session?.state)
       .toBe('Ready');
     const status = await this.status(page);
     if (this.record.facade.startsWith('ui-')) {
@@ -3324,14 +3339,9 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
       )
       .toBe(true);
     expect(journey.requests.length - before.providerCount).toBe(1);
-    const newStateResponse = await fetch(
-      `${journey.active.url}/__test/native-recovery-state?threadId=${encodeURIComponent(newThread)}`,
-      { headers: auth, signal: AbortSignal.timeout(5000) },
-    );
-    assert.equal(newStateResponse.status, 200);
-    const newState: NativeState = await newStateResponse.json();
-    expect(newState.session?.state).toBe('Ready');
-    expect(newState.effects).toEqual([]);
+    const newState = await readPublishedThread(() => journey.state(newThread));
+    expect(journey.runs(newThread)).toHaveLength(1);
+    expect(journey.requests.length - before.providerCount).toBe(1);
     const oldIds = new Set(current.browsers.map((call) => call.id));
     assert.ok(Array.isArray(next.input.messages));
     expect(
@@ -4084,7 +4094,7 @@ export async function runCandidateBrowserJourney(
   browser: Browser,
   record: CandidateBrowserRecord,
 ): Promise<void> {
-  if (record.id === 'react.openai.chat.chat.browser.known-string')
+  if (startsObserverControl(record, process.env['HASHBROWN_CANDIDATE_SHARD']))
     await runCandidateObserverPositiveControl(browser);
   const base = process.env['HASHBROWN_CANDIDATE_EVIDENCE'];
   const react = process.env['HASHBROWN_PACKAGE_REACT_URL'];

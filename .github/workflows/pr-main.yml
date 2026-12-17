@@ -18,8 +18,8 @@ permissions:
   contents: read
 
 jobs:
-  # Resolve the affected range once. The four runners use the same checkout,
-  # but isolated outputs and databases. No test evidence crosses jobs.
+  # Resolve the affected range once. All runners use the same revision,
+  # with isolated databases. Only the inventory job combines browser results.
   plan:
     name: Select affected checks
     runs-on: ubuntu-latest
@@ -28,6 +28,7 @@ jobs:
       base: ${{ steps.setup.outputs.base }}
       head: ${{ steps.setup.outputs.head }}
       dotnet: ${{ steps.setup.outputs.dotnet }}
+      lanes: ${{ steps.setup.outputs.lanes }}
     steps:
       - &checkout
         name: Checkout repository
@@ -37,17 +38,29 @@ jobs:
           persist-credentials: false
 
       - &node
+        id: node
         name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           cache: npm
 
+      - &npm-hit
+        name: npm cache hit
+        if: steps.node.outputs.cache-hit == 'true'
+        run: echo "Restored npm downloads"
+
       - name: Determine affected base
         uses: nrwl/nx-set-shas@v5
 
       - &install
         name: Install dependencies
+        # Reuse integrity-checked downloads. Audit once in the planner and
+        # still run lifecycle scripts and a clean locked install on every host.
+        env:
+          npm_config_prefer_offline: 'true'
+          npm_config_audit: ${{ github.job == 'plan' }}
+          HUSKY: '0'
         run: npm ci
 
       - &select-fixtures
@@ -63,8 +76,12 @@ jobs:
           echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
   validation:
-    name: Validate affected projects
+    name: Validate affected projects (${{ matrix.lane }})
     needs: [plan]
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: ${{ fromJSON(needs.plan.outputs.lanes) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -77,15 +94,19 @@ jobs:
     steps:
       - *checkout
       - *node
+      - *npm-hit
       - *install
 
-      - name: Test NuGet release proof validation
-        run: node --test scripts/nuget-release.spec.mjs
+      - name: Test NuGet release proof validation and CI metrics
+        if: matrix.lane == 'projects'
+        run: node --test scripts/nuget-release.spec.mjs scripts/ci-performance.spec.mjs
 
       # Regenerate the full runner-local task graph for run-browser-suites.ts.
       - *select-fixtures
       - name: Check affected selection
         env:
+          LANES: ${{ needs.plan.outputs.lanes }}
+          SELECTED_LANES: ${{ steps.setup.outputs.lanes }}
           PLANNED: ${{ needs.plan.outputs.dotnet }}
           SELECTED: ${{ steps.setup.outputs.dotnet }}
         run: |
@@ -93,24 +114,25 @@ jobs:
           test -n "$NX_BASE"
           test -n "$NX_HEAD"
           test "$PLANNED" = "$SELECTED"
+          test "$LANES" = "$SELECTED_LANES"
 
       - name: Setup uv for affected Pydantic qualification
-        if: steps.setup.outputs.python == 'true'
+        if: (matrix.lane == 'projects' || matrix.lane == 'examples') && steps.setup.outputs.python == 'true'
         uses: astral-sh/setup-uv@v7
         with:
           version: '0.11.3'
           enable-cache: false
 
       - name: Install pinned Python for affected Pydantic qualification
-        if: steps.setup.outputs.python == 'true'
+        if: (matrix.lane == 'projects' || matrix.lane == 'examples') && steps.setup.outputs.python == 'true'
         run: uv python install "$(cat tools/conformance/agent-frameworks/python/.python-version)"
 
       - name: Install frozen isolated Pydantic dependencies
-        if: steps.setup.outputs.python_native == 'true'
+        if: (matrix.lane == 'projects' || matrix.lane == 'examples') && steps.setup.outputs.python_native == 'true'
         run: npx nx install pydantic-ai-conformance
 
       - name: Build and install isolated Python recipe wheel
-        if: steps.setup.outputs.python_recipe == 'true'
+        if: (matrix.lane == 'projects' || matrix.lane == 'examples') && steps.setup.outputs.python_recipe == 'true'
         run: npx nx install pydantic-ai-recipe-conformance
 
       - name: Setup .NET for affected integration
@@ -145,14 +167,20 @@ jobs:
           exit 1
 
       - name: Cache Playwright browsers
-        if: steps.setup.outputs.browser == 'true'
+        id: browsers
+        if: contains(fromJSON('["projects","examples","starter","website"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.setup.outputs.playwright }}
 
+      - &browser-hit
+        name: Playwright cache hit
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: echo "Restored pinned browsers"
+
       - name: Install and check Playwright Chromium
-        if: steps.setup.outputs.browser == 'true'
+        if: contains(fromJSON('["projects","examples","starter","website"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -165,10 +193,11 @@ jobs:
           fi
 
       - name: Validate dependency tree
+        if: matrix.lane == 'projects'
         run: npm ls --all
 
       - name: Prepare exact archives for affected public .NET starter
-        if: steps.setup.outputs.starter == 'true'
+        if: matrix.lane == 'starter' && steps.setup.outputs.starter == 'true'
         timeout-minutes: 30
         shell: bash
         run: |
@@ -182,7 +211,7 @@ jobs:
       # Cache only incremental compiler state, never pages, fetch responses or
       # preview keys. A lockfile or compiler configuration change starts fresh.
       - name: Cache Next.js compiler data
-        if: steps.setup.outputs.website == 'true'
+        if: matrix.lane == 'website' && steps.setup.outputs.website == 'true'
         uses: actions/cache@v6
         with:
           path: |
@@ -192,17 +221,37 @@ jobs:
           restore-keys: |
             next-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package-lock.json', 'www/next.config.ts', 'www/tsconfig.json') }}-
 
+      - name: Next cache hit
+        if: matrix.lane == 'website' && steps.setup.outputs.website == 'true' && hashFiles('www/.next/cache/.tsbuildinfo') != ''
+        run: echo "Restored compiler state"
+
       - name: Initialize Next.js compiler cache
-        if: steps.setup.outputs.website == 'true'
+        if: matrix.lane == 'website' && steps.setup.outputs.website == 'true'
         run: mkdir -p www/.next/cache/turbopack
 
       - name: Validate affected projects
+        if: matrix.lane == 'projects'
         env:
           NX_VERBOSE_LOGGING: 'true'
-        run: npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e --parallel=3
+          HASHBROWN_RUNTIME_PARTITION: projects
+        run: npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e --exclude=dotnet-starter,www --parallel=3
+
+      - name: Validate website
+        if: matrix.lane == 'website'
+        run: npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p www --parallel=3
+
+      - name: Validate starter
+        if: matrix.lane == 'starter'
+        run: npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p dotnet-starter --parallel=3
+
+      - name: Validate runtime partition
+        if: matrix.lane == 'approval' || matrix.lane == 'recovery' || matrix.lane == 'sessions'
+        env:
+          HASHBROWN_RUNTIME_PARTITION: ${{ matrix.lane }}
+        run: npx nx test-runtime dotnet-conformance
 
       - name: Qualify and smoke the affected public .NET starter
-        if: steps.setup.outputs.starter == 'true'
+        if: matrix.lane == 'starter' && steps.setup.outputs.starter == 'true'
         timeout-minutes: 20
         shell: bash
         run: |
@@ -211,6 +260,7 @@ jobs:
           npx nx smoke dotnet-starter -- --metadata="$HASHBROWN_STARTER_METADATA"
 
       - name: Run affected conformance suites
+        if: matrix.lane == 'examples'
         run: npx tsx tools/conformance/harness/run-browser-suites.ts "$RUNNER_TEMP/ci-tasks.json"
 
       - name: Stop PostgreSQL
@@ -221,7 +271,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: canonical-example-diagnostics
+          name: canonical-example-diagnostics-${{ matrix.lane }}
           path: |
             test-results/examples
             playwright-report/examples
@@ -245,8 +295,10 @@ jobs:
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
+      # The upgrade gate archives an immutable pre-extraction commit.
       - *checkout
       - *node
+      - *npm-hit
       - *install
       - &dotnet
         name: Setup .NET
@@ -269,11 +321,14 @@ jobs:
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - &playwright-cache
+        id: browsers
         name: Cache Playwright browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
+      - *browser-hit
 
       - &chromium
         name: Install and check Playwright Chromium
@@ -348,15 +403,25 @@ jobs:
     if: *requires-dotnet
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
-      - *checkout
+      - &snapshot
+        name: Checkout revision
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - *node
+      - *npm-hit
       - *install
       - *dotnet
       - *playwright-version
       - *playwright-cache
+      - *browser-hit
       - *chromium
 
       - name: Start owned PostgreSQL18
@@ -374,14 +439,14 @@ jobs:
           docker logs hashbrown-postgres-cold
           exit 1
 
-      - name: Run fresh candidate isolation and all cold recovery journeys
-        run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery"
+      - name: Run fresh candidate isolation and cold recovery shard
+        run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery" --shard=${{ matrix.shard }}/4
 
       - name: Upload allowlisted candidate cold evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dotnet-candidate-cold-recovery
+          name: dotnet-candidate-cold-recovery-${{ matrix.shard }}
           path: test-results/dotnet-candidate-recovery
           retention-days: 7
           if-no-files-found: error
@@ -397,6 +462,10 @@ jobs:
     if: *requires-dotnet
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
       HASHBROWN_DOTNET_HOST_MODE: 'source'
@@ -405,12 +474,14 @@ jobs:
       NX_PARALLEL: '1'
       PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/dotnet-source-browser/report.json
     steps:
-      - *checkout
+      - *snapshot
       - *node
+      - *npm-hit
       - *install
       - *dotnet
       - *playwright-version
       - *playwright-cache
+      - *browser-hit
       - *chromium
 
       - name: Start owned source PostgreSQL18
@@ -428,14 +499,14 @@ jobs:
           docker logs hashbrown-postgres-source
           exit 1
 
-      - name: Run complete uncached source browser suite
-        run: npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json
+      - name: Run uncached source browser shard
+        run: npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4
 
       - name: Upload actual source browser inventory and diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dotnet-source-browser
+          name: dotnet-source-browser-${{ matrix.shard }}
           path: |
             test-results/dotnet-source-browser
             test-results/conformance/dotnet
@@ -446,6 +517,28 @@ jobs:
       - name: Stop owned source PostgreSQL
         if: always()
         run: docker rm --force hashbrown-postgres-source || true
+
+  browser-inventory:
+    name: Verify complete browser inventories
+    needs: [plan, candidate-cold-recovery, dotnet-source-browser]
+    if: ${{ success() && needs.plan.outputs.dotnet == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *snapshot
+      - *node
+      - *npm-hit
+      - *install
+      - name: Download current run evidence
+        uses: actions/download-artifact@v8
+        with:
+          pattern: dotnet-*-*-[1-4]
+          path: ${{ runner.temp }}/inventories
+      - name: Compare actual passes with unfiltered discovery
+        run: |
+          set -euo pipefail
+          npx playwright test --config tools/conformance/dotnet/dotnet.playwright.config.ts --list --reporter=json > "$RUNNER_TEMP/inventories/expected.json"
+          node --import tsx tools/conformance/dotnet/candidate-consumer/inventory.mjs "$RUNNER_TEMP/inventories"
 
   targets:
     name: Select deployment targets
@@ -570,7 +663,14 @@ jobs:
     name: PR Gate
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     needs:
-      [ci, targets, preview, candidate-cold-recovery, dotnet-source-browser]
+      [
+        ci,
+        targets,
+        preview,
+        candidate-cold-recovery,
+        dotnet-source-browser,
+        browser-inventory,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -581,6 +681,7 @@ jobs:
           PREVIEW_RESULT: ${{ needs.preview.result }}
           CANDIDATE_REQUIRED: ${{ needs.ci.outputs.dotnet }}
           CANDIDATE_RESULT: ${{ needs.candidate-cold-recovery.result }}
+          INVENTORY_RESULT: ${{ needs.browser-inventory.result }}
           SOURCE_BROWSER_RESULT: ${{ needs.dotnet-source-browser.result }}
         run: |
           if [[ "$CI_RESULT" != "success" ]]; then
@@ -589,6 +690,10 @@ jobs:
           fi
 
           if [[ "$CANDIDATE_REQUIRED" == "true" ]]; then
+            if [[ "$INVENTORY_RESULT" != "success" ]]; then
+              echo "Required inventory result: $INVENTORY_RESULT"
+              exit 1
+            fi
             if [[ "$CANDIDATE_RESULT" != "success" ]]; then
               echo "Required candidate cold recovery result: $CANDIDATE_RESULT"
               exit 1
@@ -598,6 +703,9 @@ jobs:
               exit 1
             fi
           elif [[ "$CANDIDATE_REQUIRED" == "false" ]]; then
+            if [[ "$INVENTORY_RESULT" != "success" && "$INVENTORY_RESULT" != "skipped" ]]; then
+              exit 1
+            fi
             if [[ "$CANDIDATE_RESULT" != "success" && "$CANDIDATE_RESULT" != "skipped" ]]; then
               echo "Unexpected candidate cold recovery result: $CANDIDATE_RESULT"
               exit 1
