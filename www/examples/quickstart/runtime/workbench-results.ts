@@ -66,11 +66,14 @@ function control(label: string, icon: WorkbenchIconName, click: () => void) {
 function planLabel(frame: WorkbenchFrame, proposed: boolean): string {
   if (frame.kind === 'accept')
     return 'Saved · Revision ' + frame.application.revision;
-  if (frame.uiComponent === 'PlanReading') {
-    return sameWorkbenchPlan(frame.props, frame.application.plan)
-      ? 'Saved plan · Revision ' + frame.application.revision
-      : 'Read-only report';
-  }
+  if (
+    frame.kind === 'complete' &&
+    isRecord(frame.payload) &&
+    frame.payload.finishReason === 'stop' &&
+    sameWorkbenchPlan(frame.props, frame.application.plan)
+  )
+    return 'Saved plan · Revision ' + frame.application.revision;
+  if (frame.uiComponent === 'PlanReading') return 'Read-only report';
   if (!proposed) return '';
   return frame.application.plan ? 'Proposed update' : 'Proposed plan';
 }
@@ -648,6 +651,56 @@ export function createWorkbenchResults(options: {
     else if (steps.length) seek(0);
   }
   let shown = -1;
+  let followedTop = 0;
+  let scrollInput = 0;
+  for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
+    content.addEventListener(type, () => scrollInput++, {
+      passive: true,
+      signal: controller.signal,
+    });
+  }
+  // Only follow plan changes while the reader hasn't scrolled elsewhere.
+  // Framework renderers commit the card after the snapshot notification.
+  function followPlan(index: number, input: number, retry = true) {
+    window.requestAnimationFrame?.(() => {
+      // Angular may still show the previous step's list in this frame.
+      if (retry && framework === 'Angular') {
+        followPlan(index, input, false);
+        return;
+      }
+      // Replacing a tall card can briefly shrink the scroll range. The browser
+      // clamps scrollTop downward even when the reader hasn't moved.
+      if (
+        controller.signal.aborted ||
+        shown !== index ||
+        !content.clientHeight ||
+        input !== scrollInput ||
+        content.scrollTop > followedTop + 1
+      )
+        return;
+      const rows = output.querySelectorAll<HTMLElement>(
+        '.wb-summary ol > li:last-child',
+      );
+      const last = Array.from(rows)
+        .reverse()
+        .find((row) => row.offsetHeight);
+      if (!last) {
+        if (retry) followPlan(index, input, false);
+        return;
+      }
+      const bounds = content.getBoundingClientRect();
+      const row = last.getBoundingClientRect();
+      if (row.bottom > bounds.bottom) {
+        // Keep the entire response on screen when it fits without the prompt.
+        const start = reply.getBoundingClientRect().top - bounds.top - 8;
+        content.scrollTop += Math.min(
+          row.top - bounds.top,
+          Math.max(start, row.bottom - bounds.bottom + 8),
+        );
+      }
+      followedTop = content.scrollTop;
+    });
+  }
   function syncPlay() {
     play.replaceChildren(
       workbenchIcon(timer ? 'pause' : 'play'),
@@ -746,6 +799,7 @@ export function createWorkbenchResults(options: {
     const buttons = steps.map(({ actor, title }, index) => {
       const item = action('', () => seek(index));
       renderActor(item, actor, title);
+      item.setAttribute('aria-label', actor + ' ' + title);
       return item;
     });
     list.replaceChildren(...buttons);
@@ -764,6 +818,11 @@ export function createWorkbenchResults(options: {
     const cursor = snapshot.cursor ?? events.length - 1;
     const streaming = !readOnly && snapshot.status === 'loading';
     const reviewing = !readOnly && snapshot.cursor !== null;
+    // Check before this step changes the card or the available height.
+    const canFollow =
+      shown !== cursor &&
+      !streaming &&
+      Math.abs(content.scrollTop - followedTop) <= 1;
     const recorded = readOnly || loadingExample;
     // Ignore setup notifications until there is an action worth replaying.
     // Recovery and other promptless flows can have real steps on turn zero.
@@ -865,8 +924,13 @@ export function createWorkbenchResults(options: {
       !!frame && !recorded && !reviewing && !streaming,
     );
     pendingOperation.hidden = true;
-    const label = liveResult ? planLabel(frame, proposed) : '';
+    const label =
+      liveResult && lesson !== 'first-plan' ? planLabel(frame, proposed) : '';
     decision.hidden = !label;
+    decision.classList.toggle(
+      'is-readback',
+      !!label && !proposed && frame?.kind !== 'accept',
+    );
     decisionLabel.textContent = label;
     activity.hidden = true;
     saved.hidden = true;
@@ -944,11 +1008,21 @@ export function createWorkbenchResults(options: {
       options.focusChanged(focus);
       syncPane();
     }
-    if (shown !== cursor && !streaming && (readOnly || reviewing)) {
-      content.scrollTop = 0;
-      code.scrollTop = 0;
-    }
     if (shown !== cursor) {
+      const review = !streaming && (readOnly || reviewing);
+      const hasSteps = !!frame.props?.steps?.length;
+      if (
+        (review && current && (hasSteps || frame.kind === 'accept')) ||
+        (liveResult && frame.kind === 'complete' && hasSteps)
+      ) {
+        if (canFollow) followPlan(cursor, scrollInput);
+      } else if (review) {
+        followedTop = 0;
+        content.scrollTop = 0;
+      } else if (streaming && !content.scrollTop) {
+        followedTop = 0;
+      }
+      if (review) code.scrollTop = 0;
       comparison.hidden = true;
       compare.setAttribute('aria-expanded', 'false');
       shown = cursor;
@@ -996,6 +1070,10 @@ export function createWorkbenchResults(options: {
         step.actor + ' · ' + (step.detail?.label ?? step.title);
       description.textContent = step.explanation;
       evidence.classList.add('is-description');
+      evidence.classList.toggle(
+        'is-recovery',
+        lesson === 'debugging' && focus === 'error',
+      );
       // The read-only renderer already displays plan fields and state facts.
       const summary = step.detail?.summary;
       if (

@@ -327,7 +327,9 @@ async function terminalControl(mode: Parameters<typeof terminalSource>[0]) {
       errors.push(closeError);
     }
     if (errors.length > 1)
-      throw new AggregateError(errors, 'TERMINAL_CONTROL_ACQUISITION_FAILED');
+      throw new AggregateError(errors, 'TERMINAL_CONTROL_ACQUISITION_FAILED', {
+        cause: error,
+      });
     throw error;
   }
 }

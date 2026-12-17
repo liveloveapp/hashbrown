@@ -86,7 +86,7 @@ export function installPreAnalyticsBeacon(
       connection?: { effectiveType?: string };
     };
     if (typeof nav.sendBeacon !== 'function') return;
-    let referrerHost: string | null = null;
+    let referrerHost: string | null;
     try {
       referrerHost = document.referrer ? new URL(document.referrer).host : null;
     } catch {

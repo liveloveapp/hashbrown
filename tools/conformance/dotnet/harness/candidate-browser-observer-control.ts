@@ -62,6 +62,7 @@ export async function runCandidateObserverPositiveControl(
           throw new AggregateError(
             [error, cleanup],
             'Observer control acquisition cleanup failed',
+            { cause: cleanup },
           );
         }
         throw error;

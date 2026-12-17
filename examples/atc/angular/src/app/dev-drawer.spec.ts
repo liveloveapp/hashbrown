@@ -358,13 +358,13 @@ function pointer(
   type: string,
   init: { clientY?: number; pointerId: number; button?: number },
 ): boolean {
-  const event = new MouseEvent(type, {
+  const event = new PointerEvent(type, {
+    pointerId: init.pointerId,
     bubbles: true,
     cancelable: true,
     clientY: init.clientY ?? 0,
     button: init.button ?? 0,
   });
-  Object.assign(event, { pointerId: init.pointerId });
 
   return target.dispatchEvent(event);
 }
@@ -406,9 +406,10 @@ test('dragging the handle resizes within the clamp and is remembered', () => {
   pointer(handle, 'pointerup', { clientY: -1000, pointerId: 1 });
   const saved = storage.data.get(DRAWER_HEIGHT_KEY);
   const selectingAfter = document.body.style.userSelect;
-  pointer(handle, 'pointerdown', { clientY: 500, pointerId: 2, button: 0 });
-  pointer(handle, 'pointermove', { clientY: 700, pointerId: 2 });
-  pointer(handle, 'pointercancel', { pointerId: 2 });
+  // A second drag with the same mouse keeps its active pointer ID.
+  pointer(handle, 'pointerdown', { clientY: 500, pointerId: 1, button: 0 });
+  pointer(handle, 'pointermove', { clientY: 700, pointerId: 1 });
+  pointer(handle, 'pointercancel', { pointerId: 1 });
   const cancelled = storage.data.get(DRAWER_HEIGHT_KEY);
   handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
   const home = height();

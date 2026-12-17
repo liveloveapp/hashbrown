@@ -37,7 +37,7 @@ function mountRequests() {
       stop: vi.fn(),
       reset: vi.fn(),
     },
-    { layout: createWorkbenchLayoutStore(fakeStorage()) },
+    { debug: true, layout: createWorkbenchLayoutStore(fakeStorage()) },
   );
   return { host, store, shell };
 }

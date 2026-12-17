@@ -1,9 +1,12 @@
-export default {
+module.exports = {
   displayName: 'core-e2e',
   preset: '../../jest.preset.js',
   testEnvironment: 'node',
   transform: {
-    '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.e2e.json' }],
+    '^.+\\.[cm]?tsx?$': [
+      'ts-jest',
+      { tsconfig: '<rootDir>/tsconfig.e2e.json' },
+    ],
   },
   // The Nx preset also transforms JS. Exercise the compiled package as shipped.
   transformIgnorePatterns: [

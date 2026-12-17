@@ -1,4 +1,3 @@
-/* eslint-disable no-redeclare -- The core rule flags TypeScript overload signatures. */
 import {
   create,
   push,

@@ -283,7 +283,6 @@ function workerEvidence(
   };
 }
 function readResponsesInput(call: NativeCall): {
-  input: readonly Record<string, unknown>[];
   calls: RecoveryCall[];
   results: RecoveryResult[];
 } {
@@ -299,7 +298,6 @@ function readResponsesInput(call: NativeCall): {
     ),
   );
   return {
-    input: items,
     calls: items
       .filter((item) => item['type'] === 'function_call')
       .map((item) => ({
@@ -605,13 +603,13 @@ export async function runLiveRecoveryCase(options: {
       record.project,
       !!options.deterministicControl,
     );
-    const pendingSession = pendingPhysical.session;
-    assert.ok(pendingSession);
     const prefix = canonical(pendingPhysical).messages;
     const originalCalls = originalNative.calls[0].outputs.flatMap(
       (output) => output.calls,
     );
     const originalEffects = await effects(original);
+    const pendingSession = pendingPhysical.session;
+    assert.ok(pendingSession);
     const pendingPayload = JSON.parse(pendingSession.payload);
     assertDeferredRecoveryPending({
       emitted: originalCalls,
@@ -910,10 +908,11 @@ export async function runLiveRecoveryCase(options: {
       continuedInput.results,
       canonicalResults(savedMessages),
     );
+    assert.ok(continued.calls[0].wire);
     assertCandidatePersistedRecoveryAbsent({
       publicRequest: {
         saved: canonical(saved),
-        actualProviderRequest: { input: continuedInput.input },
+        actualProviderRequest: { input: continued.calls[0].wire.input },
       },
       configuration: (await status(fresh.page)).configuration,
       nativeJson: savedPayload.nativeJson,

@@ -12,11 +12,16 @@ export default defineConfig({
       '../../../../dist/tools/conformance/hosts/react',
     ),
     emptyOutDir: true,
-    // Cache third-party modules independently of the fixture and SDK sources.
     rolldownOptions: {
       output: {
         codeSplitting: {
-          groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/]/ }],
+          groups: [
+            {
+              name: 'react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+            { name: 'hashbrown', test: /[\\/]packages[\\/](core|react)[\\/]/ },
+          ],
         },
       },
     },

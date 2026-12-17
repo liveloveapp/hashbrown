@@ -103,9 +103,15 @@ const response = await transport.send(request);`)
               ? send
               : example(card),
         response: example(
-          `const response = await transport.send(request);
-const { status, url } = response;`,
-          'status',
+          `const transport = createHttpTransport({
+  baseUrl: '/api/chat',
+  fetchImpl: async (...args) => {
+    const response = await fetch(...args);
+    logResponse(response.status, response.url);
+    return response;
+  },
+});`,
+          'response.status',
         ),
         transform: example(
           `return {

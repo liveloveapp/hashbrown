@@ -20,18 +20,6 @@
     "docs:review": "npx tsx www/src/tools/review-docs.ts",
     "docs:draft": "npx tsx www/src/tools/create-rough-draft.ts"
   },
-  "lint-staged": {
-    "*.ts": [
-      "npx nx run-many -t lint --exclude=dotnet-conformance -- --fix=true",
-      "prettier --write"
-    ],
-    "*.{html,scss,js,json}": [
-      "prettier --write"
-    ],
-    "*.cs": [
-      "npx nx lint dotnet-conformance"
-    ]
-  },
   "dependencies": {
     "@ag-ui/client": "1.0.5",
     "@ag-ui/core": "1.0.5",
@@ -86,8 +74,9 @@
     "@b4run/sdk": "0.15.7",
     "@babel/core": "^7.29.7",
     "@copilotkit/aimock": "1.46.0",
-    "@eslint/js": "^9.39.4",
+    "@eslint/js": "10.0.1",
     "@google/genai": "^3.9.0",
+    "@htmlacademy/eslint-plugin-jsx-a11y": "6.11.0",
     "@microsoft/api-extractor": "^7.59.4",
     "@microsoft/tsdoc": "^0.17.1",
     "@nx/angular": "24.1.1",
@@ -123,26 +112,25 @@
     "@typescript-eslint/utils": "^8.72.0",
     "@vitejs/plugin-react": "6.1.2",
     "@vitest/coverage-v8": "5.1.2",
+    "@ysknsid25/eslint-plugin-react": "1.0.1",
     "babel-jest": "30.5.2",
     "chalk": "^5.6.2",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
     "esbuild": "0.28.2",
-    "eslint": "^9.28.0",
+    "eslint": "10.17.0",
     "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-import": "^2.32.0",
-    "eslint-plugin-jsx-a11y": "6.10.2",
-    "eslint-plugin-react": "7.37.5",
-    "eslint-plugin-react-hooks": "5.2.0",
+    "eslint-plugin-import-x": "4.20.3",
+    "eslint-plugin-react-hooks": "7.1.1",
     "hashbrown-vercel-cli": "file:tools/vercel/cli",
     "husky": "^9.1.7",
     "jest": "30.5.2",
     "jest-environment-node": "30.5.2",
     "jiti": "2.7.0",
-    "jsdom": "^22.1.0",
+    "jsdom": "31.3.0",
     "jsonc-eslint-parser": "^2.4.2",
     "lint-staged": "^15.5.2",
-    "ng-packagr": "22.2.4",
+    "node-domexception": "file:tools/testing/native-domexception",
     "nx": "24.1.1",
     "openai": "^7.73.0",
     "prettier": "^3.9.10",
@@ -153,7 +141,7 @@
     "tsx": "^4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.72.0",
-    "verdaccio": "6.10.7",
+    "verdaccio": "7.2.0",
     "vite": "8.4.2",
     "vite-plugin-dts": "5.1.2",
     "vitest": "5.1.2"
@@ -193,6 +181,24 @@
     "@ag-ui/core": "1.0.5",
     "@ag-ui/client": "1.0.5",
     "@ag-ui/encoder": "1.0.5",
-    "@ag-ui/proto": "1.0.5"
+    "@ag-ui/proto": "1.0.5",
+    "http-server": {
+      "html-encoding-sniffer": "7.0.0"
+    },
+    "@angular/build": {
+      "rolldown-plugin-dts": "0.31.2"
+    }
+  },
+  "allowScripts": {
+    "core-js": false,
+    "protobufjs": false,
+    "@parcel/watcher@2.6.0": true,
+    "@swc/core@1.16.18": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.27.0": true,
+    "fsevents@2.3.3": true,
+    "lmdb@3.5.9": true,
+    "msgpackr-extract@3.0.7": true,
+    "nx@24.1.1": true
   }
 }

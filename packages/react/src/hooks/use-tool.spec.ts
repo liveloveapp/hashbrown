@@ -17,10 +17,9 @@ test('should populate an empty schema if no schema is provided', () => {
     }),
   );
 
-  expect(
-    s.isHashbrownType(result.current.schema) &&
-      result.current.schema.toJsonSchema(),
-  ).toEqual(expected.toJsonSchema());
+  if (!s.isHashbrownType(result.current.schema))
+    throw new Error('Expected a Skillet schema');
+  expect(result.current.schema.toJsonSchema()).toEqual(expected.toJsonSchema());
 });
 
 test('should return the provided schema if it exists', () => {

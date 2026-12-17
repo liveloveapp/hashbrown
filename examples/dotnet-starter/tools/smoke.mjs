@@ -576,6 +576,7 @@ async function done(page, scenario, signal, diagnostic) {
       throw new AggregateError(
         [error, diagnosticError],
         'Starter final-message wait failed and its bounded diagnostic could not be written.',
+        { cause: diagnosticError },
       );
     }
     console.error('STARTER_BROWSER_DIAGNOSTIC ' + file);

@@ -6,6 +6,7 @@ import type { WorkbenchCapture } from '../examples/quickstart/runtime/workbench-
 import { coreSteps } from '../examples/quickstart/runtime/workbench-core-steps';
 import type { TurnEvidence } from '../examples/quickstart/runtime/workbench-result-steps';
 import { workbenchMediaName } from '../src/components/workbench/workbench-media';
+import { teachingExamples } from '../src/lib/workbench-code';
 
 type Lesson = WorkbenchCapture['lesson'];
 const lessons = [
@@ -48,7 +49,7 @@ function map(
     );
   const steps: Array<{
     index: number;
-    focus: string;
+    focus: Parameters<TurnEvidence['add']>[1];
     actor: string;
     title: string;
     explanation: string;
@@ -229,13 +230,25 @@ for (const sdk of ['angular', 'react'] as const) {
       ).toContain('SummaryCard');
       expect(proposal.at(-1)?.data).toMatchObject({ revision: 1 });
       expect(map(kits, 1)[0].data).toEqual(kits.events[0].uiKit);
-      expect(kit.find((step) => step.focus === 'component')?.title).toContain(
-        'StepsCard',
-      );
+      for (const recording of [kits, chatbot]) {
+        const examples = teachingExamples(recording.lesson, sdk === 'react');
+        for (const turn of [1, 2]) {
+          const expected =
+            turn === 1
+              ? 'SummaryCard'
+              : recording === kits
+                ? 'StepsCard'
+                : 'PlanReading';
+          const selected = map(recording, turn).find(
+            (step) => step.title === 'Selects ' + expected,
+          );
+          const snippet = selected && examples[selected.focus];
+          expect(snippet?.code.split('\n')[snippet.start - 1]).toContain(
+            expected,
+          );
+        }
+      }
       expect(kit.at(-1)?.data).toMatchObject({ revision: 2 });
-      expect(
-        reading.find((step) => step.focus === 'component')?.title,
-      ).toContain('PlanReading');
       expect(reading.at(-1)?.focus).toBe('reading');
       expect(kit.some((step) => step.focus === 'stepsCard')).toBe(true);
       expect(reading.at(-1)?.summary).toMatch(/read.only/i);

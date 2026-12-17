@@ -184,6 +184,8 @@
   min-height: 0;
   flex: 1;
   overflow: auto;
+  /* The player follows the last plan row as the framework replaces the card. */
+  overflow-anchor: none;
   padding: 20px;
   overflow-wrap: anywhere;
 }
@@ -980,7 +982,12 @@
     font-size: 13px;
   }
   .wb-result-preview:has(.wb-result-compose:not([hidden]))
-    .wb-result-evidence.is-description {
+    .wb-result-evidence.is-description:not(.is-recovery) {
+    display: none;
+  }
+  .wb-results.has-reply:has(.wb-result-evidence.is-recovery)
+    .wb-debug-controls
+    p {
     display: none;
   }
   .wb-result-evidence {
@@ -1343,8 +1350,7 @@
 .wb-result-decision {
   display: none;
 }
-.wb-result-body:has([data-plan-action]:enabled, [data-plan-action='saved'])
-  .wb-result-decision:not([hidden]) {
+.wb-result-decision:not([hidden]) {
   display: flex;
   flex: none;
   align-items: center;
@@ -1354,6 +1360,12 @@
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
+}
+.wb-result-decision.is-readback {
+  padding-right: 14px;
+}
+.wb-result-body:has(.wb-result-decision.is-readback) [data-plan-action] {
+  display: none;
 }
 .wb-result-body:has(.wb-result-decision:not([hidden]))
   [data-plan-action]:is(:enabled, [data-plan-action='saved']) {
@@ -1481,16 +1493,23 @@
   .wb-results.has-reply .wb-result-compose {
     padding: 6px 8px;
   }
+  .wb-results.has-reply .wb-composer:has(.wb-debug-controls),
   .wb-results.has-reply
     .wb-composer:has(textarea:not([hidden])):not(:focus-within) {
-    display: flex;
-    flex-direction: row;
+    display: grid;
     align-items: center;
     gap: 4px;
     padding: 3px;
   }
+  .wb-results.has-reply
+    .wb-composer:has(textarea:not([hidden])):not(:focus-within) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .wb-results.has-reply .wb-debug-controls {
+    grid-column: 1 / -1;
+    padding: 4px;
+  }
   .wb-results.has-reply .wb-composer:not(:focus-within) textarea {
-    flex: 1;
     min-width: 0;
   }
   .wb-results.has-reply .wb-composer:not(:focus-within) .wb-quiet {
@@ -1504,11 +1523,11 @@
     margin-bottom: 6px;
     font-size: 14px;
   }
-  .wb-results.has-reply .wb-result-output .wb-summary {
+  .wb-results .wb-result-output .wb-summary {
     line-height: 21px;
     font-size: 14px;
   }
-  .wb-results.has-reply .wb-result-output .wb-summary h2 {
+  .wb-results .wb-result-output .wb-summary h2 {
     font-size: 18px;
     line-height: 24px;
   }

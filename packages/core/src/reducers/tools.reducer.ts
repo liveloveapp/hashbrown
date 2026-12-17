@@ -27,7 +27,7 @@ export const reducer = createReducer(
       names: tools.map((tool) => tool.name),
       entities: tools.reduce(
         (acc, tool) => {
-          let schema = tool.schema;
+          let schema: s.SchemaInput;
           try {
             // Skillet's parser and JSON Schema printer use only the wire shape.
             // Keep custom callbacks on the original schema for the executor.
@@ -39,6 +39,7 @@ export const reducer = createReducer(
               error instanceof Error ? error.message : String(error);
             throw new Error(
               `Tool "${tool.name}" schema normalization failed (mode: input). ${message}`,
+              { cause: error },
             );
           }
 

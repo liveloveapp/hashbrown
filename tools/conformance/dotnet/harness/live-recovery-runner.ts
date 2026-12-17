@@ -113,7 +113,9 @@ export async function writeReleaseRecoveryReport(
         errors.push(removeError);
       }
     if (errors.length > 1)
-      throw new AggregateError(errors, 'RECOVERY_REPORT_FINALIZATION_FAILED');
+      throw new AggregateError(errors, 'RECOVERY_REPORT_FINALIZATION_FAILED', {
+        cause: error,
+      });
     throw error;
   }
 }
@@ -178,14 +180,17 @@ export async function runReleaseRecoveryQualification(
             remainingMs: allocation.remainingMs(),
             signal: allocation.signal,
           });
-          const { url } = worker;
+          const preflightUrl = new URL(
+            '/__test/live-recovery-preflight',
+            worker.url,
+          );
           const native = await allocation.dispatch(
             { signal: allocation.signal, maxOutputTokens: 384 },
             async (signal) => {
-              const response = await fetch(
-                `${url}/__test/live-recovery-preflight`,
-                { method: 'POST', signal },
-              );
+              const response = await fetch(preflightUrl, {
+                method: 'POST',
+                signal,
+              });
               assert.equal(response.status, 200);
               return response.json();
             },
@@ -373,6 +378,7 @@ export async function executeReleaseRecoveryRunner(
         throw new AggregateError(
           [error, removeError],
           'RECOVERY_REPORT_FINALIZATION_FAILED',
+          { cause: removeError },
         );
       }
     throw error;

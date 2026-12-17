@@ -1,4 +1,3 @@
-import * as assert from 'node:assert/strict';
 import { createReleaseRecoveryLedger } from '../harness/live-recovery-evidence';
 import {
   RELEASE_RECOVERY_MANIFEST,
@@ -16,7 +15,7 @@ test('requires every exact recovery case and three separately reserved preflight
     'RECOVERY_QUALIFICATION_INCOMPLETE',
   );
   const last = releaseRecoveryCases().at(-1);
-  assert.ok(last);
+  if (!last) throw new Error('Expected a recovery case');
   ledger.case(last.id);
 
   expect(() => ledger.assertComplete()).not.toThrow();

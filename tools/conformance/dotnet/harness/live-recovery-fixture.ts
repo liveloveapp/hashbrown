@@ -214,8 +214,7 @@ export async function startLiveRecoveryWorker(options: {
   options.signal.addEventListener('abort', abort, { once: true });
   const started = Date.now();
   try {
-    let url = output.url();
-    while (!url) {
+    while (!output.url()) {
       if (
         options.signal.aborted ||
         Date.now() - started > Math.min(15_000, options.remainingMs)
@@ -224,10 +223,10 @@ export async function startLiveRecoveryWorker(options: {
       if (exited || failed || output.failed())
         throw new Error('RECOVERY_WORKER_START');
       await new Promise<void>((done) => setTimeout(done, 20));
-      url = output.url();
     }
+    const url = output.url();
     const { pid } = child;
-    if (!pid || !output.identityVerified())
+    if (!url || !pid || !output.identityVerified())
       throw new Error('RECOVERY_LOADED_IDENTITY');
     return Object.freeze({
       url,

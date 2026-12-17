@@ -231,10 +231,7 @@ test('useChat reload ignores trailing activities', () => {
   });
 
   expect(chatReloaded).toBe(true);
-  expect(
-    (chatRuntime as unknown as { setMessages: ReturnType<typeof vi.fn> })
-      .setMessages,
-  ).toHaveBeenCalledWith([messages[0]]);
+  expect(chatRuntime.setMessages).toHaveBeenCalledWith([messages[0]]);
 });
 
 test('useChat exposes the last run usage and finish reason from the runtime', () => {

@@ -43,18 +43,6 @@ vi.mock('./airspace-map', () => ({
 
 // The feed, the router and the cards decision go over fetch: offline here.
 vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
-// jsdom has no PointerEvent; fireEvent falls back to Event, without clientY.
-vi.stubGlobal(
-  'PointerEvent',
-  class extends MouseEvent {
-    readonly pointerId: number;
-
-    constructor(type: string, init: PointerEventInit = {}) {
-      super(type, init);
-      this.pointerId = init.pointerId ?? 0;
-    }
-  },
-);
 afterAll(() => vi.unstubAllGlobals());
 
 function memoryStorage(seed: Record<string, string> = {}) {
@@ -351,9 +339,10 @@ test('dragging the handle resizes within the clamp and is remembered', () => {
   fireEvent.pointerUp(handle, { clientY: -1000, pointerId: 1 });
   const saved = storage.data.get(DRAWER_HEIGHT_KEY);
   const selectingAfter = document.body.style.userSelect;
-  fireEvent.pointerDown(handle, { clientY: 500, pointerId: 2, button: 0 });
-  fireEvent.pointerMove(handle, { clientY: 700, pointerId: 2 });
-  fireEvent.pointerCancel(handle, { pointerId: 2 });
+  // A second drag with the same mouse keeps its active pointer ID.
+  fireEvent.pointerDown(handle, { clientY: 500, pointerId: 1, button: 0 });
+  fireEvent.pointerMove(handle, { clientY: 700, pointerId: 1 });
+  fireEvent.pointerCancel(handle, { pointerId: 1 });
   const cancelled = storage.data.get(DRAWER_HEIGHT_KEY);
   fireEvent.keyDown(handle, { key: 'Home' });
   const home = height();

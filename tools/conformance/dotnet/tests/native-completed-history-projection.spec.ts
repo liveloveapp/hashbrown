@@ -45,6 +45,7 @@ test('completed accepted native history has independent ordinary call/result pai
     const failure = error as { stdout?: string; stderr?: string };
     throw new Error(
       `${failure.stdout ?? ''}\n${failure.stderr ?? String(error)}`,
+      { cause: error },
     );
   } finally {
     await rm(directory, { recursive: true, force: true });

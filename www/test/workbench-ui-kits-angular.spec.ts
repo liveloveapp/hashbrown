@@ -225,19 +225,20 @@ for (const lesson of ['ui-kits', 'ui-chatbot'] as const) {
     expect(store.getSnapshot()).toBe(before);
     let secondCard: Card | undefined;
     if (lesson === 'ui-kits') {
+      const update = { ...props, steps: ['Outline', 'Film'] };
       const secondUser = chat.sendMessage.mock.calls[1][0];
       const secondContent = {
         ui: [
           {
             StepsCard: {
-              props: { complete: true, partialValue: props, value: props },
+              props: { complete: true, partialValue: update, value: update },
             },
           },
         ],
       };
       store.record('event', {
         type: 'TEXT_MESSAGE_CONTENT',
-        delta: JSON.stringify({ ui: [{ StepsCard: { props } }] }),
+        delta: JSON.stringify({ ui: [{ StepsCard: { props: update } }] }),
       });
       const assistant = { id: 'a2', role: 'assistant', content: secondContent };
       chat.value.set([user, secondUser, assistant]);
@@ -245,8 +246,8 @@ for (const lesson of ['ui-kits', 'ui-chatbot'] as const) {
       flush();
       origin.set({ turn: 2, revision: 1 });
       secondCard = new exports.StepsCard();
-      secondCard.title.set(props.title);
-      secondCard.steps.set(props.steps);
+      secondCard.title.set(update.title);
+      secondCard.steps.set(update.steps);
       expect(secondCard.allowed()).toBe(true);
     }
     destroy.forEach((fn) => fn());

@@ -359,12 +359,21 @@ export async function verifyRecipeWorkbench(options: {
     await send.click();
     if (lesson === 'prose') {
       await expect(text).toHaveCount(2, { timeout: 60_000 });
+      // The fixture pauses at its first sentence. Live Markdown can already
+      // contain the next list marker then, so wait for words in that item.
       await expect
-        .poll(async () => (await text.last().innerText()).trim(), {
-          timeout: 60_000,
-          intervals: [20, 30],
-        })
-        .toMatch(/[.!?]/);
+        .poll(
+          async () =>
+            live
+              ? ((await text.last().locator('ol > li').allInnerTexts())[1] ??
+                '')
+              : (await text.last().innerText()).trim(),
+          {
+            timeout: 60_000,
+            intervals: [20, 30],
+          },
+        )
+        .toMatch(live ? /\S+\s+\S+/ : /[.!?]/);
       await root
         .getByRole('button', { name: 'Stop', exact: true })
         .click({ timeout: 5000 });

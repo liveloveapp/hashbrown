@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = 'tools/conformance/dotnet';
-const base = require(join(process.cwd(), root, 'jest.config')).default;
+const base = require(join(process.cwd(), root, 'jest.config'));
 const {
   dotnetTestSuites,
 }: {

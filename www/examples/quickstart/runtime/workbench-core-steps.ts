@@ -312,7 +312,11 @@ function planSteps(lesson: WorkbenchLessonId, e: TurnEvidence) {
       step(
         e,
         selected,
-        'component',
+        component === 'StepsCard' && lesson === 'ui-kits'
+          ? 'selectStepsCard'
+          : component === 'PlanReading' && lesson === 'ui-chatbot'
+            ? 'selectPlanReading'
+            : 'component',
         'Model',
         'Selects ' + component,
         'The model names a component from the application’s registry and starts supplying props.',

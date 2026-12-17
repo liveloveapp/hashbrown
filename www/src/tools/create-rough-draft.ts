@@ -146,7 +146,7 @@ async function buildDocsDigest(framework: 'react' | 'angular') {
 
   for (const rel of byFramework) {
     const full = join(DOCS_ROOT, rel);
-    let raw = '';
+    let raw: string;
     try {
       raw = await readFile(full, 'utf8');
     } catch {

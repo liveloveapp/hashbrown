@@ -3,7 +3,8 @@ import { type AGUIEvent, EventType } from '@ag-ui/core';
 import { s, type TransportRequest } from '@hashbrownai/core';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { HashbrownProvider } from '../hashbrown-provider';
+import { HashbrownContext, HashbrownProvider } from '../hashbrown-provider';
+import { useChat } from './use-chat';
 import { useStructuredChat } from './use-structured-chat';
 import { useStructuredCompletion } from './use-structured-completion';
 
@@ -61,6 +62,46 @@ const meeting = s.streaming.object('Meeting', {
 function wrapper({ children }: { children: ReactNode }) {
   return <HashbrownProvider url="/chat">{children}</HashbrownProvider>;
 }
+
+test('chat hooks detach from a replaced provider collector and attach to its successor', () => {
+  const detach = vi.fn();
+  const nextDetach = vi.fn();
+  const first = { attach: vi.fn(() => detach), dispose: vi.fn() };
+  const second = { attach: vi.fn(() => nextDetach), dispose: vi.fn() };
+  let collector = first;
+  const transport = { name: 'test', send: vi.fn() };
+  const schema = s.string('Answer');
+  const { rerender, unmount } = renderHook(
+    () => ({
+      chat: useChat({ system: 'test' }),
+      structured: useStructuredChat({ system: 'test', schema }),
+    }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <HashbrownContext.Provider
+          value={{
+            collector,
+            transport,
+            decisionTransport: vi.fn(),
+            collectionEnabled: () => true,
+          }}
+        >
+          {children}
+        </HashbrownContext.Provider>
+      ),
+    },
+  );
+
+  collector = second;
+  rerender();
+  rerender();
+  unmount();
+
+  expect(first.attach).toHaveBeenCalledTimes(2);
+  expect(detach).toHaveBeenCalledTimes(2);
+  expect(second.attach).toHaveBeenCalledTimes(2);
+  expect(nextDetach).toHaveBeenCalledTimes(2);
+});
 
 test('chat previews partial JSON, keeps the timestamp on replay and returns the validated Date', async () => {
   const gate = Promise.withResolvers<void>();

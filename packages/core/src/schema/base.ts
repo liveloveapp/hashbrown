@@ -342,6 +342,7 @@ function getPatternRegex(definition: StringTypeDefinition) {
   } catch (error) {
     throw new Error(
       `Invalid string pattern "${definition.pattern}": ${(error as Error).message}`,
+      { cause: error },
     );
   }
   stringPatternCache.set(definition, regex);

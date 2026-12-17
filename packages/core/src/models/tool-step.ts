@@ -631,8 +631,11 @@ export function reopenCancelledStep(
 ): Metadata | undefined {
   const raw = metadata?.[ɵTOOL_STEP_METADATA_KEY];
   if (!isRecord(raw) || raw['status'] !== 'cancelled') return metadata;
-  const rest = withoutLabel(raw);
-  delete rest['settledAt'];
+  const rest = Object.fromEntries(
+    Object.entries(raw).filter(
+      ([key]) => key !== 'label' && key !== 'settledAt',
+    ),
+  );
   return withMetadataProviderIdentity(metadata, undefined, {
     ...metadata,
     [ɵTOOL_STEP_METADATA_KEY]: { ...rest, status: 'running' },
@@ -717,11 +720,10 @@ export function completeRunningStep(
   });
 }
 
-/** Copy a step without the label from its previous status. */
 function withoutLabel<T extends Record<string, unknown>>(step: T): T {
-  const rest = { ...step };
-  delete rest['label'];
-  return rest;
+  return Object.fromEntries(
+    Object.entries(step).filter(([key]) => key !== 'label'),
+  ) as T;
 }
 
 /**

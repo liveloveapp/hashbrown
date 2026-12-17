@@ -159,7 +159,6 @@ for (const scenario of [
     const cleanupErrors: string[] = [];
     let primary: unknown;
     let runtime: Awaited<ReturnType<typeof startWebLlmRuntime>> | undefined;
-    let operations: Operation[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('request', (request) => {
       if (new URL(request.url()).pathname === '/forbidden-tools-live-fallback')
@@ -233,7 +232,7 @@ for (const scenario of [
           evidence: state.__localWebLlmToolsEvidence,
         };
       });
-      operations = JSON.parse(
+      const operations: Operation[] = JSON.parse(
         await page.getByTestId('operations').innerText(),
       ) as Operation[];
       expect(operations).toHaveLength(dependent ? 2 : 1);

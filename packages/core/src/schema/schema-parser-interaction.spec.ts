@@ -485,48 +485,41 @@ test('streaming string resolves open nodes while non-streaming waits for close',
   const streamingSchema = s.streaming.string('streaming');
   const nonStreamingSchema = s.string('non-streaming');
 
-  let state = create();
-  let cache: s.FromJsonAstCache | undefined;
-
-  let result = applyChunk(streamingSchema, state, cache, '"he');
-  state = result.state;
-  cache = result.cache;
-  expect(result.result).toEqual({ state: 'match', value: 'he' });
+  const partial = applyChunk(streamingSchema, create(), undefined, '"he');
+  expect(partial.result).toEqual({ state: 'match', value: 'he' });
 
   const nonStreamingResult = s.fromJsonAst(
     nonStreamingSchema,
-    state,
+    partial.state,
     undefined,
   );
   expect(nonStreamingResult.result.state).toBe('no-match');
 
-  result = applyChunk(streamingSchema, state, cache, 'llo"');
-  state = result.state;
-  cache = result.cache;
-  expect(result.result).toEqual({ state: 'match', value: 'hello' });
+  const complete = applyChunk(
+    streamingSchema,
+    partial.state,
+    partial.cache,
+    'llo"',
+  );
+  expect(complete.result).toEqual({ state: 'match', value: 'hello' });
 
-  const nonStreamingFinal = s.fromJsonAst(nonStreamingSchema, state, undefined);
+  const nonStreamingFinal = s.fromJsonAst(
+    nonStreamingSchema,
+    complete.state,
+    undefined,
+  );
   expect(nonStreamingFinal.result).toEqual({ state: 'match', value: 'hello' });
 });
 
 test('streaming array emits elements incrementally and caches when nothing new matches', () => {
   const schema = s.streaming.array('arr', s.string('str'));
+  const initial = applyChunk(schema, create(), undefined, '["a","b');
+  const first = expectMatch(initial);
 
-  let state = create();
-  let cache: s.FromJsonAstCache | undefined;
+  const next = applyChunk(schema, initial.state, initial.cache, 'c');
 
-  let result = applyChunk(schema, state, cache, '["a","b');
-  state = result.state;
-  cache = result.cache;
-  expect(result.result).toEqual({ state: 'match', value: ['a'] });
-  const first = result.result.state === 'match' ? result.result.value : null;
-
-  result = applyChunk(schema, state, cache, 'c');
-  state = result.state;
-  cache = result.cache;
-  expect(result.result).toEqual({ state: 'match', value: ['a'] });
-  const second = result.result.state === 'match' ? result.result.value : null;
-  expect(second).toBe(first);
+  expect(first).toEqual(['a']);
+  expect(expectMatch(next)).toBe(first);
 });
 
 test('non-streaming array requires a closed array', () => {

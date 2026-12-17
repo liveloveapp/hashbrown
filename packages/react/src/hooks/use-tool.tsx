@@ -1,4 +1,3 @@
-/* eslint no-redeclare: off */
 /* eslint-disable react-hooks/exhaustive-deps -- useTool accepts the caller’s dependency list. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Chat, s, ɵstructuredSchema } from '@hashbrownai/core';

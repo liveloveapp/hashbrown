@@ -542,15 +542,12 @@ export function assertRecoveryRuntimeAdoption(
       }
     }
     assert.equal(results.size, 2);
-    const browserResult = results.get(browser.id);
-    const serverResult = results.get(server.id);
-    assert.ok(browserResult !== undefined && serverResult !== undefined);
-    assert.deepEqual(JSON.parse(browserResult), {
+    assert.deepEqual(JSON.parse(identifier(results.get(browser.id))), {
       city: 'Paris',
       temperatureC: 21,
       condition: 'sunny',
     });
-    assert.deepEqual(JSON.parse(serverResult), {
+    assert.deepEqual(JSON.parse(identifier(results.get(server.id))), {
       code: 'PDX',
       name: 'Portland International Airport',
     });

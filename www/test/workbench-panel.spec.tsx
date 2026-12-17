@@ -10,6 +10,7 @@ import {
   workbenchLessons,
 } from '../examples/quickstart/runtime/workbench-lessons';
 import { DOCS_DEMOS } from '../src/components/elements/docs-demo-media';
+import { openPopover } from './menus/popover';
 import { WorkbenchPanel } from '../src/components/workbench/WorkbenchPanel';
 import { createEmbedClient } from '../src/components/workbench/embed-client';
 import {
@@ -897,7 +898,7 @@ test('narrow viewports get a lazy guided player and an open link', () => {
   ).toContain('Open full workbench');
 });
 
-test('production-recovery replays its capture lazily and notes the reload', async () => {
+test('production-recovery replays its capture lazily', async () => {
   const { fetchMock, intersect } = setup();
   render(<WorkbenchPanel lesson="production-recovery" sdk="angular" />);
   intersect();
@@ -917,9 +918,6 @@ test('production-recovery replays its capture lazily and notes the reload', asyn
     '/video/docs/canonical-workbench-production-recovery-angular-capture.json',
     expect.anything(),
   );
-  expect(document.body.textContent).toContain(
-    'This replay starts after the page reload; the video shows the whole run.',
-  );
 });
 
 test('a panel without a capture replays the video and never fetches', async () => {
@@ -936,7 +934,6 @@ test('a panel without a capture replays the video and never fetches', async () =
       width={1440}
       height={810}
       hasCapture={false}
-      partialCapture={false}
       availability={{ live: true }}
       openHref={null}
       fallback={<video poster="/poster.png" />}
@@ -951,20 +948,51 @@ test('a panel without a capture replays the video and never fetches', async () =
   );
 });
 
-test('partial captures say the replay starts after the reload', () => {
-  const { intersect } = setup();
-  render(<WorkbenchPanel lesson="save-text-conversations" sdk="react" />);
-  intersect();
+for (const sdk of ['react', 'angular'] as const) {
+  test.each([
+    'save-text-conversations',
+    'production-recovery',
+    'server-threads',
+  ] as const)(
+    sdk + ' %s has no instructions pointing at an absent video',
+    (lesson) => {
+      const { intersect } = setup();
 
-  const note = document.body.textContent;
-  cleanup();
-  render(<WorkbenchPanel lesson="tools" sdk="react" />);
+      render(<WorkbenchPanel lesson={lesson} sdk={sdk} />);
+      intersect();
 
-  expect(note).toContain(
-    'This replay starts after the page reload; the video shows the whole run.',
+      expect(replayFrame()).not.toBeNull();
+      expect(document.body.textContent).not.toContain('the video shows');
+    },
   );
-  expect(document.body.textContent).not.toContain('This replay starts after');
-});
+
+  test.each([
+    'public-endpoint',
+    'production-recovery',
+    'server-threads',
+  ] as const)(
+    sdk +
+      ' %s keeps the same player height and provides an accessible setup link',
+    (lesson) => {
+      const { intersect } = setup({ narrow: true });
+      render(<WorkbenchPanel lesson={lesson} sdk={sdk} />);
+      intersect();
+      const height = replayFrame()?.style.height;
+
+      fireEvent.click(liveTab());
+      const notice = document.querySelector<HTMLElement>(
+        '[role="tabpanel"]:not([hidden]) [role="status"]',
+      );
+
+      expect(height).toBe('520px');
+      expect(notice?.style.height).toBe(height);
+      expect(notice?.querySelector('a')?.getAttribute('href')).toMatch(
+        new RegExp('^/docs/' + sdk + '/.*#run-the-'),
+      );
+      expect(document.querySelector('iframe[src*="embed=live"]')).toBeNull();
+    },
+  );
+}
 
 test('workbenchMediaId maps generative-ui and structured-output to their media names', () => {
   const lessons = workbenchLessons.map((lesson) => lesson.id);
@@ -1735,13 +1763,15 @@ test('blog panels switch the capture, frame and source together', () => {
 
   const trigger = getByRole('button', { name: 'React framework for Tools' });
   expect(trigger.querySelector('svg')).toBeTruthy();
-  getByRole('menu').hidePopover = vi.fn();
-  fireEvent.click(trigger);
+  openPopover(trigger);
   fireEvent.click(getByRole('menuitemradio', { name: 'Angular' }));
   intersect();
 
   expect(replayFrame()?.getAttribute('src')?.split('#')[0]).toBe(
     origin + '/angular.html?lesson=tools&embed=replay',
+  );
+  expect(document.activeElement).toBe(
+    getByRole('button', { name: 'Angular framework for Tools' }),
   );
   expect(getByRole('tab', { name: 'Source' })).toBeTruthy();
 });
@@ -2030,8 +2060,8 @@ test('a sibling framework change cannot discard an in-flight reply when it compl
   if (!frame) throw new Error('No live session');
   const message = { type: 'hb-workbench:busy', version: 1 };
   await fromFrame(frame, { ...message, busy: true });
+  openPopover(getByRole('button', { name: /framework for Tools/ }));
   const menu = getByRole('menu', { name: 'Tools framework' });
-  menu.hidePopover = vi.fn();
 
   const sdk = frame.src.includes('/react.html') ? 'angular' : 'react';
   fireEvent.click(menu.querySelectorAll('button')[sdk === 'angular' ? 1 : 0]);

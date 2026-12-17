@@ -39,11 +39,15 @@
       "cache": true
     },
     "compile": {
-      "executor": "@nx/angular:package",
+      "executor": "@angular/build:library",
       "outputs": ["{workspaceRoot}/dist/compiled/angular"],
       "defaultConfiguration": "production",
       "options": {
-        "project": "packages/angular/ng-package.json"
+        "outputPath": "dist/compiled/angular",
+        "allowedNonPeerDependencies": [
+          "@cacheplane/partial-json",
+          "@cacheplane/partial-markdown"
+        ]
       },
       "configurations": {
         "production": {
