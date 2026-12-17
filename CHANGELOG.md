@@ -1,24 +1,34 @@
 ## 0.10.0 (2026-12-17)
 
-Update core, your framework package and your server adapter together. See the [React migration guide](www/content/docs/react/migrations/v0-10.md) or the [Angular migration guide](www/content/docs/angular/migrations/v0-10.md) for examples.
+Update core, your framework package and your server adapter together. If you use Bedrock or Ollama with TypeScript 6, include `@types/node` in your server project and add `node` to `compilerOptions.types`. See the [React migration guide](www/content/docs/react/migrations/v0-10.md) and [Angular migration guide](www/content/docs/angular/migrations/v0-10.md) for examples and upgrade prompts.
 
 ### Breaking changes
 
-- In React and Angular, replace reads of structured assistant `content` and structured completion `output`. Render `preview` while streaming, persist `json` for replay, and use `result` once `validation` succeeds. Plain chat and UI completion keep their existing fields.
-- Client tools validate completed arguments before the handler runs. Handlers receive transformed values while conversation history retains the original JSON arguments. Remove duplicate parsing when using a schema that provides both Standard JSON Schema and Standard Schema.
-- `s.fromJsonSchema()` rejects reserved property names, mismatched `enum` and `const` values and unsupported keywords inside union branches.
+- **React and Angular** — Replace structured assistant `message.content` reads with `message.preview` for rendering, `message.json` for replay and `message.result` after validation succeeds. Check `message.validation` for issues. When restoring a conversation, pass the original JSON as `content` in `Chat.StructuredMessageInput`. Keep messages that contain only tool calls even when `message.json` is `undefined`. Plain chat and UI completion keep their existing fields.
+- **Structured completion** — In React, replace `completion.output` with `completion.preview` while streaming, `completion.json` for the original JSON or `completion.result` after validation. In Angular, use `completion.preview()` while streaming. Both `completion.value()` and `completion.result()` expose the validated answer. Check `completion.hasValue()` when `null` is a valid result.
+- **React reloads** — `reload()` on `useStructuredChat`, `useStructuredCompletion`, `useUiChat` and `useUiCompletion` now returns a boolean indicating whether a reload started. Update mocks and wrappers that returned `void`.
+- **TypeScript** — If you pass type arguments to `useStructuredChat`, `structuredChatResource` or `structuredCompletionResource`, the third argument is now the state type. Let the schema infer the result when you can. Check wrappers even if they still compile. Structured chat and completion result types now take the schema type first.
+- **Client tools** — Hashbrown validates completed arguments before calling your handler. The handler receives the transformed value. The original JSON stays in `args` for replay. Pending arguments can be partial or `null`. If validation fails, Hashbrown skips the handler and rejects the call with `Chat.ToolValidationError`. Remove duplicate parsing from handlers when your schema provides both Standard JSON Schema and Standard Schema.
+- **JSON Schema imports** — `s.fromJsonSchema()` rejects reserved property names, mismatched `enum` and `const` values, and unsupported keywords inside union branches.
 
-### Skillet and recovery
+### Skillet
 
-- Use `s.custom()` and `s.parseAsync()` for custom validation and transforms. `s.dateTime()` converts a timestamp with an explicit offset to a JavaScript `Date`. `s.uuid()` validates UUID strings.
-- Tagged `s.anyOf()` branches can resolve even when the discriminator arrives last. For portability across providers, put the union in a required object property. Overlapping branches are checked in declaration order.
-- Call `validateMessage(id)` to validate a restored structured chat answer. Custom checks and transforms wait for explicit validation by default. Choose automatic restoration only for work that is safe to repeat.
-- Resuming a cancelled tool call preserves the original step metadata for replay.
+- Use `s.custom()` to define a streaming preview, validate a completed value or transform it for your application. Use `await s.parseAsync(schema, json)` outside chat. Standalone streaming JSON parsers remain synchronous.
+- `s.dateTime()` converts a timestamp with an explicit offset to a `Date`. `s.uuid()` validates UUID strings.
+- Schemas that implement both Standard JSON Schema and Standard Schema validate automatically. You can also pass a separate `validator` for a Skillet schema.
+- `s.anyOf()` recognizes a shared discriminator with distinct string literals, even when that field arrives last. Overlapping branches are checked in declaration order. For compatibility across providers, put the union in a required object property.
+- Use `s.InferSchemaInput`, `s.InferPreview` and `s.Infer` for the JSON, streaming preview and validated result types.
+
+### Restoring conversations
+
+Call `await chat.validateMessage(id)` to validate a saved answer against the current schema. Custom checks and transforms wait by default. Set `restore: 'automatic'` on a custom schema only when it's safe to repeat the work.
+
+Resuming a cancelled tool call preserves the original step metadata for replay.
 
 ### Diagnostics and packaging
 
-- Core preserves the original error as `cause` when tool schema normalization or string pattern compilation fails.
-- The Angular package declares its runtime dependency on `tslib`.
+- Core preserves the original error in `cause` when it can't normalize a tool or component schema or compile a string pattern.
+- The Angular package declares `tslib` as a runtime dependency and includes `main` and `types` entry points.
 
 ## 0.9.0 (2026-12-15)
 
