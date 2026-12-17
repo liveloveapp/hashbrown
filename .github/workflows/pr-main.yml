@@ -136,7 +136,7 @@ jobs:
         run: npx nx install pydantic-ai-recipe-conformance
 
       - name: Setup .NET for affected integration
-        if: steps.setup.outputs.dotnet == 'true'
+        if: matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
@@ -151,7 +151,7 @@ jobs:
             tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json
 
       - name: Start PostgreSQL for .NET contracts
-        if: steps.setup.outputs.dotnet == 'true'
+        if: matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -264,7 +264,7 @@ jobs:
         run: npx tsx tools/conformance/harness/run-browser-suites.ts "$RUNNER_TEMP/ci-tasks.json"
 
       - name: Stop PostgreSQL
-        if: always() && steps.setup.outputs.dotnet == 'true'
+        if: always() && matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'
         run: docker rm --force hashbrown-postgres || true
 
       - name: Upload runtime smoke diagnostics
@@ -406,7 +406,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
@@ -440,7 +440,7 @@ jobs:
           exit 1
 
       - name: Run fresh candidate isolation and cold recovery shard
-        run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery" --shard=${{ matrix.shard }}/4
+        run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery" --shard=${{ matrix.shard }}/8
 
       - name: Upload allowlisted candidate cold evidence
         if: always()

@@ -176,7 +176,7 @@ export function validateCandidateCiReceipts({ isolation, browser, shard }) {
   const manifest = candidateBrowserManifest('all', shard);
   assert.equal(
     manifest.length,
-    shard ? 93 : 372,
+    !shard ? 372 : shard.endsWith('/4') ? 93 : Number(shard[0]) % 2 ? 46 : 47,
     'Reviewed browser manifest required',
   );
   assert.ok(

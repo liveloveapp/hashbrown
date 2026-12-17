@@ -46,11 +46,8 @@ def download(mode):
     root = Path(os.environ["RUNNER_TEMP"])
     if mode == "browser":
         output = root / "inventories"
-        names = [
-            f"dotnet-{suite}-{index}"
-            for suite in ("candidate-cold-recovery", "source-browser")
-            for index in range(1, 5)
-        ]
+        names = [f"dotnet-candidate-cold-recovery-{i}" for i in range(1, 9)]
+        names.extend(f"dotnet-source-browser-{i}" for i in range(1, 5))
     elif mode == "nuget":
         output = root / "qualified"
         names = ["dotnet-package-release"]

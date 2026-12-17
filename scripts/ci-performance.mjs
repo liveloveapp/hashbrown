@@ -5,6 +5,30 @@ import assert from 'node:assert/strict';
 
 const seconds = (start, end) => (Date.parse(end) - Date.parse(start)) / 1000;
 
+const budget = 15 * 60;
+const windowSize = 20;
+
+/** Summarize the latest full runs in newest-first order, measuring latency on successful runs. */
+export function fullRunSummary(rows) {
+  const full = rows.filter((row) => row.full).slice(0, windowSize);
+  const green = full
+    .filter((row) => row.result === 'success')
+    .map((row) => row.elapsed)
+    .sort((a, b) => a - b);
+  const mid = Math.floor(green.length / 2);
+  return {
+    runs: full.length,
+    green: green.length,
+    under: green.filter((value) => value < budget).length,
+    median: !green.length
+      ? null
+      : green.length % 2
+        ? green[mid]
+        : (green[mid - 1] + green[mid]) / 2,
+    p90: green[Math.ceil(green.length * 0.9) - 1] ?? null,
+  };
+}
+
 /** Measure elapsed time separately from aggregate runner use. Skipped jobs consume no runner. */
 export function measure(run, jobs) {
   const executed = jobs.filter(
@@ -35,7 +59,18 @@ export function measure(run, jobs) {
     );
     cache[key] = samples.length ? hits.length + '/' + samples.length : '—';
   }
+  const cold = executed
+    .filter((job) => job.name?.startsWith('.NET candidate cold recovery'))
+    .map((job) => seconds(job.started_at, job.completed_at));
   return {
+    full:
+      cold.length > 0 &&
+      [
+        'Validate affected projects (website)',
+        '.NET package acceptance',
+        '.NET full source browser qualification',
+      ].every((name) => executed.some((job) => job.name?.startsWith(name))),
+    coldRange: cold.length ? Math.min(...cold) + '–' + Math.max(...cold) : '—',
     elapsed: seconds(run.created_at, run.updated_at),
     runnerSeconds: durations.reduce((a, b) => a + b, 0),
     roundedMinutes: durations.reduce((a, b) => a + Math.ceil(b / 60), 0),
@@ -64,21 +99,22 @@ async function report() {
   };
   const current = await get('/runs/' + RUN_ID);
   const history = await get(
-    '/workflows/pr-main.yml/runs?status=completed&per_page=15&event=' +
+    '/workflows/pr-main.yml/runs?status=completed&per_page=50&event=' +
       current.event,
   );
+  const samples = [];
   const rows = [
     '### CI duration and runner consumption',
     '',
-    '| Run | Result | Elapsed | Runner min | Rounded min | Install min | npm | Playwright | Next |',
-    '|---|---|---:|---:|---:|---:|---:|---:|---:|',
+    '| Run | Result | Full | Elapsed (s) | Cold range (s) | Runner min | Rounded min | Install min | npm | Playwright | Next |',
+    '|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|',
   ];
   const minutes = (n) => (n / 60).toFixed(1);
   for (const run of [
     current,
-    ...history.workflow_runs
-      .filter((r) => r.id !== current.id && r.conclusion !== 'cancelled')
-      .slice(0, 7),
+    ...history.workflow_runs.filter(
+      (r) => r.id !== current.id && r.conclusion !== 'cancelled',
+    ),
   ]) {
     const jobs = [];
     for (let page = 1; ; page++) {
@@ -89,12 +125,16 @@ async function report() {
       if (jobs.length >= result.total_count || !result.jobs.length) break;
     }
     const m = measure(run, jobs);
+    if (run.id !== current.id && !m.full) continue;
+    samples.push({ ...m, result: run.conclusion });
     rows.push(
       '| ' +
         [
           '[#' + run.run_number + '](' + run.html_url + ')',
           run.conclusion,
-          minutes(m.elapsed),
+          m.full ? 'yes' : 'no',
+          m.elapsed,
+          m.coldRange,
           minutes(m.runnerSeconds),
           m.roundedMinutes,
           minutes(m.installSeconds),
@@ -104,12 +144,20 @@ async function report() {
         ].join(' | ') +
         ' |',
     );
-    if (run.id === current.id && m.elapsed >= 1200)
-      console.log('::notice::CI reached the 20 minute threshold.');
+    if (run.id === current.id && m.elapsed >= budget)
+      console.log('::notice::CI reached the 15 minute threshold.');
+    if (samples.filter((sample) => sample.full).length === windowSize) break;
   }
+  const summary = fullRunSummary(samples);
+  rows.splice(
+    2,
+    0,
+    `Latest full runs for this event: ${summary.green}/${summary.runs} green, ${summary.under} green under 15 minutes. Successful runs have median ${summary.median ?? '—'} s and p90 ${summary.p90 ?? '—'} s.`,
+    '',
+  );
   rows.push(
     '',
-    'Elapsed includes queueing and reruns. Runner and npm install times sum concurrent jobs. Rounded minutes round up per job and are an estimate of usage, not an invoice. Cache columns count hits over attempted restores.',
+    'Full runs include website validation, package acceptance and both browser lanes. Elapsed includes queueing, reruns and any deployments. Cold range spans the shortest to longest cold recovery job. Runner and npm install times sum concurrent jobs. Rounded minutes round up per job and are an estimate of usage, not an invoice. Cache columns count hits over attempted restores.',
     '',
   );
   console.log(rows.join('\n'));

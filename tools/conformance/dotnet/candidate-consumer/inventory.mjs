@@ -60,7 +60,16 @@ function verify(directory) {
     '|---|---:|---:|---:|---:|---|',
   ];
   for (const index of [1, 2, 3, 4]) {
-    const shard = index + '/4';
+    const report = read(
+      'dotnet-source-browser-' +
+        index +
+        '/test-results/dotnet-source-browser/report.json',
+    );
+    assert.deepEqual(report.config.shard, { current: index, total: 4 });
+    source.push(...sourceIds(report, true));
+  }
+  for (let index = 1; index <= 8; index++) {
+    const shard = index + '/8';
     const root = 'dotnet-candidate-cold-recovery-' + index;
     const summary = read(root + '/ci-summary.json');
     const browser = read(root + '/receipts/browser/outcomes.json');
@@ -72,13 +81,6 @@ function verify(directory) {
       isolation: read(root + '/receipts/isolation/isolation-evidence.json'),
     });
     candidate.push(...browser.outcomes.map((row) => row.id));
-    const report = read(
-      'dotnet-source-browser-' +
-        index +
-        '/test-results/dotnet-source-browser/report.json',
-    );
-    assert.deepEqual(report.config.shard, { current: index, total: 4 });
-    source.push(...sourceIds(report, true));
     const elapsed = summary.phases.map(
       (phase) => Math.round(phase.milliseconds / 1000) + 's',
     );
