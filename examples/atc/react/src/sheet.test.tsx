@@ -41,11 +41,12 @@ function Sheet({
   );
 }
 
-/** A pointer event with a position (jsdom has no PointerEvent constructor). */
+/** A pointer event with a position. */
 function pointer(button: HTMLElement, type: string, clientY: number) {
-  const event = new Event(type, { bubbles: true });
-  Object.assign(event, { clientY, pointerId: 1 });
-  fireEvent(button, event);
+  fireEvent(
+    button,
+    new PointerEvent(type, { bubbles: true, clientY, pointerId: 1 }),
+  );
 }
 
 function sheet(initial = INITIAL_SHEET) {
