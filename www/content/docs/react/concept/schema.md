@@ -180,6 +180,31 @@ For structured chat, structured completion, [client tools](/docs/react/concept/f
 
 Use `s.InferSchemaInput<T>` for the JSON, `s.InferPreview<T>` for the draft and `s.InferSchemaOutput<T>` for the result. To extract a shape explicitly, use `s.fromStandardJsonSchema(schema, { mode: 'input' })`. Conversion alone doesn't preserve the validator.
 
+### When does a string become a Date?
+
+I can give Skillet a string and get a `Date` back. Let's try it without calling a model.
+
+```ts
+import { s } from '@hashbrownai/core';
+
+const start = s.dateTime('Start time with a UTC offset');
+const json = '2026-12-17T09:00:00-08:00';
+const parsed = await s.parseAsync(start, json);
+
+if (parsed.success) {
+  console.log(parsed.value.toISOString()); // 2026-12-17T17:00:00.000Z
+} else {
+  console.log(parsed.issues);
+}
+```
+
+Pass the JSON value to `s.parseAsync()`. If you're reading a JSON document from storage, decode it first. A synchronous parser or `schema.validate()` checks the JSON shape. It won't run your custom transform.
+
+- `s.dateTime()` requires a calendar date, `T`, hours, minutes, seconds and either `Z` or an explicit offset such as `-08:00`. You can include up to three fractional digits. A date alone or a local time without an offset fails validation.
+- `s.uuid()` checks the hyphenated hexadecimal form. It preserves case and doesn't require a particular UUID version.
+
+Both can run when you reopen a conversation. For the original timestamp, including the offset, keep the JSON.
+
 ### Customize a field
 
 I'd like to show a title while the model writes it and trim the title before I save it.
@@ -201,7 +226,11 @@ Use `preview` for synchronous formatting as the value streams. Run asynchronous 
 
 I can trim the title every time I [reopen a conversation](/docs/react/concept/structured-output#reopen-a-conversation). That's why I opted in to `restore: 'automatic'`. For a calendar lookup I'd use the default, `'manual'`. Keep preview functions pure. They can run in either mode.
 
-Hashbrown checks the entire answer before running a transform. One manual check anywhere in an object or array puts the whole answer on hold. In `s.anyOf()`, a known discriminator selects the branch to check. When several branches fit, every candidate has to allow automatic restoration. A parent can't override a manual child.
+To count line breaks as a string grows, [process just the new text](/docs/react/concept/streaming#count-lines-as-they-arrive). Choose either `stream` or `preview`. Wrap a Skillet shape once with `s.custom()`. You can put custom fields inside an object or array and validate the parent after its children succeed.
+
+Use `ctx.addIssue({ message, path })` for a validation failure. A path such as `['items', 0, 'name']` is relative to the value you're checking. Pass `ctx.signal` along to asynchronous work. A thrown exception or an aborted check rejects `s.parseAsync()`. Handle that separately from a result with `success: false`.
+
+When restoring a conversation, Hashbrown checks whether it can process the entire answer automatically before running a transform. One manual check anywhere in an object or array puts the whole answer on hold. In `s.anyOf()`, a known discriminator selects the branch to check. When several branches fit, every candidate has to allow automatic restoration. A parent can't override a manual child.
 
 ### Import JSON Schema
 

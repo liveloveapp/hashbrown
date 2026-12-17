@@ -147,11 +147,11 @@ For a remote write, enforce identity, authorization, and validation on the serve
 
 ### Tool options and arguments
 
-This tool needs no arguments. Add `schema` when the model must supply values, and validate application rules inside the handler. Pass the provided `AbortSignal` to any asynchronous work that supports cancellation.
+This tool needs no arguments. Add `schema` when the model must supply values. For a Skillet schema, pass a Standard Schema `validator` alongside it or put the check in `s.custom()`. Choose one place to validate the root. Pass the provided `AbortSignal` to any asynchronous work that supports cancellation.
 
 <a id="usetooloptions"></a>
 
-#### `UseToolOptions`
+#### Options for `useTool()`
 
 | Option        | Type                   | Required | Description                                        |
 | ------------- | ---------------------- | -------- | -------------------------------------------------- |
@@ -198,7 +198,7 @@ Hashbrown checks completed arguments against a Skillet schema before calling you
 
 ##### Handler Signatures
 
-`Chat.Tool<Name, Args, Result, HandlerArgs>` separates recorded JSON (`Args`) from validated input (`HandlerArgs`). The fourth type defaults to `Args` for existing tools. Let `useTool()` infer both types. For a standalone schema, use `s.InferToolInput<typeof schema>` to get the handler argument type.
+`Chat.Tool<Name, Args, Result, HandlerArgs>` separates recorded JSON (`Args`) from validated input (`HandlerArgs`). The fourth type defaults to `Args` for existing tools. Let `useTool()` infer both types. For a standalone schema, use `s.InferToolInput<typeof schema>` to get the handler argument type. If you supply a separate `validator`, let the SDK infer its output from both options.
 
 <hb-code-example header="handler">
 
@@ -208,7 +208,7 @@ handler: (input: HandlerArgs, abortSignal: AbortSignal) => Promise<Result>;
 
 </hb-code-example>
 
-**Without `input` Arguments:**
+If your tool has no arguments, the handler receives just the signal.
 
 <hb-code-example header="handler">
 

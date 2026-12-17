@@ -120,7 +120,7 @@ Structured chat exposes the same three values on each assistant message. Replace
 
 ### What if validation fails?
 
-Read `completion.validation()`. Its status starts at `idle`, moves to `validating` while checks run and ends at `valid` or `invalid`. Check `issues` on an invalid answer. You can still show the preview and inspect the JSON. An unexpected exception goes to `error`. A stopped or truncated response can leave a preview on screen without a result. Check for `valid` before acting, especially when `false`, `0` or `null` is a good answer.
+Read `completion.validation()`. Its status starts at `idle`, moves to `validating` while checks run and ends at `valid` or `invalid`. Check `issues` on an invalid answer. You can still show the preview and inspect any complete JSON. A malformed response might never produce `json`. An unexpected exception goes to `error`. A stopped or truncated response can leave a preview on screen without a result. Check for `valid` before acting, especially when `false`, `0` or `null` is a good answer.
 
 ### Reopen a conversation
 
@@ -215,7 +215,7 @@ The checked Angular client uses `structuredChatResource()` with the plan schema,
 
 </hb-code-example>
 
-The latest assistant message exposes its parsed plan in `content`. The application renders that data into its plan card. There is no generated component tree in this lesson.
+The card renders `message.preview` from the latest assistant message. A step can appear while the model is still writing the plan. If you're [upgrading from 0.9](/docs/angular/migrations/v0-10), check where you used to read `content`. Use `message.json` for history and `message.result` for the validated answer.
 
 [Read the checked Angular implementation](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/angular/src/app/structured-workbench.ts). It includes the rendered card, captured origins, cancellation, and explicit acceptance.
 
@@ -231,7 +231,7 @@ If your library supports both Standard JSON Schema and Standard Schema, pass its
 
 ### Keep the response schema intact
 
-Hashbrown sends the schema in `RunAgentInput.forwardedProps.hashbrown.responseSchema`. The [provider adapter](/docs/angular/start/platforms) uses that schema, while the client parses streamed text into typed content. Hashbrown does not add an `output` tool to request structured output.
+Hashbrown sends the schema in `RunAgentInput.forwardedProps.hashbrown.responseSchema`. The [provider adapter](/docs/angular/start/platforms) uses that schema, while the client parses the stream into a typed preview. Hashbrown does not add an `output` tool to request structured output.
 
 The local workbench endpoint pins its own schema for each lesson. If you customize your endpoint, preserve the schema your feature needs. The [secured text-only endpoint](/docs/angular/recipes/public-endpoint) deliberately removes browser-supplied schemas as part of its different policy.
 
