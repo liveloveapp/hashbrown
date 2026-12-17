@@ -898,6 +898,8 @@ try {
 
 test('browser child artifacts follow the private evidence root instead of repository failure-upload defaults', () => {
   const result = probe(`
+// The browser runner imports TypeScript, just as it does under the tsx Nx target.
+await import('tsx');
 const {packagePlaywrightArguments,packageEvidenceEnvironment}=await import(${JSON.stringify(`file://${resolve('tools/conformance/dotnet/nuget-consumer/browser-runner.mjs')}`)});
 for(const kind of ['matrix','regressions']){
  const evidence='/private/tmp/owned-gate/browser';
