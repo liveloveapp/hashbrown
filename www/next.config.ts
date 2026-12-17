@@ -10,9 +10,10 @@ const version = `www-${(process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7) || 
 
 const nextConfig: NextConfig = {
   // Keep framework-provided routing IDs. Prebuilt deployments without an ID
-  // still need versioned asset URLs and a hard navigation on client skew.
+  // need versioned asset URLs. Vercel caps custom IDs at 32 characters.
   deploymentId:
-    process.env.NEXT_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA,
+    process.env.NEXT_DEPLOYMENT_ID ||
+    process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 32),
   // The website collector reports this as its collectorVersion.
   env: { NEXT_PUBLIC_WWW_VERSION: version },
   // Workspace packages (and the monorepo tracing root) live outside www.

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import nextConfig from '../next.config';
 
 async function rewriteRules() {
@@ -76,4 +76,37 @@ test('the collector version is the short deploy commit, never a package version'
   const env = nextConfig.env;
 
   expect(env?.['NEXT_PUBLIC_WWW_VERSION']).toMatch(/^www-(dev|[0-9a-f]{7})$/u);
+});
+
+test('prebuilt assets use a commit ID within the Vercel 32-character limit', async ({
+  onTestFinished,
+}) => {
+  const sha = '9a9cf7cde9f8a45ffacec686a451d3d1907903e7';
+  vi.stubEnv('NEXT_DEPLOYMENT_ID', undefined);
+  vi.stubEnv('VERCEL_GIT_COMMIT_SHA', sha);
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+  vi.resetModules();
+
+  const { default: config } = await import('../next.config');
+
+  expect(config.deploymentId).toBe(sha.slice(0, 32));
+});
+
+test('the framework deployment ID takes precedence over the commit', async ({
+  onTestFinished,
+}) => {
+  vi.stubEnv('NEXT_DEPLOYMENT_ID', 'dpl_framework');
+  vi.stubEnv('VERCEL_GIT_COMMIT_SHA', 'a'.repeat(40));
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+  vi.resetModules();
+
+  const { default: config } = await import('../next.config');
+
+  expect(config.deploymentId).toBe('dpl_framework');
 });
