@@ -64,7 +64,14 @@ ${component}
   ${code('tools', 'call')}
   ${code('tools', 'continuation')}
 }
-function orders(calls: Chat.ServerToolCall[], messages: Chat.AnyMessage[]) {
+type Selection = ${react ? "import('@hashbrownai/react').UseUiDecisionCandidatesResult" : "import('@hashbrownai/angular').UiDecisionResourceCandidatesRef"};
+function selectedConfidence(this: {selection: Selection}, selection: Selection): number | null {
+  ${code('ui-selection', 'decision')}
+  return confidence;
+}
+
+function orders(message: Chat.AnyMessage, messages: Chat.AnyMessage[]) {
+  if (message.role !== 'assistant') return;
   ${code('tool-grouping', 'handler')}
   for(const row of rows) {
     const showFailure = (id: string, message?: string) => {};
@@ -84,7 +91,7 @@ function markdown() {
   ${code('expose-markdown', 'parse')}
 }
 ${react ? 'function Prose() {' : 'class Prose {'}
-  ${code('prose', 'markdown')}
+  ${code('prose', 'request')}
   ${react ? 'const showReference = () => {}; const message = {content:""}; return (' + code('prose', 'render') + ');' : ''}
 }
 function local() {
@@ -194,8 +201,16 @@ for (const react of [true, false]) {
     ] as const;
 
     for (const lesson of lessons) {
-      const { parse, render } = teachingExamples(lesson, react);
+      const { response, partialTitle, firstStep, parse, render } =
+        teachingExamples(lesson, react);
 
+      if (lesson !== 'local-models') {
+        expect(response?.code).toContain('message.preview');
+        expect(partialTitle?.code).toContain('message.preview');
+      }
+      if (lesson === 'streaming') {
+        expect(firstStep?.code).toContain('message.preview');
+      }
       expect(parse?.code).toContain('message.preview');
       expect(render?.code).not.toContain('message.content');
     }

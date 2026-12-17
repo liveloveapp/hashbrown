@@ -80,7 +80,15 @@ if (error) reportError(error);`),
       if (selection)
         return {
           ...shared,
-          decision: example(setup, 'minConfidence'),
+          decision: example(
+            `const meta = ${resource}.decision.meta${read};
+const pick = meta && 'pick' in meta ? meta.pick : null;
+const score =
+  pick && 'confidence' in pick ? pick.confidence : null;
+const confidence = typeof score === 'number' ? score : null;`,
+            'const pick',
+            'const confidence',
+          ),
           parse: example(`const selected = ${resource}.ids${read};`),
           render: template(
             react,
@@ -103,7 +111,11 @@ ${ref}selectView(id);`,
       if (suggestions)
         return {
           ...shared,
-          suggest: example(setup, 'schema'),
+          suggest: example(
+            `const output = ${resource}.${react ? 'output' : 'value()'};
+const suggestions = output?.suggestions ?? [];`,
+            'suggestions',
+          ),
           parse: example(
             `const output = ${resource}.${react ? 'output' : 'value()'};
 if (output?.contextId === request.contextId) {
@@ -126,7 +138,7 @@ const next = value?.nextAction;
 const confidence = meta?.nextAction.confidence;`;
       return {
         ...shared,
-        decision: example(decision, 'const next'),
+        decision: example(decision, 'const next', 'confidence'),
         parse: example(decision, 'confidence'),
         render: template(react, '<h2>{next}</h2>', '<h2>{{ next }}</h2>'),
         choose: template(
@@ -143,7 +155,7 @@ const confidence = meta?.nextAction.confidence;`;
 >
   Use suggestion
 </button>`,
-          '0.75',
+          'apply(next)',
         ),
       };
     }
@@ -201,6 +213,18 @@ if (sourceComplete && parsed && !${ref}parser.error${read}) {
       );
       return {
         response: example(parser, '?.json'),
+        ...(lesson === 'natural-forms'
+          ? {
+              continuation: example(
+                `${react ? 'const chat = useChat' : 'readonly chat = chatResource'}({
+  system: 'Read the current plan before drafting.',
+  tools: [${ref}readContext],
+  transport,
+});`,
+                'tools:',
+              ),
+            }
+          : {}),
         parse:
           lesson === 'natural-forms' ? validate : example(parser, 'Parser('),
         handler,
@@ -309,6 +333,10 @@ const plan = message.preview;`,
 });`,
           'name:',
         );
+      const props = `const planProps = {
+  title: s.string('Plan title'),
+  steps: s.streaming.array('Steps', s.string('Action')),
+};`;
       const components =
         lesson === 'ui-kits' ? '[summary, steps]' : '[summary, reading]';
       const kit = `${react ? 'const kit = useUiKit' : 'readonly kit = createUiKit'}({
@@ -356,7 +384,8 @@ ${react ? 'const chat = useUiChat' : 'readonly chat = uiChatResource'}({
                 'Read the saved plan without editing it.',
               ),
             }),
-        parse: example(kit, 'components: [' + ref + 'kit]'),
+        partialTitle: example(props, 'title:'),
+        parse: example(props, 'steps:'),
         render: template(react, `<h2>{title}</h2>`, `<h2>{{ title() }}</h2>`),
         stepsCard: list,
         reading: example(

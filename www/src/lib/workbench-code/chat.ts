@@ -92,7 +92,8 @@ export function chatExamples(react: boolean, lesson: string): Examples {
       return {
         ...common,
         component: example(card, 'name:'),
-        parse: example(card, 'title:', 'Steps'),
+        partialTitle: example(card, 'title:'),
+        parse: example(card, 'steps:', 'Steps'),
         render: first ? render : plan,
         accept,
         request:
@@ -138,6 +139,10 @@ const response = await transport.send(request);`)
   schema: plan,
   transport,
 });`;
+      const fields = `if (message.role === 'assistant') {
+  const title = message.preview?.title ?? '';
+  const steps = message.preview?.steps ?? [];
+}`;
       return {
         ...common,
         schema: example(
@@ -145,15 +150,24 @@ const response = await transport.send(request);`)
           lesson === 'streaming' ? 'streaming.string' : 'streaming.array',
         ),
         request: example(structured),
-        response: example(structured, 'schema:'),
-        parse: example(
+        response: example(
           `if (message.role === 'assistant') {
-  const title = message.preview?.title ?? '';
-  const steps = message.preview?.steps ?? [];
+  const json = JSON.stringify(message.preview);
 }`,
-          'title',
-          'steps',
+          'message.preview',
         ),
+        partialTitle: example(fields, 'const title'),
+        ...(lesson === 'streaming'
+          ? {
+              firstStep: example(
+                `if (message.role === 'assistant') {
+  const firstStep = message.preview?.steps?.[0];
+}`,
+                'firstStep',
+              ),
+            }
+          : {}),
+        parse: example(fields, 'const steps'),
         render: template(
           react,
           `<PlanCard
@@ -172,15 +186,35 @@ const response = await transport.send(request);`)
     case 'conversation':
     case 'system-instructions':
     case 'prose': {
+      const system =
+        lesson === 'system-instructions'
+          ? 'Explain a plan for planting a garden.'
+          : lesson === 'prose'
+            ? 'Cite the return policy.'
+            : 'Keep answers concise.';
       const text = `${react ? 'const chat = useChat' : 'readonly chat = chatResource'}({
-  system: '${lesson === 'prose' ? 'Cite the return policy.' : 'Keep answers concise.'}',
+  system: '${system}',
   transport,
 });`;
       if (lesson !== 'prose')
         return {
           ...common,
-          policy: example(text, 'system:'),
-          request: example(text),
+          policy: example(
+            `const history = input.messages.filter(
+  m => m.role !== 'system' && m.role !== 'developer',
+);
+const messages = [
+  {
+    id: 'app-policy',
+    role: 'system',
+    content: 'Explain the trusted UI demo plan.',
+  },
+  ...history,
+];`,
+            "role: 'system'",
+            'content:',
+          ),
+          request: lesson === 'conversation' ? send : example(text, 'system:'),
           response: example(
             react
               ? 'const messages = chat.messages;'
@@ -210,19 +244,38 @@ const response = await transport.send(request);`)
   (citationClick)="showReference($event)"
 />`;
       const renderer = (key: string) => template(react, prose, angular, key);
-      const reference = `Returns are accepted within 30 days.[^1]
+      const reference = `## Returns
+
+A receipt is required within 30 days.[^1]
 
 [^1]: https://example.com/returns`;
       return {
         ...common,
         prompt: renderer('isComplete'),
-        markdown: example(text),
+        request: example(text),
+        markdown: example(reference, '## Returns', undefined, 'markdown'),
         parse: renderer('message.content'),
         render: renderer(react ? 'ProseRenderer' : 'hb-prose'),
         marker: example(reference, '30 days', undefined, 'markdown'),
         definition: example(reference, 'https:', undefined, 'markdown'),
         citation: renderer('showReference'),
-        cancel: renderer('isComplete'),
+        cancel: example(
+          react
+            ? `<>
+  <button onClick={() => chat.stop()}>Stop</button>
+  <ProseRenderer isComplete={!chat.isLoading}>
+    {message.content}
+  </ProseRenderer>
+</>`
+            : `<button (click)="chat.stop()">Stop</button>
+<hb-prose
+  [text]="message.content"
+  [isComplete]="!chat.isLoading()"
+/>`,
+          'chat.stop()',
+          'isComplete',
+          react ? 'tsx' : 'html',
+        ),
       };
     }
     default:

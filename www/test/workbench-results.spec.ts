@@ -321,11 +321,7 @@ for (const sdk of ['react', 'angular'] as const) {
         vi.advanceTimersByTime(20000);
 
         expect(first).toContain(
-          lesson === 'tools'
-            ? 'readContext'
-            : sdk === 'react'
-              ? 'useChat('
-              : 'chatResource(',
+          lesson === 'tools' ? 'readContext' : '## Return',
         );
         expect(second).toContain(
           lesson === 'tools' ? 'handler: async' : 'message.content',
