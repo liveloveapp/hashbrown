@@ -96,6 +96,7 @@
         "^production",
         "ciTooling",
         "{workspaceRoot}/.github/workflows/deploy.yml",
+        "{workspaceRoot}/.github/workflows/pr-main.yml",
         "{workspaceRoot}/packages/dotnet/api/reference-docs.json"
       ]
     },

@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { parse } from 'yaml';
 import { selectCiSetup } from './ci-selection';
 
@@ -222,7 +222,11 @@ test('candidate cold recovery uses existing affected selection in an independent
   expect(steps.some((step) => step.run === 'npm ci')).toBe(true);
   const scripts = steps.map((step) => step.run ?? '').join('\n');
   expect(scripts).toContain('postgres:18');
-  expect(scripts).toContain('hashbrown-postgres-cold');
+  expect(job.steps).toContainEqual(
+    expect.objectContaining({
+      env: { PG_CONTAINER: 'hashbrown-postgres-cold' },
+    }),
+  );
   expect(scripts).toContain('npx playwright install chromium');
   expect(scripts).toContain('candidate-consumer/ci.mjs');
   expect(scripts).toContain('--evidence=');
@@ -347,9 +351,13 @@ test('full source .NET browser qualification has its own selected pinned uncache
   expect(steps.some((step) => step.run === 'npm ci')).toBe(true);
   const scripts = steps.map((step) => step.run ?? '').join('\n');
   expect(scripts).toContain('postgres:18');
-  expect(scripts).toContain('--name hashbrown-postgres-source');
+  expect(job.steps).toContainEqual(
+    expect.objectContaining({
+      env: { PG_CONTAINER: 'hashbrown-postgres-source' },
+    }),
+  );
   expect(scripts).toContain(
-    'docker exec hashbrown-postgres-source pg_isready -U postgres',
+    'docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres',
   );
   expect(scripts).toContain('npx playwright install chromium');
   const sourceRun = steps.find((step) =>
@@ -896,4 +904,68 @@ test('website and starter runners preserve the entire affected target set and br
     steps.find((step) => step.name === 'Install and check Playwright Chromium')
       ?.if,
   ).toContain('"website"');
+});
+
+test('each PostgreSQL runner pulls the same immutable image and fails closed on registry or startup failure', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const steps = [
+    'validation',
+    'dotnet-package',
+    'candidate-cold-recovery',
+    'dotnet-source-browser',
+  ].map((key) =>
+    jobs[key].steps.find(
+      (step: { name?: string }) =>
+        step.name?.startsWith('Start ') && step.name.includes('PostgreSQL'),
+    ),
+  );
+  const run = steps[0].run;
+  const simulate = (failure: string) =>
+    spawnSync(
+      'bash',
+      [
+        '-c',
+        `
+    docker() {
+      echo "$*"
+      case "$1" in
+        pull) [[ "$FAIL" != both && ( "$FAIL" != first || "$2" == public.ecr.aws/* ) ]] ;;
+        run) [[ "$FAIL" != start ]] ;;
+        exec) return 0 ;;
+        *) return 1 ;;
+      esac
+    }
+    ${run}
+  `,
+      ],
+      { encoding: 'utf8', env: { PG_CONTAINER: 'fixture', FAIL: failure } },
+    );
+
+  const direct = simulate('none');
+  const fallback = simulate('first');
+  const unavailable = simulate('both');
+  const startup = simulate('start');
+
+  expect(steps.map((step) => step.env.PG_CONTAINER)).toEqual([
+    'hashbrown-postgres',
+    'hashbrown-postgres',
+    'hashbrown-postgres-cold',
+    'hashbrown-postgres-source',
+  ]);
+  expect(steps.every((step) => step.run === run)).toBe(true);
+  expect(direct.status).toBe(0);
+  expect(direct.stdout).not.toContain('public.ecr.aws');
+  expect(fallback.status).toBe(0);
+  const [primary, mirror, launch, ready] = fallback.stdout.trim().split('\n');
+  expect(primary).toMatch(
+    /^pull docker.io\/library\/postgres:18@sha256:[a-f0-9]{64}$/,
+  );
+  expect(mirror).toBe(primary.replace('docker.io', 'public.ecr.aws/docker'));
+  expect(launch).toContain('--pull=never --name fixture');
+  expect(launch.endsWith(mirror.slice(5))).toBe(true);
+  expect(ready).toBe('exec fixture pg_isready -h 127.0.0.1 -U postgres');
+  expect(unavailable.status).not.toBe(0);
+  expect(unavailable.stdout).not.toContain('run ');
+  expect(startup.status).not.toBe(0);
+  expect(startup.stdout).not.toContain('exec ');
 });
