@@ -18,25 +18,26 @@ permissions:
   contents: read
 
 jobs:
-  ci:
-    name: Lint, Test, Build
+  # Resolve the affected range once. The four runners use the same checkout,
+  # but isolated outputs and databases. No test evidence crosses jobs.
+  plan:
+    name: Select affected checks
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 10
     outputs:
+      base: ${{ steps.setup.outputs.base }}
+      head: ${{ steps.setup.outputs.head }}
       dotnet: ${{ steps.setup.outputs.dotnet }}
-    env:
-      # Only protected main runs may populate the shared cache. PRs retain
-      # the workspace's anonymous read-only access and isolated writes.
-      NX_CLOUD_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && github.ref_protected && github.event_name != 'pull_request' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}
-      DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
-      - name: Checkout repository
+      - &checkout
+        name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Node.js
+      - &node
+        name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
@@ -45,20 +46,53 @@ jobs:
       - name: Determine affected base
         uses: nrwl/nx-set-shas@v5
 
-      - name: Install dependencies
+      - &install
+        name: Install dependencies
         run: npm ci
 
-      - name: Test NuGet release proof validation
-        run: node --test scripts/nuget-release.spec.mjs
-
-      - name: Select required CI fixtures
+      - &select-fixtures
+        name: Select required CI fixtures
         id: setup
         shell: bash
         run: |
           set -euo pipefail
+          echo "base=$NX_BASE" >> "$GITHUB_OUTPUT"
+          echo "head=$NX_HEAD" >> "$GITHUB_OUTPUT"
           npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e,example-e2e,package-pr-acceptance --graph="$RUNNER_TEMP/ci-tasks.json"
           npx tsx tools/conformance/harness/select-ci-setup.ts "$RUNNER_TEMP/ci-tasks.json" >> "$GITHUB_OUTPUT"
           echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+  validation:
+    name: Validate affected projects
+    needs: [plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NX_BASE: ${{ needs.plan.outputs.base }}
+      NX_HEAD: ${{ needs.plan.outputs.head }}
+      # Only protected main runs may populate the shared cache. PRs retain
+      # the workspace's anonymous read-only access and isolated writes.
+      NX_CLOUD_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && github.ref_protected && github.event_name != 'pull_request' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}
+      DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
+    steps:
+      - *checkout
+      - *node
+      - *install
+
+      - name: Test NuGet release proof validation
+        run: node --test scripts/nuget-release.spec.mjs
+
+      # Regenerate the full runner-local task graph for run-browser-suites.ts.
+      - *select-fixtures
+      - name: Check affected selection
+        env:
+          PLANNED: ${{ needs.plan.outputs.dotnet }}
+          SELECTED: ${{ steps.setup.outputs.dotnet }}
+        run: |
+          set -euo pipefail
+          test -n "$NX_BASE"
+          test -n "$NX_HEAD"
+          test "$PLANNED" = "$SELECTED"
 
       - name: Setup uv for affected Pydantic qualification
         if: steps.setup.outputs.python == 'true'
@@ -79,13 +113,6 @@ jobs:
         if: steps.setup.outputs.python_recipe == 'true'
         run: npx nx install pydantic-ai-recipe-conformance
 
-      - name: Install the original preview.1 verifier SDK
-        if: steps.setup.outputs.dotnet == 'true'
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-historical-sdk'
-        with:
-          dotnet-version: '10.0.402'
       - name: Setup .NET for affected integration
         if: steps.setup.outputs.dotnet == 'true'
         uses: actions/setup-dotnet@v6
@@ -152,6 +179,23 @@ jobs:
           npx nx prepare-candidate dotnet-starter -- --npm="$owned/npm.json" --nuget="$owned/nuget.json" --metadata="$owned/starter.json"
           printf 'HASHBROWN_STARTER_METADATA=%s\n' "$owned/starter.json" >> "$GITHUB_ENV"
 
+      # Cache only incremental compiler state, never pages, fetch responses or
+      # preview keys. A lockfile or compiler configuration change starts fresh.
+      - name: Cache Next.js compiler data
+        if: steps.setup.outputs.website == 'true'
+        uses: actions/cache@v6
+        with:
+          path: |
+            www/.next/cache/turbopack
+            www/.next/cache/.tsbuildinfo
+          key: next-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package-lock.json', 'www/next.config.ts', 'www/tsconfig.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package-lock.json', 'www/next.config.ts', 'www/tsconfig.json') }}-
+
+      - name: Initialize Next.js compiler cache
+        if: steps.setup.outputs.website == 'true'
+        run: mkdir -p www/.next/cache/turbopack
+
       - name: Validate affected projects
         env:
           NX_VERBOSE_LOGGING: 'true'
@@ -169,20 +213,6 @@ jobs:
       - name: Run affected conformance suites
         run: npx tsx tools/conformance/harness/run-browser-suites.ts "$RUNNER_TEMP/ci-tasks.json"
 
-      - name: Run required .NET package acceptance
-        if: steps.setup.outputs.dotnet == 'true'
-        env:
-          HASHBROWN_HISTORICAL_DOTNET_ROOT: '${{ runner.temp }}/hashbrown-historical-sdk'
-        run: npx nx package-pr-acceptance dotnet-conformance
-
-      - name: Upload .NET package acceptance and bounded provenance
-        if: always() && steps.setup.outputs.dotnet == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: dotnet-package-acceptance
-          path: test-results/dotnet-package
-          retention-days: 7
-          if-no-files-found: error
       - name: Stop PostgreSQL
         if: always() && steps.setup.outputs.dotnet == 'true'
         run: docker rm --force hashbrown-postgres || true
@@ -206,31 +236,27 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  candidate-cold-recovery:
-    name: .NET candidate cold recovery
-    needs: [ci]
-    if: ${{ !cancelled() && needs.ci.result == 'success' && needs.ci.outputs.dotnet == 'true' }}
+  dotnet-package:
+    name: .NET package acceptance
+    needs: [plan]
+    if: &requires-dotnet ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.dotnet == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 90
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - *checkout
+      - *node
+      - *install
+      - name: Install the original preview.1 verifier SDK
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-historical-sdk'
         with:
-          fetch-depth: 0
-          persist-credentials: false
+          dotnet-version: '10.0.402'
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: '.nvmrc'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Setup .NET
+      - &dotnet
+        name: Setup .NET
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
@@ -244,17 +270,20 @@ jobs:
             packages/dotnet/global.json
             tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json
 
-      - name: Select pinned Playwright cache
+      - &playwright-version
+        name: Select pinned Playwright cache
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Playwright browsers
+      - &playwright-cache
+        name: Cache Playwright browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
 
-      - name: Install and check Playwright Chromium
+      - &chromium
+        name: Install and check Playwright Chromium
         shell: bash
         run: |
           set -euo pipefail
@@ -263,6 +292,81 @@ jobs:
             npx playwright install-deps chromium
             node -e 'const { chromium } = require("@playwright/test"); (async () => { const browser = await chromium.launch(); await browser.close(); })().catch(error => { console.error(error); process.exit(1); });'
           fi
+
+      - name: Start PostgreSQL for .NET contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --rm --name hashbrown-postgres \
+            -e POSTGRES_PASSWORD=fixture-only -p 5432:5432 public.ecr.aws/docker/library/postgres:18
+          for _attempt in {1..30}; do
+            if docker exec hashbrown-postgres pg_isready -U postgres; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs hashbrown-postgres
+          exit 1
+
+      - name: Run required .NET package acceptance
+        env:
+          HASHBROWN_HISTORICAL_DOTNET_ROOT: '${{ runner.temp }}/hashbrown-historical-sdk'
+        run: npx nx package-pr-acceptance dotnet-conformance
+
+      - name: Upload .NET package acceptance and bounded provenance
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dotnet-package-acceptance
+          path: test-results/dotnet-package
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Stop PostgreSQL
+        if: always()
+        run: docker rm --force hashbrown-postgres || true
+
+  # Keep one required validation result for deployments and PR Gate. Missing
+  # selection or a skipped required suite must block both.
+  ci:
+    name: Lint, Test, Build
+    needs: [plan, validation, dotnet-package]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      dotnet: ${{ needs.plan.outputs.dotnet }}
+    steps:
+      - name: Verify validation and package acceptance
+        env:
+          PLAN: ${{ needs.plan.result }}
+          VALIDATION: ${{ needs.validation.result }}
+          DOTNET: ${{ needs.plan.outputs.dotnet }}
+          PACKAGE_RESULT: ${{ needs.dotnet-package.result }}
+        run: |
+          set -euo pipefail
+          echo "Plan=$PLAN validation=$VALIDATION dotnet=$DOTNET package=$PACKAGE_RESULT"
+          case "$PLAN:$VALIDATION:$DOTNET:$PACKAGE_RESULT" in
+            success:success:true:success|success:success:false:skipped) exit 0 ;;
+            *) exit 1 ;;
+          esac
+
+  candidate-cold-recovery:
+    name: .NET candidate cold recovery
+    needs: [plan]
+    if: *requires-dotnet
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - *dotnet
+      - *playwright-version
+      - *playwright-cache
+      - *chromium
 
       - name: Start owned PostgreSQL18
         shell: bash
@@ -298,8 +402,8 @@ jobs:
 
   dotnet-source-browser:
     name: .NET full source browser qualification
-    needs: [ci]
-    if: ${{ !cancelled() && needs.ci.result == 'success' && needs.ci.outputs.dotnet == 'true' }}
+    needs: [plan]
+    if: *requires-dotnet
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -310,54 +414,13 @@ jobs:
       NX_PARALLEL: '1'
       PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/dotnet-source-browser/report.json
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: '.nvmrc'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
-        with:
-          dotnet-version: '10.0.405'
-          cache: true
-          cache-dependency-path: |
-            tools/conformance/dotnet/packages.lock.json
-            packages/dotnet/packages.lock.json
-            tools/conformance/dotnet/global.json
-            packages/dotnet/global.json
-            tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json
-
-      - name: Select pinned Playwright cache
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
-
-      - name: Install and check Playwright Chromium
-        shell: bash
-        run: |
-          set -euo pipefail
-          npx playwright install chromium
-          if ! node -e 'const { chromium } = require("@playwright/test"); (async () => { const browser = await chromium.launch(); await browser.close(); })().catch(error => { console.error(error); process.exit(1); });'; then
-            npx playwright install-deps chromium
-            node -e 'const { chromium } = require("@playwright/test"); (async () => { const browser = await chromium.launch(); await browser.close(); })().catch(error => { console.error(error); process.exit(1); });'
-          fi
+      - *checkout
+      - *node
+      - *install
+      - *dotnet
+      - *playwright-version
+      - *playwright-cache
+      - *chromium
 
       - name: Start owned source PostgreSQL18
         shell: bash
@@ -414,6 +477,7 @@ jobs:
     name: Preview
     needs: [ci, targets]
     if: >-
+      !cancelled() && needs.ci.result == 'success' && needs.targets.result == 'success' &&
       github.event_name == 'pull_request' &&
       contains(github.event.pull_request.labels.*.name, 'preview') &&
       needs.targets.outputs.matrix != '' &&
@@ -433,6 +497,7 @@ jobs:
     name: Production
     needs: [ci, targets]
     if: >-
+      !cancelled() && needs.ci.result == 'success' && needs.targets.result == 'success' &&
       github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/main' &&
       needs.targets.outputs.matrix != '' &&

@@ -9,6 +9,7 @@ test('source-only checks do not provision browsers or PostgreSQL', () => {
     dotnet: false,
     browser: false,
     python: false,
+    website: false,
     starter: false,
   });
 });
@@ -22,6 +23,7 @@ test('cached workbench verification still provisions a browser on a cache miss',
     dotnet: false,
     browser: true,
     python: false,
+    website: true,
     starter: false,
   });
 });
@@ -38,6 +40,7 @@ test('a .NET browser smoke needs both browser and database fixtures', () => {
     dotnet: true,
     browser: true,
     python: false,
+    website: false,
     starter: false,
   });
 });
@@ -51,6 +54,7 @@ test('a .NET HTTP contract run does not require browser installation', () => {
     dotnet: true,
     browser: false,
     python: false,
+    website: false,
     starter: false,
   });
 });
@@ -72,6 +76,7 @@ test('packaged PR acceptance provisions PostgreSQL and Chromium', () => {
     dotnet: true,
     browser: true,
     python: false,
+    website: false,
     starter: false,
   });
 });
@@ -135,6 +140,7 @@ test('actual starter build test and smoke provision explicit package qualificati
       dotnet: true,
       browser: true,
       python: false,
+      website: false,
       starter: true,
     })),
   );
@@ -149,6 +155,20 @@ test('ordinary starter lint does not acquire packages databases or browsers', ()
     dotnet: false,
     browser: false,
     python: false,
+    website: false,
     starter: false,
   });
+});
+
+test('website compiler caching follows build tasks including named configurations', () => {
+  const selected = [
+    'www:build',
+    'www:build:production',
+    'www:lint',
+    'angular:build',
+  ];
+
+  const results = selected.map((id) => selectCiSetup([id]).website);
+
+  expect(results).toEqual([true, true, false, false]);
 });
