@@ -125,3 +125,11 @@ export function candidateBrowserManifest(
         ),
       );
 }
+
+/** Each isolated run owns a positive observer proof, starting with its first journey. */
+export function startsObserverControl(
+  record: CandidateBrowserRecord,
+  shard?: string,
+): boolean {
+  return record.id === candidateBrowserManifest('all', shard)[0].id;
+}

@@ -71,7 +71,10 @@ import {
   expectNativeToolPairs,
   type NativeToolPair,
 } from './native-wire';
-import type { CandidateBrowserRecord } from './candidate-browser-manifest';
+import {
+  startsObserverControl,
+  type CandidateBrowserRecord,
+} from './candidate-browser-manifest';
 import { runCandidateObserverPositiveControl } from './candidate-browser-observer-control';
 
 const knownString = '  Known café 🛫\n';
@@ -4084,7 +4087,7 @@ export async function runCandidateBrowserJourney(
   browser: Browser,
   record: CandidateBrowserRecord,
 ): Promise<void> {
-  if (record.id === 'react.openai.chat.chat.browser.known-string')
+  if (startsObserverControl(record, process.env['HASHBROWN_CANDIDATE_SHARD']))
     await runCandidateObserverPositiveControl(browser);
   const base = process.env['HASHBROWN_CANDIDATE_EVIDENCE'];
   const react = process.env['HASHBROWN_PACKAGE_REACT_URL'];
