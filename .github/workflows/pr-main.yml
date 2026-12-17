@@ -153,17 +153,28 @@ jobs:
       - name: Start PostgreSQL for .NET contracts
         if: matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'
         shell: bash
-        run: |
+        env:
+          PG_CONTAINER: hashbrown-postgres
+        run: &start-postgres |
           set -euo pipefail
-          docker run --detach --rm --name hashbrown-postgres \
-            -e POSTGRES_PASSWORD=fixture-only -p 5432:5432 public.ecr.aws/docker/library/postgres:18
+          # Both registries serve the same official PostgreSQL 18 image.
+          # Fail over only during pull, never on startup or test failures.
+          ref=library/postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+          image="docker.io/$ref"
+          if ! docker pull "$image"; then
+            image="public.ecr.aws/docker/$ref"
+            docker pull "$image"
+          fi
+          docker run --detach --rm --pull=never --name "$PG_CONTAINER" \
+            -e POSTGRES_PASSWORD=fixture-only -p 127.0.0.1:5432:5432 "$image"
+          # The temporary initialization server listens on a socket only.
           for _attempt in {1..30}; do
-            if docker exec hashbrown-postgres pg_isready -U postgres; then
+            if docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres; then
               exit 0
             fi
             sleep 1
           done
-          docker logs hashbrown-postgres
+          docker logs "$PG_CONTAINER"
           exit 1
 
       - name: Cache Playwright browsers
@@ -343,18 +354,9 @@ jobs:
 
       - name: Start PostgreSQL for .NET contracts
         shell: bash
-        run: |
-          set -euo pipefail
-          docker run --detach --rm --name hashbrown-postgres \
-            -e POSTGRES_PASSWORD=fixture-only -p 5432:5432 public.ecr.aws/docker/library/postgres:18
-          for _attempt in {1..30}; do
-            if docker exec hashbrown-postgres pg_isready -U postgres; then
-              exit 0
-            fi
-            sleep 1
-          done
-          docker logs hashbrown-postgres
-          exit 1
+        env:
+          PG_CONTAINER: hashbrown-postgres
+        run: *start-postgres
 
       - name: Run required .NET package acceptance
         run: npx nx package-pr-acceptance dotnet-conformance
@@ -426,18 +428,9 @@ jobs:
 
       - name: Start owned PostgreSQL18
         shell: bash
-        run: |
-          set -euo pipefail
-          docker run --detach --rm --name hashbrown-postgres-cold \
-            -e POSTGRES_PASSWORD=fixture-only -p 5432:5432 public.ecr.aws/docker/library/postgres:18
-          for _attempt in {1..30}; do
-            if docker exec hashbrown-postgres-cold pg_isready -U postgres; then
-              exit 0
-            fi
-            sleep 1
-          done
-          docker logs hashbrown-postgres-cold
-          exit 1
+        env:
+          PG_CONTAINER: hashbrown-postgres-cold
+        run: *start-postgres
 
       - name: Run fresh candidate isolation and cold recovery shard
         run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery" --shard=${{ matrix.shard }}/8
@@ -486,18 +479,9 @@ jobs:
 
       - name: Start owned source PostgreSQL18
         shell: bash
-        run: |
-          set -euo pipefail
-          docker run --detach --rm --name hashbrown-postgres-source \
-            -e POSTGRES_PASSWORD=fixture-only -p 5432:5432 public.ecr.aws/docker/library/postgres:18
-          for _attempt in {1..30}; do
-            if docker exec hashbrown-postgres-source pg_isready -U postgres; then
-              exit 0
-            fi
-            sleep 1
-          done
-          docker logs hashbrown-postgres-source
-          exit 1
+        env:
+          PG_CONTAINER: hashbrown-postgres-source
+        run: *start-postgres
 
       - name: Run uncached source browser shard
         run: npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4
