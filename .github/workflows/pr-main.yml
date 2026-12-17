@@ -291,11 +291,8 @@ jobs:
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
-      - &snapshot
-        name: Checkout revision
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      # The upgrade gate archives an immutable pre-extraction commit.
+      - *checkout
       - *node
       - *npm-hit
       - *install
@@ -409,7 +406,11 @@ jobs:
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
-      - *snapshot
+      - &snapshot
+        name: Checkout revision
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - *node
       - *npm-hit
       - *install

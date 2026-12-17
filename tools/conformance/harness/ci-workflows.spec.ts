@@ -846,3 +846,16 @@ test('validation splits independent work while retaining every selected Nx targe
     'test "$LANES" = "$SELECTED_LANES"',
   );
 });
+
+test('package upgrade can archive the immutable historical host revision', () => {
+  const { jobs } = readWorkflow('pr-main');
+
+  const checkout = jobs['dotnet-package'].steps.find(
+    (step: { uses?: string }) => step.uses === 'actions/checkout@v7',
+  );
+
+  expect(checkout.with).toEqual({
+    'fetch-depth': 0,
+    'persist-credentials': false,
+  });
+});
