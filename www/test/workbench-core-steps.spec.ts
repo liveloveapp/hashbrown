@@ -263,8 +263,8 @@ for (const sdk of ['angular', 'react'] as const) {
       const streaming = capture('streaming', sdk);
       const structured = capture('structured-output', sdk);
 
-      const previews = map(streaming, 1).filter(
-        (step) => step.focus === 'parse',
+      const previews = map(streaming, 1).filter((step) =>
+        ['partialTitle', 'firstStep', 'parse'].includes(step.focus),
       );
       const plain = map(structured, 1);
 
@@ -273,6 +273,11 @@ for (const sdk of ['angular', 'react'] as const) {
       ).toMatchObject({
         properties: { title: { type: 'string' }, steps: { type: 'array' } },
       });
+      expect(previews.map((step) => step.focus)).toEqual([
+        'partialTitle',
+        'firstStep',
+        'parse',
+      ]);
       expect(previews[0].data).toMatchObject({
         title: expect.any(String),
         steps: [],

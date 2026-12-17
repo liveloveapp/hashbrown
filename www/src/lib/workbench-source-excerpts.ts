@@ -155,17 +155,10 @@ function lessonPoints(
       return {
         ...chat(),
         error: error(),
-        request: transport(
-          'Read server calls for this turn',
-          'const rows =',
-          'const result:',
-          'message.serverToolCalls',
-        ),
         call: transport(
-          'Receive an order lookup',
-          'type: EventType.TOOL_CALL_START',
-          'type: EventType.TOOL_CALL_END',
-          'toolCallName:',
+          'Receive an order result',
+          'type: EventType.TOOL_CALL_RESULT',
+          'content: JSON.stringify(step.error',
         ),
         handler: transport(
           'Group consecutive successes',
@@ -331,14 +324,16 @@ function lessonPoints(
         react ? 'message.id !==' : '[isComplete]',
       );
       const citation = render(react ? 'onCitationClick=' : '(citationClick)=');
+      const stream = section(
+        'Stream a reply',
+        resource,
+        react ? '});' : 'workbenchTextSystem,',
+      )(resource, 'workbenchTextSystem,');
       return {
         ...common,
         prompt: render(prose, react ? 'isComplete={' : '[isComplete]'),
-        markdown: section(
-          'Stream a reply',
-          resource,
-          react ? '});' : 'workbenchTextSystem,',
-        )(resource, 'workbenchTextSystem,'),
+        request: stream,
+        markdown: stream,
         parse: text,
         render: render(prose, react ? 'isComplete={' : '[isComplete]'),
         marker: text,
@@ -367,6 +362,7 @@ function lessonPoints(
           'exposeComponent(PlanCard',
           "name: 'SummaryCard'",
         ),
+        partialTitle: parsed(),
         parse: parsed(),
         render: example(
           'Render the preview',
@@ -389,6 +385,7 @@ function lessonPoints(
           'exposeComponent(SummaryCard',
           "name: 'SummaryCard'",
         ),
+        partialTitle: parsed(),
         parse: parsed(),
         render: card(),
         accept: accept(),
@@ -455,11 +452,12 @@ function lessonPoints(
               ),
         ...(lesson === 'system-instructions'
           ? {
-              policy: file('runtime/workbench-onboarding.ts')(
-                'Check the adapter policy',
-                "message['role'] === 'system'",
-                ': undefined;',
-                "message['content'] === workbenchInstructionsSystem",
+              policy: file('server/workbench-app.ts')(
+                'Apply the server instructions',
+                ": lesson === 'conversation'",
+                '? workbenchInstructionsSystem',
+                "lesson === 'system-instructions'",
+                '? workbenchInstructionsSystem',
               ),
             }
           : {}),
@@ -508,6 +506,8 @@ function lessonPoints(
           'store.parsed(message.content)',
           'JSON.stringify(message.content)',
         ),
+        partialTitle: parsed(),
+        ...(streaming ? { firstStep: parsed() } : {}),
         parse: parsed(),
         render: sdk(
           'Render typed data',
@@ -565,12 +565,11 @@ function lessonPoints(
           'contextId: user.id',
         ),
         suggest: sdk(
-          'Request suggestions',
+          'Read the suggestions',
           react
-            ? '= useStructuredCompletion({'
-            : '= structuredCompletionResource({',
-          'schema: workbenchPredictionsSchema',
-          'schema: workbenchPredictionsSchema',
+            ? 'isWorkbenchPredictions(completion.output)'
+            : 'const output = this.resource.value()',
+          react ? '...completion.output' : '...output',
         ),
         parse: sdk(
           'Match the response to the request',
@@ -657,6 +656,7 @@ function lessonPoints(
         ...(lesson === 'ui-kits'
           ? { selectStepsCard: resolve('StepsCard') }
           : { selectPlanReading: resolve('PlanReading') }),
+        partialTitle: parsed(),
         parse: parsed(),
         render: sdk(
           'Render the summary',
@@ -778,6 +778,15 @@ function lessonPoints(
           'failSend(',
           'failSend(',
         ),
+        ...(lesson === 'natural-forms'
+          ? {
+              continuation: sdk(
+                'Continue with the tool result',
+                'tools:',
+                react ? '[readContext]' : "name: 'readContext'",
+              ),
+            }
+          : {}),
         response: sdk('Read assistant JSON', json, parser, json, '?.json ??'),
         parse:
           lesson === 'natural-forms'
