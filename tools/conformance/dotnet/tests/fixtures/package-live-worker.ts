@@ -21,7 +21,12 @@ if (role === 'probe') {
   emit();
   console.log('Live approval real journal and native SDK proof passed; in-memory transport only.');
 } else {
-  const server = http.createServer((request,response) => { request.resume(); response.end('ok'); });
+  const server = http.createServer((request, response) => {
+    request.resume();
+    response.end('ok', () => {
+      if (process.env.Model === 'crash-on-request') process.exit(7);
+    });
+  });
   server.listen(0, '127.0.0.1', () => {
     if (process.env.Model === 'exit') { emit(); process.exit(0); }
     console.log('Now listening on: http://127.0.0.1:' + server.address().port);
