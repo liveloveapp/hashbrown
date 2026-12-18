@@ -82,6 +82,9 @@ test('both callers share target selection with explicit PR and main inputs', () 
   expect(selection.jobs.targets.outputs.matrix).toBe(
     '${{ steps.select.outputs.matrix }}',
   );
+  expect(selection.jobs.targets.steps[0].if).toBe(
+    "inputs.event == 'pull_request'",
+  );
   expect(selection.jobs.targets.steps[0].with).toMatchObject({
     'fetch-depth': 0,
     'persist-credentials': false,
@@ -666,7 +669,7 @@ test('CI and npm jobs isolate the current SDK from the exact historical SDK', ()
       (step: { uses?: string }) => step.uses === 'actions/setup-dotnet@v6',
     ).if,
   ).toBe(
-    "matrix.lane != 'website' && matrix.lane != 'atc' && steps.setup.outputs.dotnet == 'true'",
+    'contains(fromJSON(\'["projects","runtime","starter"]\'), matrix.lane) && steps.setup.outputs.dotnet == \'true\'',
   );
   for (const name of [
     'Start PostgreSQL for .NET contracts',
@@ -676,7 +679,7 @@ test('CI and npm jobs isolate the current SDK from the exact historical SDK', ()
       (step: { name?: string }) => step.name === name,
     ).if;
     expect(condition).toContain(
-      "matrix.lane != 'website' && matrix.lane != 'atc' && steps.setup.outputs.dotnet == 'true'",
+      'contains(fromJSON(\'["projects","runtime","starter"]\'), matrix.lane) && steps.setup.outputs.dotnet == \'true\'',
     );
   }
 });

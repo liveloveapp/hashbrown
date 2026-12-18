@@ -334,24 +334,35 @@ test('with no answer after 1000 ms Enter goes to chat', async () => {
   }
 });
 
-test('unmounting while Enter waits leaves nothing to fire', async () => {
-  vi.useFakeTimers();
-  try {
-    const view = composer(() => new Promise(() => undefined));
-    fireEvent.change(view.input, { target: { value: 'hello' } });
-    fireEvent.submit(view.element.querySelector('form') as HTMLFormElement);
-    await act(() => vi.advanceTimersByTimeAsync(200));
+// Check both sides of the 150 ms decision debounce.
+for (const elapsed of [0, 200]) {
+  test(`unmounting ${elapsed} ms after Enter leaves nothing to fire`, async () => {
+    vi.useFakeTimers();
+    try {
+      const view = composer(() => new Promise(() => undefined));
+      fireEvent.change(view.input, { target: { value: 'hello' } });
+      fireEvent.submit(view.element.querySelector('form') as HTMLFormElement);
+      await act(() => vi.advanceTimersByTimeAsync(elapsed));
+      const focused = document.activeElement === view.input;
 
-    cleanup();
-    const timers = vi.getTimerCount();
-    await vi.advanceTimersByTimeAsync(2000);
+      cleanup();
+      // Removing the focused field schedules jsdom's focus fixup. Allow one
+      // render frame, still well before the debounce or submission deadline.
+      await vi.advanceTimersByTimeAsync(Math.ceil(1000 / 60));
+      const timers = vi.getTimerCount();
+      await vi.advanceTimersByTimeAsync(2000);
 
-    expect(timers).toBe(0);
-    expect(view.sent).toEqual([]);
-  } finally {
-    vi.useRealTimers();
-  }
-});
+      expect(focused).toBe(true);
+      expect(timers).toBe(0);
+      expect(view.model.requests).toEqual(elapsed === 0 ? [] : ['hello']);
+      expect(view.sent).toEqual([]);
+      expect(view.filtered).toEqual([]);
+      expect(view.cleared).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+}
 
 test('the badge is described to the input and shows no route for empty text', async () => {
   const view = composer();
