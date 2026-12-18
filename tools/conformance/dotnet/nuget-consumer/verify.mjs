@@ -1,6 +1,7 @@
 import { assertPackageRoles } from './role-shape.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
@@ -331,12 +332,12 @@ export async function safeFile(root, relative) {
   for (const part of relative.split('/')) {
     current = path.join(current, part);
     assert.ok(
-      !(await fs.lstat(current)).isSymbolicLink(),
+      !lstatSync(current).isSymbolicLink(),
       `Symlink escape: ${current}`,
     );
   }
   assert.ok(
-    within(await fs.realpath(root), await fs.realpath(current)),
+    within(realpathSync.native(root), realpathSync.native(current)),
     'Realpath escape',
   );
   return current;
@@ -527,6 +528,22 @@ export async function verifyHistoricalConsumer(pointer, effect) {
   return verifyConsumerProfile(pointer, effect, 'published-preview1');
 }
 
+/** Require agreement on shared SDK files, then hash each physical input afresh for this check. */
+export async function verifyRoleInputs(roles) {
+  const inputs = Object.create(null);
+  for (const role of roles)
+    for (const manifest of [role.inputs, role.runtimeInputs])
+      for (const [file, digest] of Object.entries(manifest)) {
+        if (Object.hasOwn(inputs, file))
+          assert.equal(inputs[file], digest, 'Conflicting role input hashes');
+        inputs[file] = digest;
+      }
+  await verifyEntries(inputs, async (file, digest) => {
+    assert.equal(realpathSync.native(file), file, 'Role input symlink');
+    assert.equal(await hashFile(file), digest, 'Role evaluated input changed');
+  });
+}
+
 /** Applies the selected trusted policy before validating any consumer files or running an effect. */
 async function verifyConsumerProfile(pointer, effect, profile) {
   const metadata = await readAnchoredMetadata(pointer);
@@ -635,8 +652,9 @@ async function verifyConsumerProfile(pointer, effect, profile) {
     metadata.repository,
     metadata.sdkRoot,
   );
-  if (metadata.roles)
-    for (const role of Object.values(metadata.roles)) {
+  if (metadata.roles) {
+    const roles = Object.values(metadata.roles);
+    for (const role of roles) {
       validateEvaluation(
         role.evaluation,
         metadata.root,
@@ -645,18 +663,9 @@ async function verifyConsumerProfile(pointer, effect, profile) {
         role,
       );
       await verifyFiles(metadata.root, role.files);
-      await verifyEntries(
-        { ...role.inputs, ...role.runtimeInputs },
-        async (file, digest) => {
-          assert.equal(await fs.realpath(file), file, 'Role input symlink');
-          assert.equal(
-            await hashFile(file),
-            digest,
-            'Role evaluated input changed',
-          );
-        },
-      );
     }
+    await verifyRoleInputs(roles);
+  }
   if (effect) await effect(metadata);
   return metadata;
 }

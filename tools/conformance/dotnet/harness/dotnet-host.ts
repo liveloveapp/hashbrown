@@ -43,7 +43,7 @@ const digest = (file: string) =>
 const checked = (file: string, hash: string) => {
   if (
     !isAbsolute(file) ||
-    realpathSync(file) !== file ||
+    realpathSync.native(file) !== file ||
     lstatSync(file).isSymbolicLink()
   )
     throw new Error(`Package descriptor symlink/path escape: ${file}`);
@@ -169,20 +169,17 @@ export function resolveDotnetHost(
     checked(join(metadata.repository, file), hash as string);
   for (const file of ['NuGet.Config', 'global.json', metadata.archive])
     checked(join(metadata.root, file), metadata.files[file]);
-  // A new inherited import must fail even though its path was absent from evaluated inputs.
-  for (const directory of [
-    metadata.root,
-    join(metadata.root, 'roles'),
-    join(metadata.root, role.directory),
-  ]) {
-    for (let current = directory; ; current = dirname(current)) {
-      for (const entry of readdirSync(current))
-        if (
-          /^Directory\.(Build\.(props|targets)|Packages\.props)$/i.test(entry)
-        )
-          throw new Error('Package inherited import appeared');
-      if (current === dirname(current)) break;
-    }
+  // assertPackageRoles pins the role under root/roles. One walk from the
+  // leaf covers both parents and all inherited imports, even in a large tmpdir.
+  for (
+    let current = join(metadata.root, role.directory);
+    ;
+    current = dirname(current)
+  ) {
+    for (const entry of readdirSync(current))
+      if (/^Directory\.(Build\.(props|targets)|Packages\.props)$/i.test(entry))
+        throw new Error('Package inherited import appeared');
+    if (current === dirname(current)) break;
   }
   for (const [file, hash] of Object.entries(role.runtimeInputs))
     checked(file, hash as string);
