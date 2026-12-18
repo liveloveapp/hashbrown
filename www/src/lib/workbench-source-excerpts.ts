@@ -138,6 +138,52 @@ function lessonPoints(
   });
 
   switch (lesson) {
+    case 'custom-schema': {
+      const runtime = file('runtime/workbench-custom-schema.ts');
+      const run = file('runtime/workbench-scripted-run.ts');
+      return {
+        prompt: run('Start the pickup checks', 'store.send('),
+        schema: runtime(
+          'Describe a pickup',
+          'export const pickup',
+          '  validate(',
+          'schema: s.streaming.object',
+          'end: s.dateTime',
+        ),
+        parse: runtime(
+          'Read a partial instruction',
+          'const stream = push',
+          'const preview = s.fromJsonAst',
+        ),
+        transform: runtime(
+          'Read the transformed date',
+          'const parsed = await',
+          'const utc = parsed.value',
+        ),
+        validate: runtime(
+          'Compare the dates',
+          'validate({ start',
+          'message:',
+          'if (end <= start)',
+          'path:',
+        ),
+        render: sdk(
+          'Show the issue beside the retry',
+          '9 to 9 a.m.',
+          react ? 'result.issue' : 'window.issue',
+        ),
+        cancel: run(
+          'Stop the check',
+          'const stop =',
+          "store.settle('cancelled')",
+        ),
+        error: run(
+          'Handle a failed check',
+          '} catch {',
+          "store.settle('error')",
+        ),
+      };
+    }
     case 'schema-interop':
       return schemaInteropExcerpts(sdk, react, file);
     case 'conversation-recovery':

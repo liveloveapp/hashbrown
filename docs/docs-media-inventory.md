@@ -1,10 +1,10 @@
 # Documentation media inventory
 
-Updated 2026-12-15. This inventory describes the current guides and their recording sources. Pre-canonical recordings were deleted on 2026-10-30; only the media listed below is published.
+Updated 2026-12-17. This inventory describes the current guides and their recording sources. Pre-canonical recordings were deleted on 2026-10-30; only the media listed below is published.
 
 ## Current canonical coverage
 
-The shared workbench has 36 lessons in Angular and React, for 72 framework paths. The separately hosted production recovery lesson also uses the same player.
+The shared workbench has 37 lessons in Angular and React, for 74 framework paths. The separately hosted production recovery lesson also uses the same player.
 
 Each lesson below has a separate recording per framework. The media ID is `canonical-workbench-<recording>-<sdk>`, where `<sdk>` is `angular` or `react`. A lesson can introduce more than one guide without requiring another recording.
 
@@ -20,6 +20,7 @@ Each lesson below has a separate recording per framework. The media ID is `canon
 | Schemas                  | `schemas`                 | `concept/schema`                                   |
 | Decisions                | `decisions`               | `concept/decisions`                                |
 | Shared agent state       | `shared-state`            | `concept/shared-agent-state`                       |
+| Custom schemas           | `custom-schema`           | `concept/schema`                                   |
 | Schema interop           | `schema-interop`          | `recipes/using-zod`, `recipes/using-arktype`       |
 | Sources and attributions | `sources-attribution`     | `concept/functions`                                |
 | Provider code execution  | `provider-code-execution` | `platform/openai`, `platform/azure`                |
@@ -51,9 +52,9 @@ Every new canonical recording includes MP4, WebM, a poster, a result screenshot,
 
 ## Recording provenance
 
-Eight scripted lesson pairs use local inputs and no provider credentials. Tool grouping shows two successful lookups and a timeout. Subagents uses the same name for both Returns calls and finishes the second call first. HTTP retries exercises the real SDK retry policy after a simulated HTTP 429 and a one-second Retry-After delay. The six-second alternative in Live exceeds the five-second budget.
+Nine scripted lesson pairs use local inputs and no provider credentials. Tool grouping shows two successful lookups and a timeout. Subagents uses the same name for both Returns calls and finishes the second call first. HTTP retries exercises the real SDK retry policy after a simulated HTTP 429 and a one-second Retry-After delay. The six-second alternative in Live exceeds the five-second budget.
 
-Sources and attributions collects two unique sources and preserves all three attribution records. Provider code execution reads code, logs and a cited file from scripted OpenAI adapter events. The browser never executes Python or downloads a file. Schema interop compares imported Draft 7 validation with the original Zod refinement. Conversation recovery restores an unsettled tool call and reuses a carrier receipt. Expose Markdown renders streamed children through an app-configured component.
+Sources and attributions collects two unique sources and preserves all three attribution records. Provider code execution reads code, logs and a cited file from scripted OpenAI adapter events. The browser never executes Python or downloads a file. Schema interop compares pickup windows, offsets and fractional seconds in Skillet, Zod and ArkType. Conversation recovery restores an unsettled tool call and reuses a carrier receipt. Expose Markdown renders streamed children through an app-configured component.
 
 Prose streams provider Markdown directly. The first response resolves a citation, and the cancelled follow-up preserves its partial text.
 
@@ -82,7 +83,7 @@ The latest authoring recordings preserve actual outcomes: a 0.74 agent choice us
 
 Threadplane completes the primary standalone guide rollout. Its separately installed Angular and React consumers use the same two-step trusted UI plan, follow-up, LLA workbench shell, paired inspector and bottom timeline. They retain Threadplane's own transcript and composer. The media IDs are `canonical-workbench-threadplane-{angular,react}`.
 
-These are two installed integration paths alongside the 36 bundled lessons and 72 framework paths. They do not add a hosted `?lesson=threadplane` route or force external package installation into the normal workbench build. The optional shell is built separately after installed-consumer compilation and served by checked local hosts. Public documentation embeds the recordings; installation instructions reproduce the actual consumer.
+These are two installed integration paths alongside the 37 bundled lessons and 74 framework paths. They do not add a hosted `?lesson=threadplane` route or force external package installation into the normal workbench build. The optional shell is built separately after installed-consumer compilation and served by checked local hosts. Public documentation embeds the recordings; installation instructions reproduce the actual consumer.
 
 Both replacement recordings use real provider output through the actual Hashbrown OpenAI server adapter. React retains Hashbrown `useChat` behind Threadplane `TextTranscript` / `ChatInput`; Angular uses Threadplane's AG-UI frontend and `ChatComponent`. Actual protocol JSON and streamed text are distinct views. No generated component or parsed plan is claimed, and application state stays at revision zero. Replay makes no requests or writes. Footage runs at actual speed with measured captions and reading pauses.
 
@@ -96,7 +97,7 @@ The pre-canonical WelcomeCard, conversation, persistence, workflow, UI Kit, ligh
 
 ## Accessibility and consistency checks
 
-The 76 recordings include 72 shared workbench paths, two production recovery paths and two installed Threadplane integrations. The standard workbench recorder checks that captions are ordered, nonempty and no longer than 17 characters per displayed second. The two ATC case-study pages use separate media.
+The 78 recordings include 74 shared workbench paths, two production recovery paths and two installed Threadplane integrations. The standard workbench recorder checks that captions are ordered, nonempty and no longer than 17 characters per displayed second. The two ATC case-study pages use separate media.
 
 Video players keep native controls and captions, with a visible caption associated to each player and a context-specific text-walkthrough link. Workbench tab strips use one Tab stop with arrow/Home/End navigation; request-detail rebuilds preserve keyboard focus. The bottom range names its turn, event, milestone and elapsed time. Lifecycle status is polite and deduplicated; stream tokens and JSON panels are not live regions. Playback shortcuts leave focused links and interactive controls alone.
 

@@ -868,6 +868,7 @@ export function mountWorkbench(
   captured.append(capturedHeading, inspection);
   pair.append(captured);
   const localScript =
+    commands.lesson?.id === 'custom-schema' ||
     commands.lesson?.id === 'schema-interop' ||
     commands.lesson?.id === 'expose-markdown';
   let tab = localScript ? 'State' : (commands.lesson?.inspector ?? 'JSON');

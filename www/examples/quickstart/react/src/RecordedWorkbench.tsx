@@ -1,4 +1,5 @@
 import { subagentLabel } from '../../runtime/workbench-release-result';
+import { CustomSchemaView } from './CustomSchemaWorkbench';
 import { SchemaInteropView } from './SchemaInteropWorkbench';
 import { ConversationRecoveryView } from './ConversationRecoveryWorkbench';
 import { ExposeMarkdownView } from './ExposeMarkdownWorkbench';
@@ -56,6 +57,9 @@ export function RecordedWorkbench({
         result &&
         createPortal(
           <div className="wb-recorded-result">
+            {result.scenario?.kind === 'custom-schema' && (
+              <CustomSchemaView result={result.scenario} />
+            )}
             {result.scenario?.kind === 'schema-interop' && (
               <SchemaInteropView result={result.scenario} />
             )}

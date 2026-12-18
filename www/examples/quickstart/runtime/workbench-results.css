@@ -1094,6 +1094,32 @@
   gap: 14px;
   min-width: 0;
 }
+.wb-pickup-comparison {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--wb-ink);
+}
+.wb-pickup-comparison :is(th, td) {
+  padding: 8px 3px;
+  border-bottom: 1px solid var(--rule);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.wb-pickup-comparison th:first-child {
+  width: 28%;
+  text-align: left;
+}
+.wb-pickup-comparison thead {
+  background: var(--wb-canvas);
+}
+.wb-pickup-comparison td[data-different='true'] {
+  background: #fff5e5;
+  color: var(--brown);
+  font-weight: 600;
+}
 .wb-recorded-result dl {
   display: flex;
   flex-wrap: wrap;

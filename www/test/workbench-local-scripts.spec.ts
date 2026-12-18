@@ -11,25 +11,33 @@ import {
 import { createScriptedRun } from '../examples/quickstart/runtime/workbench-scripted-run';
 import { resultSteps } from '../examples/quickstart/runtime/workbench-result-steps';
 
-test('the Draft 7 shape is not an ownership check and only the authorized order reaches the lookup', () => {
-  const lookup = vi.fn(() => 'Eligible for return');
+test('the same pickups and timestamps reach all three schemas in order', async () => {
+  const frames = schemaInteropFrames();
 
-  const frames = [...schemaInteropFrames(lookup)];
+  const snapshots = [];
+  for await (const frame of frames) snapshots.push(frame);
 
-  expect(frames.every(isSchemaInteropResult)).toBe(true);
-  expect(frames.map((frame) => frame.orderId)).toEqual([
-    '',
-    'ORD-',
-    'ORD-1041',
-    'ORD-1041',
-    'ORD-1041',
-  ]);
-  expect(frames[2].decision).toBe('');
-  expect(frames[3].decision).toBe('Eligible for return');
-  expect(frames.at(-1)?.blocked).toBe('ORD-1099');
-  expect(lookup.mock.calls).toEqual([['ORD-1041']]);
+  expect(snapshots.every(isSchemaInteropResult)).toBe(true);
+  expect(snapshots.map((frame) => frame.rows.length)).toEqual([1, 2, 3, 4, 5]);
   expect(
-    isSchemaInteropResult({ ...frames[1], decision: 'Eligible for return' }),
+    snapshots
+      .at(-1)
+      ?.rows.map(({ label, skillet, zod, ark }) => [label, skillet, zod, ark]),
+  ).toEqual([
+    ['9 to 11 a.m.', '120 min', '120 min', '120 min'],
+    ['9 to 9 a.m.', 'Invalid end', 'Invalid end', 'Invalid end'],
+    ['Same instant', 'Invalid end', 'Invalid end', 'Invalid end'],
+    ['No offset', 'Rejected', 'Rejected', 'Local time'],
+    ['.1234Z', 'Rejected', '123 ms', '123 ms'],
+  ]);
+  expect(
+    isSchemaInteropResult({ ...snapshots[0], rows: snapshots.at(-1)?.rows }),
+  ).toBe(false);
+  expect(
+    isSchemaInteropResult({
+      ...snapshots[0],
+      rows: [{ ...snapshots[0].rows[0], zod: 'Invalid end' }],
+    }),
   ).toBe(false);
 });
 
@@ -56,7 +64,7 @@ for (const [lesson, script, focuses] of [
   [
     'schema-interop',
     schemaInteropFrames,
-    ['schema', 'parse', 'validate', 'handler', 'policy', 'render'],
+    ['schema', 'validate', 'policy', 'parse', 'transform', 'render'],
   ],
   [
     'expose-markdown',
@@ -66,24 +74,24 @@ for (const [lesson, script, focuses] of [
 ] as const) {
   test(
     lesson + ' stops, resets, and runs again without leaking earlier snapshots',
-    () => {
+    async () => {
       vi.useFakeTimers();
       try {
         const store = createWorkbenchStore('text', { scripted: true });
         const run = createScriptedRun(store, lesson, script);
 
         run.send();
-        vi.advanceTimersByTime(500);
+        await vi.advanceTimersByTimeAsync(500);
         run.stop();
-        vi.runAllTimers();
+        await vi.runAllTimersAsync();
         const stopped = store.getSnapshot();
         run.send();
-        vi.runAllTimers();
+        await vi.runAllTimersAsync();
         const finished = store.getSnapshot();
         const steps = resultSteps(finished.events, 2, lesson, 'React');
         run.reset();
         run.send();
-        vi.runAllTimers();
+        await vi.runAllTimersAsync();
 
         expect(stopped.status).toBe('cancelled');
         expect(finished.status).toBe('complete');

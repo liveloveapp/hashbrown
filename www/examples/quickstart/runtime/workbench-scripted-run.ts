@@ -1,47 +1,56 @@
 import type { WorkbenchStore } from './workbench';
 import type {
+  CustomSchemaResult,
   ExposeMarkdownResult,
   SchemaInteropResult,
 } from './workbench-local-script-results';
 import { workbenchScriptedPrompt } from './workbench-lesson-prompts';
 
-type LocalResult = SchemaInteropResult | ExposeMarkdownResult;
+type LocalResult =
+  CustomSchemaResult | SchemaInteropResult | ExposeMarkdownResult;
 
 /** Advance the actual parser at each tick, so cancellation stops future work. */
 export function createScriptedRun(
   store: WorkbenchStore,
   lesson: LocalResult['kind'],
-  script: () => Iterator<LocalResult>,
+  script: () => Iterator<LocalResult> | AsyncIterator<LocalResult>,
 ) {
+  let active: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const stop = () => {
-    if (timer === undefined) return;
+    if (!active) return;
+    active.abort();
+    active = undefined;
     clearTimeout(timer);
-    timer = undefined;
     store.settle('cancelled');
   };
   const send = () => {
-    if (timer !== undefined) return;
+    if (active) return;
+    const run = new AbortController();
+    active = run;
     store.send(workbenchScriptedPrompt(lesson));
     store.record('source', { source: 'scripted' });
     const frames = script();
-    const next = () => {
+    const next = async () => {
       try {
-        const frame = frames.next();
+        const pending = frames.next();
+        const frame = pending instanceof Promise ? await pending : pending;
+        if (run.signal.aborted) return;
         if (frame.done) {
-          timer = undefined;
+          active = undefined;
           store.settle('complete', 'stop');
           return;
         }
         timer = setTimeout(next, 420);
         store.record('parsed', frame.value);
       } catch {
+        if (run.signal.aborted) return;
         clearTimeout(timer);
-        timer = undefined;
+        active = undefined;
         store.settle('error');
       }
     };
-    next();
+    void next();
   };
   return { send, stop, reset: stop };
 }

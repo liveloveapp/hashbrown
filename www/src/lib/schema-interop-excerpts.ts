@@ -1,6 +1,6 @@
 import type { File, Points, Section } from './workbench-source-excerpts';
 
-/** Follow the actual stream boundaries and the lookup's independent account check. */
+/** Link the pickup comparison to the three validators and the timestamp checks. */
 export function schemaInteropExcerpts(
   sdk: Section,
   react: boolean,
@@ -10,45 +10,45 @@ export function schemaInteropExcerpts(
   const run = file('runtime/workbench-scripted-run.ts');
   return {
     prompt: run('Send the question', 'store.send('),
-    schema: runtime(
-      'Import Draft 7',
-      'const order = z',
-      's.fromJsonSchema',
-      'const draft =',
-      's.fromJsonSchema',
-    ),
-    parse: runtime(
-      'Read a partial argument',
-      'const start = push',
-      'const partial = resolve',
+    schema: file('runtime/workbench-custom-schema.ts')(
+      'Define the Skillet pickup',
+      'export const pickup',
+      '});',
+      's.custom',
+      'end: s.dateTime',
     ),
     validate: runtime(
-      'Validate the complete object',
-      'const end = push',
-      'lookup.validate(parsed.value)',
-      'const parsed =',
-      'lookup.validate(parsed.value)',
-    ),
-    handler: runtime(
-      'Check the original refinement',
-      'function handleOrder',
-      'return tool(',
-      'order.safeParse',
-      'return tool(',
+      'Refine the window with Zod',
+      'const timestamp = z',
+      "path: ['end']",
+      '.refine',
+      "path: ['end']",
     ),
     policy: runtime(
-      'Reject another account’s order',
-      'const other =',
-      'Unexpected order access.',
-      'lookup.validate(other)',
-      'handleOrder(other',
+      'Compare dates with ArkType',
+      'const arkPickup = type',
+      "relativePath: ['end']",
+      '.narrow',
+      "relativePath: ['end']",
+    ),
+    parse: runtime(
+      'Check each timestamp',
+      'async function compareTimestamp',
+      'return { label, skillet',
+      'await s.parseAsync(schema, text)',
+    ),
+    transform: runtime(
+      'Read the milliseconds',
+      'async function compareTimestamp',
+      'return { label, skillet',
+      'getUTCMilliseconds',
     ),
     render: sdk(
-      'Render the lookup result',
-      '</dl>',
-      'Lookup skipped.',
-      react ? 'result.decision' : 'order.decision',
-      'Lookup skipped.',
+      'Display each comparison',
+      react ? 'result.rows.map' : '@for (row of result().rows',
+      'row.ark',
+      'row.skillet',
+      'row.ark',
     ),
     cancel: run(
       'Stop the stream',

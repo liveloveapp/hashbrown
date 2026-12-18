@@ -61,7 +61,9 @@ Use `schema: orderResponse` in the same call. You can also pass the Skillet `sch
 
 ## Explore it in the workbench
 
-Try the [order lookup](/docs/angular/start/workbench) below. Both `ORD-1041` and `ORD-1099` match the pattern in the Draft 7 schema. Only `ORD-1041` passes the Zod account check and reaches the lookup. The workbench uses Zod for this check. With the ArkType schema above, Hashbrown calls ArkType before it runs your handler.
+Let's try a rule that needs two fields. In the [pickup window example](/docs/angular/start/workbench), Skillet, Zod and ArkType all reject a pickup that ends when it starts. Look at **Same instant** in the results to compare 9 a.m. Pacific with 5 p.m. UTC on December 18.
+
+The last two rows check individual timestamps. ArkType's `string.date.iso.parse` accepts a time without an offset as local time. If you need an explicit offset, check the string before converting it to a `Date`.
 
 <hb-workbench lesson="schema-interop">
 </hb-workbench>

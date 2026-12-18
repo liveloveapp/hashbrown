@@ -47,10 +47,26 @@ export const DOCS_DEMOS = {
       'Hashbrown Angular processes scripted AG-UI events in the browser. Each reply is matched to its subagent run ID. No provider request. Half-speed footage without narration.',
     dimensions: { width: 1600, height: 1000 },
   },
+  'canonical-workbench-custom-schema-react': {
+    title: 'React workbench: Custom schemas.',
+    caption:
+      'Skillet converts the pickup time to a Date and flags the end field when both times are equal.',
+    recording:
+      'Hashbrown React processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
+  'canonical-workbench-custom-schema-angular': {
+    title: 'Angular workbench: Custom schemas.',
+    caption:
+      'Skillet converts the pickup time to a Date and flags the end field when both times are equal.',
+    recording:
+      'Hashbrown Angular processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
+    dimensions: { width: 1600, height: 1000 },
+  },
   'canonical-workbench-schema-interop-react': {
     title: 'React workbench: Schema interop.',
     caption:
-      'The imported schema accepts both order IDs. The original Zod ownership check permits ORD-1041 and rejects ORD-1099.',
+      'Skillet, Zod and ArkType agree on the pickup windows. Only the ArkType parser accepts a local time. Zod and ArkType keep three fractional digits.',
     recording:
       'Hashbrown React processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
     dimensions: { width: 1600, height: 1000 },
@@ -58,7 +74,7 @@ export const DOCS_DEMOS = {
   'canonical-workbench-schema-interop-angular': {
     title: 'Angular workbench: Schema interop.',
     caption:
-      'The imported schema accepts both order IDs. The original Zod ownership check permits ORD-1041 and rejects ORD-1099.',
+      'Skillet, Zod and ArkType agree on the pickup windows. Only the ArkType parser accepts a local time. Zod and ArkType keep three fractional digits.',
     recording:
       'Hashbrown Angular processes scripted inputs in the browser. No provider request. Half-speed footage without narration.',
     dimensions: { width: 1600, height: 1000 },

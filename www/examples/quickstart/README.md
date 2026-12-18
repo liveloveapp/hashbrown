@@ -4,7 +4,7 @@
 
 The React `Workbench.tsx` and Angular `workbench.ts` entry points share a player. Each framework renders its own results. The default Generative UI lesson uses Hashbrown UI chat, the `readContext` browser tool, a trusted streaming `SummaryCard` and explicit revision-checked plan acceptance.
 
-The local server requires `OPENAI_API_KEY` and `OPENAI_MODEL` at startup. The eight scripted lessons use fixed inputs and run in the browser without sending any requests to a provider. Their browser tests and recordings can run without credentials.
+The local server requires `OPENAI_API_KEY` and `OPENAI_MODEL` at startup. The nine scripted lessons use fixed inputs and run in the browser without sending any requests to a provider. Their browser tests and recordings can run without credentials.
 
 ```sh
 npx nx workbench-serve www
@@ -91,14 +91,15 @@ memory and reset on refresh. No real device is controlled.
 
 ## Canonical workbench lessons
 
-Both frameworks offer 36 lessons on the shared host. Production recovery is the 37th lesson and uses a dedicated TypeScript/Postgres server for Live.
+Both frameworks offer 37 lessons on the shared host. Production recovery is the 38th lesson and uses a dedicated TypeScript/Postgres server for Live.
 
 - `?lesson=generative-ui`: real UI-chat, trusted SummaryCard, streamed props.
 - `?lesson=tool-grouping` groups successful server lookups and keeps the failed order visible with its error.
 - `?lesson=sources-attribution` deduplicates sources by ID and retains every provider attribution with its answer.
 - `?lesson=subagents` associates two Returns calls with their replies by run ID even when the second finishes first.
 - `?lesson=http-retries` honors a one-second Retry-After response on HTTP 429. A six-second wait exceeds the retry budget in the alternate Live scenario.
-- `?lesson=schema-interop` compares Skillet validation of imported Draft 7 with a Zod order ownership check.
+- `?lesson=custom-schema` uses `s.custom()` to check a pickup window after `s.dateTime()` converts both timestamps to dates.
+- `?lesson=schema-interop` compares the same pickup windows and timestamp inputs in Skillet, Zod and ArkType.
 - `?lesson=conversation-recovery` resolves a pending browser tool call from a carrier record without issuing a second label.
 - `?lesson=expose-markdown` streams a Markdown prop into an application-controlled renderer.
 - `?lesson=provider-code-execution` displays a scripted Code Interpreter call, its output and CSV metadata without running Python.
@@ -208,7 +209,7 @@ completion events may be paced only for filming; TypeSafe decisions arrive whole
 Replay reads immutable frames, never repeats a request or action, and disables
 handlers while rendering the captured Markdown or trusted view registry.
 
-All 36 hosted lessons (72 framework paths) are covered by `npx nx workbench-e2e www`.
+All 37 hosted lessons (74 framework paths) are covered by `npx nx workbench-e2e www`.
 The optional selected-lesson filter is also available for local verification.
 
 ### Canonical onboarding

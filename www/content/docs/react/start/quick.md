@@ -13,7 +13,7 @@ Generative UI means the model selects a component you expose and supplies schema
 
 <hb-diagram diagram="request-boundary"> </hb-diagram>
 
-Upgrading an existing app? See [Upgrade to v0.9](/docs/react/migrations/v0-9) for supported versions and breaking changes. If you’re testing 0.10, see the [0.10 migration guide](/docs/react/migrations/v0-10).
+Upgrading an existing app? Start with [Upgrade to v0.10](/docs/react/migrations/v0-10) for supported versions and breaking changes. If you’re on 0.8.x, [upgrade to v0.9](/docs/react/migrations/v0-9) first.
 
 ## Before we start
 

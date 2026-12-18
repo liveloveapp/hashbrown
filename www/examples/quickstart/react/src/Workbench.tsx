@@ -1,3 +1,4 @@
+import { CustomSchemaWorkbenchConversation } from './CustomSchemaWorkbench';
 import { SchemaInteropWorkbenchConversation } from './SchemaInteropWorkbench';
 import { ConversationRecoveryWorkbenchConversation } from './ConversationRecoveryWorkbench';
 import { ExposeMarkdownWorkbenchConversation } from './ExposeMarkdownWorkbench';
@@ -371,6 +372,8 @@ function liveClient({
 }: ReturnType<typeof getWorkbenchLesson>) {
   if (host === 'loopback') return ServerWorkbenchConversation;
   switch (id) {
+    case 'custom-schema':
+      return CustomSchemaWorkbenchConversation;
     case 'schema-interop':
       return SchemaInteropWorkbenchConversation;
     case 'conversation-recovery':

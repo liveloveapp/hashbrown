@@ -194,6 +194,7 @@ export const workbenchLessonIcons: Readonly<
   'system-instructions': 'scroll',
   'shared-state': 'braces',
   activities: 'activity',
+  'custom-schema': 'braces',
   'schema-interop': 'braces',
   'conversation-recovery': 'messages',
   'expose-markdown': 'scroll',

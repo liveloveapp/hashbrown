@@ -20,10 +20,15 @@ export function workbenchScriptedRecordingCues(
   duration: number,
 ): readonly WorkbenchRecordingCue[] | undefined {
   const complete = report.phases['firstComplete'];
+  if (report.lesson === 'custom-schema')
+    return [
+      [0, complete, 'Skillet converts 9 a.m. Pacific to 17:00 UTC.'],
+      [complete, duration / 2, 'The second window ends when it starts.'],
+    ];
   if (report.lesson === 'schema-interop')
     return [
-      [0, complete, 'Skillet validates both order IDs.'],
-      [complete, duration / 2, 'Zod rejects the unowned order.'],
+      [0, complete, 'All three reject a zero-minute pickup.'],
+      [complete, duration / 2, 'Only ArkType accepts local time.'],
     ];
   if (report.lesson === 'conversation-recovery')
     return [
@@ -68,8 +73,10 @@ export function workbenchScriptedRecordingCues(
 }
 
 const descriptions: Record<WorkbenchReleaseResult['kind'], string> = {
+  'custom-schema':
+    'Skillet converts the pickup time to a Date and flags the end field when both times are equal.',
   'schema-interop':
-    'The imported schema accepts both order IDs. The original Zod ownership check permits ORD-1041 and rejects ORD-1099.',
+    'Skillet, Zod and ArkType agree on the pickup windows. Only the ArkType parser accepts a local time. Zod and ArkType keep three fractional digits.',
   'conversation-recovery':
     'The restored call matches carrier label RL-1041 for order #1041. Resuming with this result runs zero browser tools.',
   'expose-markdown':

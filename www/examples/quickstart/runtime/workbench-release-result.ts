@@ -1,5 +1,7 @@
 import {
+  type CustomSchemaResult,
   type ExposeMarkdownResult,
+  isCustomSchemaResult,
   isExposeMarkdownResult,
   isSchemaInteropResult,
   type SchemaInteropResult,
@@ -39,6 +41,7 @@ export interface OrderRow {
 
 /** The limited fields displayed by the SDK clients and read-only player. */
 export type WorkbenchReleaseResult =
+  | CustomSchemaResult
   | SchemaInteropResult
   | ConversationRecoveryResult
   | ExposeMarkdownResult
@@ -66,6 +69,7 @@ export function isWorkbenchReleaseResult(
   value: unknown,
 ): value is WorkbenchReleaseResult {
   if (!value || typeof value !== 'object' || !('kind' in value)) return false;
+  if (value.kind === 'custom-schema') return isCustomSchemaResult(value);
   if (value.kind === 'schema-interop') return isSchemaInteropResult(value);
   if (value.kind === 'conversation-recovery')
     return isConversationRecoveryResult(value);

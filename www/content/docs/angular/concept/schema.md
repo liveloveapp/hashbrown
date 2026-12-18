@@ -232,6 +232,8 @@ Use `ctx.addIssue({ message, path })` for a validation failure. A path such as `
 
 When restoring a conversation, Hashbrown checks whether it can process the entire answer automatically before running a transform. One manual check anywhere in an object or array puts the whole answer on hold. In `s.anyOf()`, a known discriminator selects the branch to check. When several branches fit, every candidate has to allow automatic restoration. A parent can't override a manual child.
 
+What if a check needs two fields? In the [pickup window example](https://workbench.hashbrown.dev/angular.html?lesson=custom-schema), `s.dateTime()` converts both timestamps to dates. The object's `s.custom()` validator compares them and reports an issue on `end` when the window ends at the same time it starts.
+
 ### Import JSON Schema
 
 If your application already owns a JSON Schema document, convert it once with `s.fromJsonSchema()`. You can pass the result to a tool or use it as a structured response schema.

@@ -13,13 +13,13 @@ const source = (file: string) =>
 for (const sdk of ['angular', 'react'] as const) {
   test(
     sdk +
-      ' shows actual schema import, ownership refinement, and application-owned Markdown behavior',
+      ' shows actual pickup validation, timestamp conversion, and application-owned Markdown behavior',
     () => {
       const cases = [
-        ['schema-interop', 'schema', 's.fromJsonSchema'],
-        ['schema-interop', 'validate', 'lookup.validate'],
-        ['schema-interop', 'handler', 'order.safeParse'],
-        ['schema-interop', 'policy', 'handleOrder(other'],
+        ['schema-interop', 'schema', 's.custom'],
+        ['schema-interop', 'validate', '.refine'],
+        ['schema-interop', 'parse', 's.parseAsync'],
+        ['schema-interop', 'policy', '.narrow'],
         ['expose-markdown', 'component', 'exposeMarkdown('],
         ['expose-markdown', 'parse', 's.fromJsonAst'],
         ['expose-markdown', 'definition', '[^policy]:'],

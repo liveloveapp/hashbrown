@@ -918,13 +918,13 @@ test('local validation opens the captured arguments instead of an empty request 
   const ui = within(host);
 
   store.load(capture.events);
-  ui.getByRole('button', { name: /Rejects another order/ }).click();
+  ui.getByRole('button', { name: /Leaves off the offset/ }).click();
   ui.getByRole('button', { name: 'Inspect' }).click();
   ui.getByRole('button', { name: 'Raw events and inspector' }).click();
 
   expect(ui.queryByRole('tab', { name: 'Requests' })).toBeNull();
   expect(host.querySelector('.wb-inspection')?.textContent).toContain(
-    'ORD-1099',
+    'Local time',
   );
 });
 

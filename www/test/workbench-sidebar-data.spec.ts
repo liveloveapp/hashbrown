@@ -64,6 +64,7 @@ test('groups every lesson exactly once in sidebar order', () => {
         'structured-output',
         'streaming',
         'schemas',
+        'custom-schema',
         'schema-interop',
         'decisions',
         'shared-state',

@@ -8,44 +8,33 @@ import { createScriptedRun } from '../../runtime/workbench-scripted-run';
 import type { WorkbenchNavigation } from '../../runtime/workbench-view';
 import { useRecipeWorkbench } from './RecipeWorkbenchShell';
 
-/** Render the decision only once the lookup actually returns. */
+/** Compare the same pickup inputs across all three schema libraries. */
 export function SchemaInteropView({
   result,
 }: {
   readonly result: SchemaInteropResult;
 }) {
   return (
-    <>
-      <dl>
-        <div>
-          <dt>Order ID</dt>
-          <dd>{result.orderId || 'Required string'}</dd>
-        </div>
-        {result.stage !== 'schema' && (
-          <div>
-            <dt>Draft 7</dt>
-            <dd>{result.stage === 'parse' ? 'Incomplete' : 'Valid'}</dd>
-          </div>
-        )}
-        {result.decision && (
-          <div>
-            <dt>Account check</dt>
-            <dd>Passed</dd>
-          </div>
-        )}
-      </dl>
-      {result.decision && (
-        <p>
-          <strong>{result.decision}</strong>
-        </p>
-      )}
-      {result.blocked && (
-        <article data-status="failure">
-          <strong>{result.blocked} · Rejected</strong>
-          <p>Order belongs to another account. Lookup skipped.</p>
-        </article>
-      )}
-    </>
+    <table className="wb-pickup-comparison" aria-label="Pickup validation">
+      <thead>
+        <tr>
+          <th scope="col">Input</th>
+          <th scope="col">Skillet</th>
+          <th scope="col">Zod</th>
+          <th scope="col">ArkType</th>
+        </tr>
+      </thead>
+      <tbody>
+        {result.rows.map((row) => (
+          <tr key={row.label}>
+            <th scope="row">{row.label}</th>
+            <td data-different={row.skillet !== row.zod}>{row.skillet}</td>
+            <td>{row.zod}</td>
+            <td data-different={row.ark !== row.zod}>{row.ark}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

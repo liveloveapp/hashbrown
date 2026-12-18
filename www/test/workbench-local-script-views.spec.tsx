@@ -27,25 +27,21 @@ test('the exposed component derives its caret from the captured children and han
   expect(view.queryByRole('status')).toBeNull();
 });
 
-test('only validated lookup results display a decision', () => {
-  const frames = [...schemaInteropFrames()];
-  const view = render(<SchemaInteropView result={frames[1]} />);
+test('the pickup table reveals each comparison only at its recorded step', async () => {
+  const frames = [];
+  for await (const frame of schemaInteropFrames()) frames.push(frame);
+  const view = render(<SchemaInteropView result={frames[0]} />);
   onTestFinished(() => view.unmount());
 
-  expect(view.container.textContent).not.toContain('Eligible for return');
+  expect(
+    view.getAllByRole('columnheader').map((cell) => cell.textContent),
+  ).toEqual(['Input', 'Skillet', 'Zod', 'ArkType']);
+  expect(view.queryByText('Local time')).toBeNull();
+
   view.rerender(<SchemaInteropView result={frames[4]} />);
 
-  expect(view.container.textContent).toContain('Eligible for return');
-  expect(view.container.textContent).toContain('ORD-1099');
-});
-
-test('the rejected order has its own visible decision and reason', () => {
-  const result = [...schemaInteropFrames()][4];
-
-  const view = render(<SchemaInteropView result={result} />);
-  onTestFinished(() => view.unmount());
-
-  const rejection = view.container.querySelector('[data-status="failure"]');
-  expect(rejection?.textContent).toContain('ORD-1099');
-  expect(rejection?.textContent).toContain('another account');
+  expect(
+    view.getByRole('row', { name: /No offset Rejected Rejected Local time/ }),
+  ).toBeTruthy();
+  expect(view.getAllByText('123 ms')).toHaveLength(2);
 });

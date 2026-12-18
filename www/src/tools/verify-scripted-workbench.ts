@@ -93,7 +93,20 @@ export async function verifyScriptedWorkbench({
       );
     } else {
       const expected = {
-        'schema-interop': ['ORD-1041', 'Eligible for return', 'ORD-1099'],
+        'custom-schema': [
+          '9 to 11 a.m. · Valid',
+          '17:00:00.000Z',
+          'Choose an end time after the start time.',
+        ],
+        'schema-interop': [
+          'Skillet',
+          'Zod',
+          'ArkType',
+          '120 min',
+          'Invalid end',
+          'Local time',
+          '123 ms',
+        ],
         'conversation-recovery': [
           'Order #1041',
           'RL-1041',

@@ -1,5 +1,6 @@
 /** The checked, server-owned workbench lessons. */
 export type WorkbenchLessonId =
+  | 'custom-schema'
   | 'schema-interop'
   | 'conversation-recovery'
   | 'expose-markdown'
@@ -113,6 +114,7 @@ export const workbenchLessonGroups: readonly {
       'structured-output',
       'streaming',
       'schemas',
+      'custom-schema',
       'schema-interop',
       'decisions',
       'shared-state',
@@ -235,6 +237,14 @@ export const workbenchLessons: readonly WorkbenchLesson[] = [
     inspector: 'Schema',
     protocol: 'chat',
     endpoint: '/api/workbench/schemas',
+  },
+  {
+    id: 'custom-schema',
+    title: 'Custom schemas',
+    format: 'text',
+    protocol: 'scripted',
+    inspector: 'Requests',
+    endpoint: '',
   },
   {
     id: 'schema-interop',

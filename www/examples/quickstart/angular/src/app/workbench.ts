@@ -1,3 +1,4 @@
+import { CustomSchemaWorkbenchConversation } from './custom-schema-workbench';
 import { SchemaInteropWorkbenchConversation } from './schema-interop-workbench';
 import { ConversationRecoveryWorkbenchConversation } from './conversation-recovery-workbench';
 import { ExposeMarkdownWorkbenchConversation } from './expose-markdown-workbench';
@@ -367,6 +368,7 @@ export class WorkbenchConversation implements AfterViewInit {
   selector: 'app-workbench',
   imports: [
     RecordedWorkbench,
+    CustomSchemaWorkbenchConversation,
     SchemaInteropWorkbenchConversation,
     ConversationRecoveryWorkbenchConversation,
     ExposeMarkdownWorkbenchConversation,
@@ -392,6 +394,12 @@ export class WorkbenchConversation implements AfterViewInit {
   template: `@for (conversation of conversations(); track conversation.id) {
     @if (recorded(conversation.id)) {
       <app-recorded-workbench
+        [hidden]="conversation.id !== activeId()"
+        [active]="conversation.id === activeId()"
+        [navigation]="navigation(conversation.id)"
+      />
+    } @else if (lessonId === 'custom-schema') {
+      <app-custom-schema-workbench-conversation
         [hidden]="conversation.id !== activeId()"
         [active]="conversation.id === activeId()"
         [navigation]="navigation(conversation.id)"
