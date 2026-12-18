@@ -64,7 +64,10 @@ test.each(SDKS)(
             'proxy.conf.json',
           ];
     const mappings = [
-      ...files.map((file) => [file, `${sdk}/${file}`]),
+      ...files.map((file) => [
+        file.replace('first-plan-main', 'main'),
+        `${sdk}/${file}`,
+      ]),
       ['server.ts', 'server/server.ts'],
     ];
 
@@ -119,3 +122,31 @@ test.each(SDKS)(
     expect(instructions).toContain('two-step plan');
   },
 );
+
+test('both quickstarts scaffold a fresh app and teach an editable, multi-turn plan chat', () => {
+  for (const sdk of SDKS) {
+    const body = readDoc(sdk, ['start', 'quick'])?.body ?? '';
+
+    expect(body).toContain(
+      sdk === 'angular' ? '@angular/cli@22 new' : 'npm create vite',
+    );
+    expect(body).toContain('aria-label="Conversation"');
+    expect(body).toContain('message.content');
+    expect(body).toContain('Send message');
+    expect(body).toContain('Keep the first step');
+    expect(body).toContain('role="alert"');
+  }
+});
+
+test('component readers can build a chat or try a demo before the first diagram', () => {
+  for (const sdk of SDKS) {
+    const body = readDoc(sdk, ['concept', 'components'])?.body ?? '';
+
+    const intro = body.split('<hb-diagram')[0];
+
+    expect(intro).toContain(`<hb-next-step link="/docs/${sdk}/start/quick">`);
+    expect(intro).toContain(
+      `<hb-next-step link="/docs/${sdk}/start/workbench">`,
+    );
+  }
+});

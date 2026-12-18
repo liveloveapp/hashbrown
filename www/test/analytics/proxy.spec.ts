@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { expect, test, vi } from 'vitest';
 import {
   config,
@@ -117,4 +117,22 @@ test('proxy registers one waitUntil for a crawler and returns before it resolves
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   }
+});
+
+test('the old mixed-case launch slug redirects once and retains campaign parameters', () => {
+  const old = new NextRequest(
+    'https://hashbrown.dev/blog/2025-06-25-Hashbrown-launch?utm_source=community',
+  );
+  const event = { waitUntil: vi.fn() } as never;
+
+  const response = proxy(old, event);
+  const target = response.headers.get('location');
+
+  expect(response.status).toBe(308);
+  expect(target).toBe(
+    'https://hashbrown.dev/blog/2025-06-25-hashbrown-launch?utm_source=community',
+  );
+  expect(
+    proxy(new NextRequest(String(target)), event).headers.has('location'),
+  ).toBe(false);
 });

@@ -361,6 +361,12 @@ test('toPostHogInsight maps trends, filters and a breakdown', () => {
       kind: 'InsightVizNode',
       source: {
         kind: 'TrendsQuery',
+        properties: [
+          {
+            type: 'hogql',
+            key: expect.stringContaining('toStartOfHour(timestamp)'),
+          },
+        ],
         series: [
           {
             kind: 'EventsNode',
@@ -413,4 +419,41 @@ test('the sync client lists only saved insights', async () => {
   expect(requests).toEqual([
     '/insights/ {"saved":true,"limit":100,"offset":0}',
   ]);
+});
+
+test('browser reports exclude high-volume crawl windows while keeping dedicated AI traffic reports', () => {
+  const source = (event: string) =>
+    toPostHogInsight({
+      slug: 'traffic',
+      posthog_id: null,
+      kind: 'trends',
+      name: 'traffic',
+      description: 'test',
+      events: [{ event, math: 'total', properties: [] }],
+      interval: 'day',
+      date_from: '-30d',
+    }).query.source;
+
+  for (const event of [
+    '$pageview',
+    'docs:page_viewed',
+    'marketing:engaged_time',
+  ]) {
+    expect(source(event)).toMatchObject({
+      properties: [
+        {
+          type: 'hogql',
+          key: expect.stringContaining(
+            'uniqExact(properties.$pathname) >= 100',
+          ),
+        },
+      ],
+    });
+  }
+  for (const event of [
+    'marketing:ai_crawler_visit',
+    'marketing:ai_referral_visit',
+  ]) {
+    expect(source(event)).not.toHaveProperty('properties');
+  }
 });

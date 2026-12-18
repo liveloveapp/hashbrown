@@ -11,6 +11,27 @@ Generative UI lets a model choose from components your application already owns.
 
 Use it when different requests need different presentations: a product comparison, a summary card, or a small dashboard. If every answer uses the same layout, [structured output](/docs/angular/concept/structured-output) is often enough. Start with one useful component, then grow the catalog when the feature needs another way to present information.
 
+<hb-next-steps>
+  <hb-next-step link="/docs/angular/start/quick">
+    <div>
+      <hb-code />
+    </div>
+    <div>
+      <h4>Build an Angular chat</h4>
+      <p>Stream a plan into a card, then ask the model to change one step.</p>
+    </div>
+  </hb-next-step>
+  <hb-next-step link="/docs/angular/start/workbench">
+    <div>
+      <hb-components />
+    </div>
+    <div>
+      <h4>Try the workbench</h4>
+      <p>Replay the example in your browser without an API key.</p>
+    </div>
+  </hb-next-step>
+</hb-next-steps>
+
 <hb-diagram diagram="concept-trusted-components"> </hb-diagram>
 
 ## Expose a useful summary card

@@ -22,7 +22,7 @@ test('a docs card shows the heading, description and SDK', () => {
   expect(content).toEqual({
     title: 'React Quickstart',
     subtitle: [
-      'Generate a two-step plan in an ordinary app using one trusted component and a streaming endpoint.',
+      'Build a working chat with streaming plan cards, follow-up questions, and a retry button.',
       'React docs · hashbrown.dev',
     ],
   });

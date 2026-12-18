@@ -81,6 +81,15 @@ export function matchesProxyPath(pathname: string): boolean {
  * delayed or altered.
  */
 export function proxy(request: NextRequest, event: NextFetchEvent) {
+  // Config redirects match case-insensitively and would also redirect the target.
+  if (
+    /^\/blog\/2025-06-25-Hashbrown-launch\/?$/.test(request.nextUrl.pathname)
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/blog/2025-06-25-hashbrown-launch';
+    return NextResponse.redirect(url, 308);
+  }
+
   const response = NextResponse.next();
 
   try {
