@@ -170,15 +170,21 @@ export async function executePhases(
     );
   };
   for (let i = 0; i < phases.length;) {
-    // NuGet and npm prepare independent temporary installations. Later
-    // checks share read-only inputs and own separate evidence directories.
-    // Keep the published release sequence strictly serial.
-    const pair =
+    // After both installations and initial qualification, the four PR
+    // proofs read the same immutable inputs with independent evidence.
+    // Never overlap preparation, proof and final qualification stages.
+    const groups = [
+      ['candidate', 'npm'],
+      ['docs', 'upgrade', 'smoke', 'regressions'],
+      ['docs', 'upgrade'],
+      ['smoke', 'regressions'],
+    ];
+    const group =
       report.profile === 'pr' &&
-      ((phases[i].name === 'candidate' && phases[i + 1]?.name === 'npm') ||
-        (phases[i].name === 'docs' && phases[i + 1]?.name === 'upgrade') ||
-        (phases[i].name === 'smoke' && phases[i + 1]?.name === 'regressions'));
-    const batch = phases.slice(i, i + (pair ? 2 : 1));
+      groups.find((names) =>
+        names.every((name, offset) => phases[i + offset]?.name === name),
+      );
+    const batch = phases.slice(i, i + (group ? group.length : 1));
     i += batch.length;
     const results = await Promise.allSettled(batch.map(execute));
     // There is only one ledger writer, even on timeout or child failure.

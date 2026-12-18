@@ -205,3 +205,15 @@ test('website gets an isolated runner exactly when the graph includes its target
   expect(validationLanes(['www:lint'])).toEqual(['projects', 'website']);
   expect(validationLanes(['www-other:test'])).toEqual(['projects']);
 });
+
+test('ATC end-to-end validation runs exactly once for any selected project target', () => {
+  const tasks = ['atc-e2e:e2e:ci', 'atc-e2e:typecheck', 'atc-e2e:test'];
+
+  const lanes = validationLanes(tasks);
+
+  expect(lanes).toEqual(['projects', 'atc']);
+  expect(validationLanes(['atc-e2e:lint'])).toEqual(lanes);
+  expect(validationLanes(['atc:build', 'atc-e2e-other:test'])).toEqual([
+    'projects',
+  ]);
+});

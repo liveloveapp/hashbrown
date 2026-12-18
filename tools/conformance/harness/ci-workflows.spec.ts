@@ -371,7 +371,7 @@ test('full source .NET browser qualification has its own selected pinned uncache
     step.run?.includes('npx nx provider-e2e'),
   );
   expect(sourceRun?.run).toBe(
-    'npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/6',
+    'npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4 --workers=2',
   );
   expect(scripts).not.toMatch(
     /--grep|--project|--retries|--timeout|--smoke|--pilot|--regressions|live-provider|nx affected/,
@@ -648,7 +648,15 @@ test('CI and npm jobs isolate the current SDK from the exact historical SDK', ()
       'cache-dependency-path',
       'dotnet-version',
     ]);
-    expect(setup.with.cache).toBe(true);
+    expect(setup.with.cache).toBe(
+      job === validation.jobs.validation
+        ? "${{ matrix.lane == 'projects' || matrix.lane == 'runtime' }}"
+        : job === validation.jobs['candidate-cold-recovery'] ||
+            job === validation.jobs['dotnet-package'] ||
+            job === validation.jobs['dotnet-source-browser']
+          ? "${{ github.job != 'candidate-cold-recovery' }}"
+          : true,
+    );
     expect(setup.with['cache-dependency-path'].trim().split(/\r?\n/)).toEqual(
       dependencyPaths[index],
     );
@@ -657,7 +665,9 @@ test('CI and npm jobs isolate the current SDK from the exact historical SDK', ()
     jobs[0].steps.find(
       (step: { uses?: string }) => step.uses === 'actions/setup-dotnet@v6',
     ).if,
-  ).toBe("matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'");
+  ).toBe(
+    "matrix.lane != 'website' && matrix.lane != 'atc' && steps.setup.outputs.dotnet == 'true'",
+  );
   for (const name of [
     'Start PostgreSQL for .NET contracts',
     'Stop PostgreSQL',
@@ -666,7 +676,7 @@ test('CI and npm jobs isolate the current SDK from the exact historical SDK', ()
       (step: { name?: string }) => step.name === name,
     ).if;
     expect(condition).toContain(
-      "matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'",
+      "matrix.lane != 'website' && matrix.lane != 'atc' && steps.setup.outputs.dotnet == 'true'",
     );
   }
 });
@@ -857,7 +867,7 @@ test('every independent browser shard and the full inventory check are mandatory
     const shards =
       id === 'candidate-cold-recovery'
         ? [1, 2, 3, 4, 5, 6, 7, 8]
-        : [1, 2, 3, 4, 5, 6];
+        : [1, 2, 3, 4];
     expect(jobs[id].strategy).toEqual({
       'fail-fast': false,
       matrix: { shard: shards },
@@ -928,10 +938,18 @@ test('website and starter runners preserve the entire affected target set and br
     (step) => step.name === 'Validate affected projects',
   );
 
+  const atc = steps.find(
+    (step) => step.name === 'Validate ATC end-to-end project',
+  );
+  expect(atc?.if).toBe("matrix.lane == 'atc'");
+  expect(atc?.run).toContain('npx nx run-many -t ' + targets + ' -p atc-e2e ');
+  expect(
+    steps.find((s) => s.name === 'Install and check Playwright Chromium')?.if,
+  ).toContain('"atc"');
   expect(website?.if).toBe("matrix.lane == 'website'");
   expect(website?.run).toContain('npx nx run-many -t ' + targets + ' -p www');
   expect(projects?.run).toContain(
-    'npx nx affected -t ' + targets + ' --exclude=dotnet-starter,www',
+    'npx nx affected -t ' + targets + ' --exclude=dotnet-starter,www,atc-e2e',
   );
   expect(
     steps.find((step) => step.name === 'Install and check Playwright Chromium')

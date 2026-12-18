@@ -21,6 +21,7 @@ export interface RoutedEndpoint {
 export async function withRoutedEndpoint<T>(
   initialTarget: string,
   use: (endpoint: RoutedEndpoint) => Promise<T>,
+  signal?: AbortSignal,
 ): Promise<T> {
   let target = initialTarget;
   const requests: string[] = [];
@@ -53,6 +54,8 @@ export async function withRoutedEndpoint<T>(
       const body = Buffer.concat(chunks);
       if (destination.pathname === '/run') requests.push(body.toString('utf8'));
       const upstream = upstreamRequest(destination, {
+        // The scenario can expire while Playwright is still closing the page.
+        signal,
         method: request.method,
         headers: {
           'Content-Type': request.headers['content-type'] ?? 'application/json',
@@ -119,7 +122,16 @@ export async function withRoutedEndpoint<T>(
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
+  const closed = once(server, 'close');
+  // Stop accepting connections before cancelling upstream. A browser can
+  // otherwise reconnect while its page is still closing at the deadline.
+  const stop = () => {
+    server.close();
+    server.closeAllConnections();
+  };
+  signal?.addEventListener('abort', stop, { once: true });
   try {
+    signal?.throwIfAborted();
     return await use({
       url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/run`,
       requests,
@@ -130,7 +142,8 @@ export async function withRoutedEndpoint<T>(
       },
     });
   } finally {
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    signal?.removeEventListener('abort', stop);
+    if (server.listening) stop();
+    await closed;
   }
 }

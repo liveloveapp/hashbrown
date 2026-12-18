@@ -35,15 +35,6 @@ var observedJournal = new FixtureNativeJournal(realJournal, nativeGate, liveAppr
 var journal = System.Reflection.DispatchProxy.Create<INativeSessionJournal, LiveProofFaultJournal>();
 var recorder = (LiveProofFaultJournal)(object)journal;
 recorder.Target = observedJournal; recorder.Real = realJournal; recorder.Proof = proof; recorder.Fault = fault;
-using var gate = new FixtureLiveGate("native-approval", approval: proof);
-using var transport = new GenuineApprovalTransport(fault == "browser-held-hung" ? Timeout.Infinite : fault == "browser-held-slow" ? 31_000 : 0, fault == "browser-held-slow" ? 5_000 : 0);
-using var nativeHttp = new HttpClient(new FixtureLiveHttpHandler(gate, "gpt-4.1-mini", "responses", transport));
-var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> {
-    ["Provider"] = "openai", ["ModelApi"] = "responses", ["Model"] = "gpt-4.1-mini", ["ModelEndpoint"] = "https://api.openai.com/v1/", ["ApiKey"] = "unit-only-no-service-key"
-}).Build();
-using var model = ProviderFactory.Create(configuration, new ProviderClientComposition(_ => throw new Exception("LIVE_PROOF_CREDENTIAL_ACQUISITION_FORBIDDEN"), nativeHttp));
-using var policy = new FixtureLiveModelClient(model, gate);
-using var client = new ResultContainerRecorder(policy);
 try
 {
     await journal.InitializeAsync();
@@ -53,6 +44,16 @@ try
       CREATE TABLE "{schema}".fixture_effects(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,effect_id text NOT NULL,code text NOT NULL);
       """)) await command.ExecuteNonQueryAsync();
     NativeSessionEndpointConfiguration.Configure(builder.Services, "native", journal, catalog, _ => "alice");
+    // Schema setup belongs to startup, outside the browser scenario deadline.
+    using var gate = new FixtureLiveGate("native-approval", approval: proof);
+    using var transport = new GenuineApprovalTransport(fault == "browser-held-hung" ? Timeout.Infinite : fault == "browser-held-slow" ? 31_000 : 0, fault == "browser-held-slow" ? 5_000 : 0);
+    using var nativeHttp = new HttpClient(new FixtureLiveHttpHandler(gate, "gpt-4.1-mini", "responses", transport));
+    var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> {
+        ["Provider"] = "openai", ["ModelApi"] = "responses", ["Model"] = "gpt-4.1-mini", ["ModelEndpoint"] = "https://api.openai.com/v1/", ["ApiKey"] = "unit-only-no-service-key"
+    }).Build();
+    using var model = ProviderFactory.Create(configuration, new ProviderClientComposition(_ => throw new Exception("LIVE_PROOF_CREDENTIAL_ACQUISITION_FORBIDDEN"), nativeHttp));
+    using var policy = new FixtureLiveModelClient(model, gate);
+    using var client = new ResultContainerRecorder(policy);
     var agent = NativeSessionAgentFactory.Create(client, "native", [function], catalog, accessor);
     await using var app = builder.Build(); app.UseCors(); app.UseAuthentication(); app.UseAuthorization();
     if (fault is "browser-held" or "browser-held-slow" or "browser-held-hung") app.Use(async (context, next) =>

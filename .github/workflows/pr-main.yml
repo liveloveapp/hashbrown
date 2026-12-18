@@ -136,13 +136,14 @@ jobs:
         run: npx nx install pydantic-ai-recipe-conformance
 
       - name: Setup .NET for affected integration
-        if: matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'
+        if: matrix.lane != 'website' && matrix.lane != 'atc' && steps.setup.outputs.dotnet == 'true'
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
         with:
           dotnet-version: '10.0.405'
-          cache: true
+          # Starter and example jobs may never populate the global NuGet folder.
+          cache: ${{ matrix.lane == 'projects' || matrix.lane == 'runtime' }}
           cache-dependency-path: |
             tools/conformance/dotnet/packages.lock.json
             packages/dotnet/packages.lock.json
@@ -151,7 +152,7 @@ jobs:
             tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json
 
       - name: Start PostgreSQL for .NET contracts
-        if: matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'
+        if: matrix.lane != 'website' && matrix.lane != 'atc' && steps.setup.outputs.dotnet == 'true'
         shell: bash
         env:
           PG_CONTAINER: hashbrown-postgres
@@ -179,7 +180,7 @@ jobs:
 
       - name: Cache Playwright browsers
         id: browsers
-        if: contains(fromJSON('["projects","examples","starter","website"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
+        if: contains(fromJSON('["projects","examples","starter","website","atc"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
@@ -191,7 +192,7 @@ jobs:
         run: echo "Restored pinned browsers"
 
       - name: Install and check Playwright Chromium
-        if: contains(fromJSON('["projects","examples","starter","website"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
+        if: contains(fromJSON('["projects","examples","starter","website","atc"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -253,7 +254,11 @@ jobs:
         env:
           NX_VERBOSE_LOGGING: 'true'
           HASHBROWN_RUNTIME_PARTITION: projects
-        run: npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e --exclude=dotnet-starter,www --parallel=3
+        run: npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e --exclude=dotnet-starter,www,atc-e2e --parallel=3
+
+      - name: Validate ATC end-to-end project
+        if: matrix.lane == 'atc'
+        run: npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p atc-e2e --parallel=3
 
       - name: Validate website
         if: matrix.lane == 'website'
@@ -302,7 +307,7 @@ jobs:
         run: npx tsx tools/conformance/harness/run-browser-suites.ts "$RUNNER_TEMP/ci-tasks.json"
 
       - name: Stop PostgreSQL
-        if: always() && matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'
+        if: always() && matrix.lane != 'website' && matrix.lane != 'atc' && steps.setup.outputs.dotnet == 'true'
         run: docker rm --force hashbrown-postgres || true
 
       - name: Upload runtime smoke diagnostics
@@ -352,7 +357,8 @@ jobs:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
         with:
           dotnet-version: '10.0.405'
-          cache: true
+          # Cold candidates restore only to private, deliberately empty roots.
+          cache: ${{ github.job != 'candidate-cold-recovery' }}
           cache-dependency-path: |
             tools/conformance/dotnet/packages.lock.json
             packages/dotnet/packages.lock.json
@@ -494,7 +500,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4]
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
       HASHBROWN_DOTNET_HOST_MODE: 'source'
@@ -520,7 +526,7 @@ jobs:
         run: *start-postgres
 
       - name: Run uncached source browser shard
-        run: npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/6
+        run: npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4 --workers=2
 
       - name: Upload actual source browser inventory and diagnostics
         if: always()

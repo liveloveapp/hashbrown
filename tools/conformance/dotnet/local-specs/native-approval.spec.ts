@@ -16,7 +16,10 @@ import { publicChildEnvironment } from '../harness/live-configuration';
 import { runLiveNativeApprovalScenario } from '../harness/live-native-approval-scenario';
 import { startLiveStaticServer } from '../harness/live-static-server';
 import { expectNativeRunCapture } from '../harness/native-wire';
-import { withRoutedEndpoint } from '../harness/routed-endpoint';
+import {
+  type RoutedEndpoint,
+  withRoutedEndpoint,
+} from '../harness/routed-endpoint';
 
 for (const mode of ['browser-held', 'browser-held-slow', 'browser-held-hung'])
   test(`genuine native approval browser ${mode} ${mode === 'browser-held-hung' ? 'aborts at the authoritative deadline without a successful terminal' : 'accepts successful terminal before HTTP EOF and rejects damaged captures'}`, async ({
@@ -112,7 +115,7 @@ for (const mode of ['browser-held', 'browser-held-slow', 'browser-held-hung'])
           const close = () => void page.close().catch(() => undefined);
           signal.addEventListener('abort', close, { once: true });
           try {
-            await withRoutedEndpoint(url, async (endpoint) => {
+            const runScenario = async (endpoint: RoutedEndpoint) => {
               captures = endpoint.responses;
               requests = endpoint.requests;
               await runLiveNativeApprovalScenario(
@@ -161,7 +164,8 @@ for (const mode of ['browser-held', 'browser-held-slow', 'browser-held-hung'])
                 usageCompleteCalls: 3,
                 usageIncompleteCalls: 0,
               });
-            });
+            };
+            await withRoutedEndpoint(url, runScenario, signal);
           } finally {
             signal.removeEventListener('abort', close);
           }
