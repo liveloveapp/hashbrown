@@ -132,3 +132,18 @@ test('bounded diagram groups audit every page once at desktop and mobile widths'
   }
   expect(diagramAuditGroups(['only'])).toHaveLength(2);
 });
+
+test('remote diagram auditing uses three balanced batches per width with the full ordered inventory', () => {
+  const pages = Object.freeze(Array.from({ length: 104 }, (_, i) => i));
+
+  const groups = diagramAuditGroups(pages, 'deployed');
+
+  expect(groups).toHaveLength(6);
+  for (const width of [1440, 320]) {
+    const batches = groups.filter((group) => group.width === width);
+    expect(batches.map((group) => group.pages.length)).toEqual([35, 35, 34]);
+    expect(batches.flatMap((group) => group.pages)).toEqual(pages);
+  }
+  expect(diagramAuditGroups([], 'deployed')).toEqual([]);
+  expect(diagramAuditGroups(['one'], 'deployed')).toHaveLength(2);
+});

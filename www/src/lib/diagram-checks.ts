@@ -102,12 +102,17 @@ export function diagramNavigationIssue(
   return `Diagram navigation left audited origin ${origin}; received ${url.origin}${url.pathname}`;
 }
 
-/** Use up to two independent contexts per width, preserving report order. */
-export function diagramAuditGroups<T>(pages: readonly T[]) {
-  const middle = Math.ceil(pages.length / 2);
+/** Audit both widths in order. Use an extra context per width to overlap network waits on deployed docs. */
+export function diagramAuditGroups<T>(
+  pages: readonly T[],
+  mode: 'local' | 'deployed' = 'local',
+) {
+  const count = mode === 'deployed' ? 3 : 2;
+  const size = Math.ceil(pages.length / count);
+  const batches = Array.from({ length: count }, (_, i) =>
+    pages.slice(i * size, (i + 1) * size),
+  ).filter((batch) => batch.length);
   return [1440, 320].flatMap((width) =>
-    [pages.slice(0, middle), pages.slice(middle)]
-      .filter((batch) => batch.length)
-      .map((batch) => ({ width, pages: batch })),
+    batches.map((batch) => ({ width, pages: batch })),
   );
 }
