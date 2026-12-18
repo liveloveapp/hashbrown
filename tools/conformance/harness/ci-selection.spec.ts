@@ -201,13 +201,7 @@ test('website gets an isolated runner exactly when the graph includes its target
 
   const lanes = validationLanes(tasks);
 
-  expect(lanes).toEqual([
-    'projects',
-    'website',
-    'approval',
-    'recovery',
-    'sessions',
-  ]);
+  expect(lanes).toEqual(['projects', 'website', 'runtime']);
   expect(validationLanes(['www:lint'])).toEqual(['projects', 'website']);
   expect(validationLanes(['www-other:test'])).toEqual(['projects']);
 });

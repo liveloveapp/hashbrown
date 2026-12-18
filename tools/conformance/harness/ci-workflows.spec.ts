@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { parse } from 'yaml';
 import { selectCiSetup } from './ci-selection';
 
@@ -226,7 +226,11 @@ test('candidate cold recovery uses existing affected selection in an independent
   expect(steps.some((step) => step.run === 'npm ci')).toBe(true);
   const scripts = steps.map((step) => step.run ?? '').join('\n');
   expect(scripts).toContain('postgres:18');
-  expect(scripts).toContain('hashbrown-postgres-cold');
+  expect(job.steps).toContainEqual(
+    expect.objectContaining({
+      env: { PG_CONTAINER: 'hashbrown-postgres-cold' },
+    }),
+  );
   expect(scripts).toContain('npx playwright install chromium');
   expect(scripts).toContain('candidate-consumer/ci.mjs');
   expect(scripts).toContain('--evidence=');
@@ -351,16 +355,20 @@ test('full source .NET browser qualification has its own selected pinned uncache
   expect(steps.some((step) => step.run === 'npm ci')).toBe(true);
   const scripts = steps.map((step) => step.run ?? '').join('\n');
   expect(scripts).toContain('postgres:18');
-  expect(scripts).toContain('--name hashbrown-postgres-source');
+  expect(job.steps).toContainEqual(
+    expect.objectContaining({
+      env: { PG_CONTAINER: 'hashbrown-postgres-source' },
+    }),
+  );
   expect(scripts).toContain(
-    'docker exec hashbrown-postgres-source pg_isready -U postgres',
+    'docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres',
   );
   expect(scripts).toContain('npx playwright install chromium');
   const sourceRun = steps.find((step) =>
     step.run?.includes('npx nx provider-e2e'),
   );
   expect(sourceRun?.run).toBe(
-    'npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4',
+    'npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/6',
   );
   expect(scripts).not.toMatch(
     /--grep|--project|--retries|--timeout|--smoke|--pilot|--regressions|live-provider|nx affected/,
@@ -646,7 +654,18 @@ test('CI and npm jobs isolate the current SDK from the exact historical SDK', ()
     jobs[0].steps.find(
       (step: { uses?: string }) => step.uses === 'actions/setup-dotnet@v6',
     ).if,
-  ).toBe("steps.setup.outputs.dotnet == 'true'");
+  ).toBe("matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'");
+  for (const name of [
+    'Start PostgreSQL for .NET contracts',
+    'Stop PostgreSQL',
+  ]) {
+    const condition = jobs[0].steps.find(
+      (step: { name?: string }) => step.name === name,
+    ).if;
+    expect(condition).toContain(
+      "matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'",
+    );
+  }
 });
 
 test('cold artifact upload preserves hidden allowlisted receipts without broadening other uploads', () => {
@@ -832,12 +851,16 @@ test('every independent browser shard and the full inventory check are mandatory
   const groups = ['candidate-cold-recovery', 'dotnet-source-browser'];
 
   for (const id of groups) {
+    const shards =
+      id === 'candidate-cold-recovery'
+        ? [1, 2, 3, 4, 5, 6, 7, 8]
+        : [1, 2, 3, 4, 5, 6];
     expect(jobs[id].strategy).toEqual({
       'fail-fast': false,
-      matrix: { shard: [1, 2, 3, 4] },
+      matrix: { shard: shards },
     });
     expect(JSON.stringify(jobs[id].steps)).toContain(
-      '--shard=${{ matrix.shard }}/4',
+      '--shard=${{ matrix.shard }}/' + shards.length,
     );
     expect(jobs[id]['continue-on-error']).toBeUndefined();
   }
@@ -911,4 +934,126 @@ test('website and starter runners preserve the entire affected target set and br
     steps.find((step) => step.name === 'Install and check Playwright Chromium')
       ?.if,
   ).toContain('"website"');
+});
+
+test('each PostgreSQL runner pulls the same immutable image and fails closed on registry or startup failure', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const steps = [
+    'validation',
+    'dotnet-package',
+    'candidate-cold-recovery',
+    'dotnet-source-browser',
+  ].map((key) =>
+    jobs[key].steps.find(
+      (step: { name?: string }) =>
+        step.name?.startsWith('Start ') && step.name.includes('PostgreSQL'),
+    ),
+  );
+  const run = steps[0].run;
+  const simulate = (failure: string) =>
+    spawnSync(
+      'bash',
+      [
+        '-c',
+        `
+    docker() {
+      echo "$*"
+      case "$1" in
+        pull) [[ "$FAIL" != both && ( "$FAIL" != first || "$2" == public.ecr.aws/* ) ]] ;;
+        run) [[ "$FAIL" != start ]] ;;
+        exec) return 0 ;;
+        *) return 1 ;;
+      esac
+    }
+    ${run}
+  `,
+      ],
+      { encoding: 'utf8', env: { PG_CONTAINER: 'fixture', FAIL: failure } },
+    );
+
+  const direct = simulate('none');
+  const fallback = simulate('first');
+  const unavailable = simulate('both');
+  const startup = simulate('start');
+
+  expect(steps.map((step) => step.env.PG_CONTAINER)).toEqual([
+    'hashbrown-postgres',
+    'hashbrown-postgres',
+    'hashbrown-postgres-cold',
+    'hashbrown-postgres-source',
+  ]);
+  expect(steps.every((step) => step.run === run)).toBe(true);
+  expect(direct.status).toBe(0);
+  expect(direct.stdout).not.toContain('public.ecr.aws');
+  expect(fallback.status).toBe(0);
+  const [primary, mirror, launch, ready] = fallback.stdout.trim().split('\n');
+  expect(primary).toMatch(
+    /^pull docker.io\/library\/postgres:18@sha256:[a-f0-9]{64}$/,
+  );
+  expect(mirror).toBe(primary.replace('docker.io', 'public.ecr.aws/docker'));
+  expect(launch).toContain('--pull=never --name fixture');
+  expect(launch.endsWith(mirror.slice(5))).toBe(true);
+  expect(ready).toBe('exec fixture pg_isready -h 127.0.0.1 -U postgres');
+  expect(unavailable.status).not.toBe(0);
+  expect(unavailable.stdout).not.toContain('run ');
+  expect(startup.status).not.toBe(0);
+  expect(startup.stdout).not.toContain('exec ');
+});
+
+test('the runtime job requires its shared build and all three isolated partitions even if one fails', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const step = jobs.validation.steps.find(
+    (s: { name?: string }) => s.name === 'Validate runtime partitions',
+  );
+  const simulate = (fail: string) =>
+    spawnSync(
+      'bash',
+      [
+        '-c',
+        `
+    docker() { echo "$*"; }
+    npx() {
+      echo "$* \${HASHBROWN_RUNTIME_PARTITION:-build} $DOTNET_TEST_POSTGRES"
+      [[ "$FAIL" != "\${HASHBROWN_RUNTIME_PARTITION:-build}" ]]
+    }
+    ${step.run}
+  `,
+      ],
+      {
+        encoding: 'utf8',
+        env: {
+          DOTNET_TEST_POSTGRES: jobs.validation.env.DOTNET_TEST_POSTGRES,
+          FAIL: fail,
+        },
+      },
+    );
+
+  expect(step.if).toBe("matrix.lane == 'runtime'");
+  expect(step['continue-on-error']).toBeUndefined();
+  const buildFailed = simulate('build');
+  expect(buildFailed.status).not.toBe(0);
+  expect(buildFailed.stdout).not.toContain('test-runtime');
+  for (const failure of ['none', 'approval', 'recovery', 'sessions']) {
+    const result = simulate(failure);
+    expect(result.status).toBe(failure === 'none' ? 0 : 1);
+    const rows = result.stdout.trim().split('\n');
+    expect(rows[0]).toContain('nx build dotnet-conformance');
+    expect(
+      rows.filter((row) => row.startsWith('nx test-runtime')),
+    ).toHaveLength(3);
+    for (const lane of ['approval', 'recovery', 'sessions']) {
+      expect(rows).toContain(
+        'exec hashbrown-postgres createdb -U postgres runtime_' + lane,
+      );
+      expect(rows).toContain(
+        'nx test-runtime dotnet-conformance --excludeTaskDependencies ' +
+          lane +
+          ' ' +
+          jobs.validation.env.DOTNET_TEST_POSTGRES.replace(
+            'Database=postgres',
+            'Database=runtime_' + lane,
+          ),
+      );
+    }
+  }
 });

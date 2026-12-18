@@ -109,3 +109,25 @@ test('website e2e requires both built-site reports and Workbench verification in
     'tsx www/src/tools/diagram-report.ts',
   ]);
 });
+
+test('production requires successful CI and deploys the checked main revision', () => {
+  const project = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'),
+  );
+  const source = readFileSync(
+    resolve(import.meta.dirname, '../../.github/workflows/pr-main.yml'),
+    'utf8',
+  );
+
+  const production = source
+    .split('\n  production:\n')[1]
+    .split('\n    secrets:')[0];
+
+  expect(production).toContain('needs: [ci, targets]');
+  expect(production).toContain("needs.ci.result == 'success'");
+  expect(production).toContain("github.ref == 'refs/heads/main'");
+  expect(production).toContain('ref: ${{ github.sha }}');
+  expect(project.targets.test.inputs).toContain(
+    '{workspaceRoot}/.github/workflows/pr-main.yml',
+  );
+});

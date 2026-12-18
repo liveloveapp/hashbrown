@@ -1172,6 +1172,7 @@ try {
 });
 
 for (const [left, right, next] of [
+  ['candidate', 'npm', 'initial-qualification'],
   ['docs', 'upgrade', 'smoke'],
   ['smoke', 'regressions', 'final-qualification'],
 ]) {
@@ -1204,3 +1205,35 @@ for(const fail of [a,b,'none']) {
     expect(result.trim().split('\n').at(-1)).toBe('passed');
   });
 }
+
+test('only PR regressions split and both framework proofs must match the exact package and all six passing identities', () => {
+  const result = probe(`
+await import('tsx');
+const {acceptancePlan}=await import(${JSON.stringify(`file://${resolve('tools/conformance/dotnet/nuget-consumer/run.mjs')}`)});
+const {joinRegressionReports}=await import(${JSON.stringify(`file://${resolve('tools/conformance/dotnet/nuget-consumer/browser-runner.mjs')}`)});
+const {expectedPackageIdentities}=await import(${JSON.stringify(`file://${resolve('tools/conformance/dotnet/harness/package-reporter.ts')}`)});
+const plan=profile=>acceptancePlan('/tmp/current.json','/tmp/npm.json',profile).filter(p=>p.argv.includes('--split-frameworks')).map(p=>p.name);
+const expected=expectedPackageIdentities('regressions');
+const reports=['react','angular'].map(framework=>{
+ const rows=expected.filter(i=>i[0]===framework);
+ return {status:'passed',descriptor:'sha',npmMetadata:'npm',diagnostics:[],expected:rows,outcomes:rows.map(identity=>({identity,status:'passed',expectedStatus:'passed',retry:0,errors:[]}))};
+});
+assert.deepEqual(plan('pr'),['regressions']);
+assert.deepEqual(plan('full'),[]);
+const join=rows=>joinRegressionReports(rows,'sha','npm');
+assert.deepEqual(join(reports).expected,expected);
+assert.equal(join(reports).outcomes.length,6);
+assert.throws(()=>join(reports.slice(1)));
+assert.throws(()=>join([reports[0],reports[0]]));
+for(const change of [
+ r=>r.status='failed',r=>r.descriptor='other',r=>r.npmMetadata='other',r=>r.diagnostics.push('fault'),
+ r=>r.outcomes.pop(),r=>r.outcomes[0].retry++,r=>r.outcomes[0].status='skipped',r=>r.outcomes[0].expectedStatus='failed',r=>r.outcomes[0].errors.push('fault')
+]){
+ const changed=structuredClone(reports);
+ change(changed[1]);
+ assert.throws(()=>join(changed));
+}
+`);
+
+  expect(result.trim()).toBe('passed');
+});

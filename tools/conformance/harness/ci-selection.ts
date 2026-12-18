@@ -86,7 +86,7 @@ export function validationLanes(taskIds: readonly string[]): readonly string[] {
         id.split(':').slice(0, 2).join(':') ===
         'dotnet-conformance:test-runtime',
     )
-      ? ['approval', 'recovery', 'sessions']
+      ? ['runtime']
       : []),
   ];
 }

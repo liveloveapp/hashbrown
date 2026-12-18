@@ -81,7 +81,15 @@ export default class PackageReporter implements Reporter {
 
   onBegin(config: FullConfig, suite: Suite): void {
     const kind = process.env['HASHBROWN_PACKAGE_SUITE'];
-    this.expected = expectedPackageIdentities(kind);
+    const framework = process.env['HASHBROWN_PR_REGRESSION_FRAMEWORK'];
+    if (
+      framework &&
+      (kind !== 'regressions' || !['react', 'angular'].includes(framework))
+    )
+      throw new Error('Unexpected regression framework');
+    this.expected = expectedPackageIdentities(kind).filter(
+      ([project]) => !framework || project === framework,
+    );
     this.report =
       process.env['HASHBROWN_PACKAGE_OUTCOME_REPORT'] ??
       resolve(config.rootDir, '../../../test-results/package-outcomes.json');

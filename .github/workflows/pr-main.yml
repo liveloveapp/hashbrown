@@ -136,7 +136,7 @@ jobs:
         run: npx nx install pydantic-ai-recipe-conformance
 
       - name: Setup .NET for affected integration
-        if: steps.setup.outputs.dotnet == 'true'
+        if: matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
@@ -151,19 +151,30 @@ jobs:
             tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json
 
       - name: Start PostgreSQL for .NET contracts
-        if: steps.setup.outputs.dotnet == 'true'
+        if: matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'
         shell: bash
-        run: |
+        env:
+          PG_CONTAINER: hashbrown-postgres
+        run: &start-postgres |
           set -euo pipefail
-          docker run --detach --rm --name hashbrown-postgres \
-            -e POSTGRES_PASSWORD=fixture-only -p 5432:5432 public.ecr.aws/docker/library/postgres:18
+          # Both registries serve the same official PostgreSQL 18 image.
+          # Fail over only during pull, never on startup or test failures.
+          ref=library/postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+          image="docker.io/$ref"
+          if ! docker pull "$image"; then
+            image="public.ecr.aws/docker/$ref"
+            docker pull "$image"
+          fi
+          docker run --detach --rm --pull=never --name "$PG_CONTAINER" \
+            -e POSTGRES_PASSWORD=fixture-only -p 127.0.0.1:5432:5432 "$image"
+          # The temporary initialization server listens on a socket only.
           for _attempt in {1..30}; do
-            if docker exec hashbrown-postgres pg_isready -U postgres; then
+            if docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres; then
               exit 0
             fi
             sleep 1
           done
-          docker logs hashbrown-postgres
+          docker logs "$PG_CONTAINER"
           exit 1
 
       - name: Cache Playwright browsers
@@ -244,11 +255,30 @@ jobs:
         if: matrix.lane == 'starter'
         run: npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p dotnet-starter --parallel=3
 
-      - name: Validate runtime partition
-        if: matrix.lane == 'approval' || matrix.lane == 'recovery' || matrix.lane == 'sessions'
-        env:
-          HASHBROWN_RUNTIME_PARTITION: ${{ matrix.lane }}
-        run: npx nx test-runtime dotnet-conformance
+      - name: Validate runtime partitions
+        if: matrix.lane == 'runtime'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Build once before any worker reads the shared runtime. Each
+          # partition keeps its own database, Jest process and Nx cache key.
+          npx nx build dotnet-conformance
+          partitions=(approval recovery sessions)
+          for partition in "${partitions[@]}"; do
+            docker exec hashbrown-postgres createdb -U postgres "runtime_$partition"
+          done
+          pids=()
+          for partition in "${partitions[@]}"; do
+            HASHBROWN_RUNTIME_PARTITION="$partition" \
+              DOTNET_TEST_POSTGRES="${DOTNET_TEST_POSTGRES%Database=postgres}Database=runtime_$partition" \
+              npx nx test-runtime dotnet-conformance --excludeTaskDependencies &
+            pids+=("$!")
+          done
+          status=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || status=1
+          done
+          exit "$status"
 
       - name: Qualify and smoke the affected public .NET starter
         if: matrix.lane == 'starter' && steps.setup.outputs.starter == 'true'
@@ -264,7 +294,7 @@ jobs:
         run: npx tsx tools/conformance/harness/run-browser-suites.ts "$RUNNER_TEMP/ci-tasks.json"
 
       - name: Stop PostgreSQL
-        if: always() && steps.setup.outputs.dotnet == 'true'
+        if: always() && matrix.lane != 'website' && steps.setup.outputs.dotnet == 'true'
         run: docker rm --force hashbrown-postgres || true
 
       - name: Upload runtime smoke diagnostics
@@ -350,18 +380,9 @@ jobs:
 
       - name: Start PostgreSQL for .NET contracts
         shell: bash
-        run: |
-          set -euo pipefail
-          docker run --detach --rm --name hashbrown-postgres \
-            -e POSTGRES_PASSWORD=fixture-only -p 5432:5432 public.ecr.aws/docker/library/postgres:18
-          for _attempt in {1..30}; do
-            if docker exec hashbrown-postgres pg_isready -U postgres; then
-              exit 0
-            fi
-            sleep 1
-          done
-          docker logs hashbrown-postgres
-          exit 1
+        env:
+          PG_CONTAINER: hashbrown-postgres
+        run: *start-postgres
 
       - name: Run required .NET package acceptance
         env:
@@ -415,7 +436,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
@@ -435,21 +456,12 @@ jobs:
 
       - name: Start owned PostgreSQL18
         shell: bash
-        run: |
-          set -euo pipefail
-          docker run --detach --rm --name hashbrown-postgres-cold \
-            -e POSTGRES_PASSWORD=fixture-only -p 5432:5432 public.ecr.aws/docker/library/postgres:18
-          for _attempt in {1..30}; do
-            if docker exec hashbrown-postgres-cold pg_isready -U postgres; then
-              exit 0
-            fi
-            sleep 1
-          done
-          docker logs hashbrown-postgres-cold
-          exit 1
+        env:
+          PG_CONTAINER: hashbrown-postgres-cold
+        run: *start-postgres
 
       - name: Run fresh candidate isolation and cold recovery shard
-        run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery" --shard=${{ matrix.shard }}/4
+        run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery" --shard=${{ matrix.shard }}/8
 
       - name: Upload allowlisted candidate cold evidence
         if: always()
@@ -474,7 +486,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
       HASHBROWN_DOTNET_HOST_MODE: 'source'
@@ -495,21 +507,12 @@ jobs:
 
       - name: Start owned source PostgreSQL18
         shell: bash
-        run: |
-          set -euo pipefail
-          docker run --detach --rm --name hashbrown-postgres-source \
-            -e POSTGRES_PASSWORD=fixture-only -p 5432:5432 public.ecr.aws/docker/library/postgres:18
-          for _attempt in {1..30}; do
-            if docker exec hashbrown-postgres-source pg_isready -U postgres; then
-              exit 0
-            fi
-            sleep 1
-          done
-          docker logs hashbrown-postgres-source
-          exit 1
+        env:
+          PG_CONTAINER: hashbrown-postgres-source
+        run: *start-postgres
 
       - name: Run uncached source browser shard
-        run: npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4
+        run: npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/6
 
       - name: Upload actual source browser inventory and diagnostics
         if: always()

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -146,6 +147,58 @@ test('qualifies the exact full proof and returns immutable relative archive fact
   assert.equal(result.symbols, f.symbols);
   assert.equal(result.archiveSha256, hash('package'));
   assert.equal(result.symbolsSha256, hash('symbols'));
+});
+
+test('the release downloader preserves the complete proof and both archive digests', async (t) => {
+  const f = await fixture(t);
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nuget-download-test-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  execFileSync('python3', [
+    '-I',
+    '-c',
+    'import sys, shutil; shutil.make_archive(sys.argv[1], "zip", sys.argv[2])',
+    path.join(dir, 'bundle'),
+    f.root,
+  ]);
+  const digest =
+    'sha256:' + hash(await fs.readFile(path.join(dir, 'bundle.zip')));
+  await json(dir, 'list.json', {
+    total_count: 1,
+    artifacts: [
+      { name: 'dotnet-package-release', id: 17, digest, expired: false },
+    ],
+  });
+  await fs.writeFile(
+    path.join(dir, 'gh'),
+    `#!/bin/sh
+set -eu
+test "$1" = api
+case "$2" in
+  repos/sample/repo/actions/runs/21/artifacts*) cat "$RUNNER_TEMP/list.json" ;;
+  repos/sample/repo/actions/artifacts/17/zip) cat "$RUNNER_TEMP/bundle.zip" ;;
+  *) exit 1 ;;
+esac
+`,
+    { mode: 0o755 },
+  );
+
+  execFileSync('python3', ['-I', 'scripts/download-artifacts.py', 'nuget'], {
+    env: {
+      PATH: dir + path.delimiter + process.env.PATH,
+      RUNNER_TEMP: dir,
+      GITHUB_REPOSITORY: 'sample/repo',
+      GITHUB_RUN_ID: '21',
+    },
+  });
+  const proof = await validateReleaseProof(
+    path.join(dir, 'qualified'),
+    options,
+  );
+
+  assert.deepEqual(proof, {
+    ...(await validateReleaseProof(f.root, options)),
+    proofDirectory: 'qualified',
+  });
 });
 
 for (const [name, file, change] of [
