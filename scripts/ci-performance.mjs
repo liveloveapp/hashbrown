@@ -59,6 +59,25 @@ export function measure(run, jobs) {
     );
     cache[key] = samples.length ? hits.length + '/' + samples.length : '—';
   }
+  // Include scheduling delay in elapsed time and expose it separately from
+  // execution. Match each job to its own attempt when a run was retried.
+  const plans = new Map(
+    executed
+      .filter((job) => job.name === 'Select affected checks')
+      .map((job) => [job.run_attempt, job.completed_at]),
+  );
+  const delays = executed
+    .filter(
+      (job) =>
+        plans.has(job.run_attempt) &&
+        [
+          'Validate affected projects (',
+          '.NET package acceptance',
+          '.NET candidate cold recovery',
+          '.NET full source browser qualification',
+        ].some((prefix) => job.name?.startsWith(prefix)),
+    )
+    .map((job) => seconds(plans.get(job.run_attempt), job.started_at));
   const cold = executed
     .filter((job) => job.name?.startsWith('.NET candidate cold recovery'))
     .map((job) => seconds(job.started_at, job.completed_at));
@@ -70,6 +89,7 @@ export function measure(run, jobs) {
         '.NET package acceptance',
         '.NET full source browser qualification',
       ].every((name) => executed.some((job) => job.name?.startsWith(name))),
+    startDelay: delays.length ? Math.max(0, ...delays) : '—',
     coldRange: cold.length ? Math.min(...cold) + '–' + Math.max(...cold) : '—',
     elapsed: seconds(run.created_at, run.updated_at),
     runnerSeconds: durations.reduce((a, b) => a + b, 0),
@@ -106,8 +126,8 @@ async function report() {
   const rows = [
     '### CI duration and runner consumption',
     '',
-    '| Run | Result | Full | Elapsed (s) | Cold range (s) | Runner min | Rounded min | Install min | npm | Playwright | Next |',
-    '|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|',
+    '| Run | Result | Full | Elapsed (s) | Start delay (s) | Cold range (s) | Runner min | Rounded min | Install min | npm | Playwright | Next |',
+    '|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
   ];
   const minutes = (n) => (n / 60).toFixed(1);
   for (const run of [
@@ -134,6 +154,7 @@ async function report() {
           run.conclusion,
           m.full ? 'yes' : 'no',
           m.elapsed,
+          m.startDelay,
           m.coldRange,
           minutes(m.runnerSeconds),
           m.roundedMinutes,
@@ -157,7 +178,7 @@ async function report() {
   );
   rows.push(
     '',
-    'Full runs include website validation, package acceptance and both browser lanes. Elapsed includes queueing, reruns and any deployments. Cold range spans the shortest to longest cold recovery job. Runner and npm install times sum concurrent jobs. Rounded minutes round up per job and are an estimate of usage, not an invoice. Cache columns count hits over attempted restores.',
+    'Full runs include website validation, package acceptance and both browser lanes. Elapsed includes queueing, reruns and any deployments. Start delay measures the longest wait from planning completion to a directly dependent job starting on the same attempt. Cold range spans the shortest to longest cold recovery job. Runner and npm install times sum concurrent jobs. Rounded minutes round up per job and are an estimate of usage, not an invoice. Cache columns count hits over attempted restores.',
     '',
   );
   console.log(rows.join('\n'));
