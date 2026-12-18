@@ -136,11 +136,21 @@ export const WORKBENCH_LESSON_FILES: Readonly<
 > = {
   'generative-ui': chat,
   tools: chat,
+  'custom-schema': lesson(
+    [react('CustomSchemaWorkbench.tsx')],
+    [angular('custom-schema-workbench.ts')],
+    [
+      'runtime/workbench-custom-schema.ts',
+      'runtime/workbench-scripted-run.ts',
+      'runtime/workbench-local-script-results.ts',
+    ],
+  ),
   'schema-interop': lesson(
     [react('SchemaInteropWorkbench.tsx')],
     [angular('schema-interop-workbench.ts')],
     [
       'runtime/workbench-schema-interop.ts',
+      'runtime/workbench-custom-schema.ts',
       'runtime/workbench-scripted-run.ts',
       'runtime/workbench-local-script-results.ts',
     ],

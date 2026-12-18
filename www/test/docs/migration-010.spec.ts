@@ -48,7 +48,7 @@ for (const sdk of SDKS) {
 
       expect(recipe).toContain('schema: order,');
       expect(recipe).toContain('<hb-workbench lesson="schema-interop">');
-      expect(recipe).toContain('ORD-1099');
+      expect(recipe).toContain('pickup window');
       expect(recipe).not.toMatch(/order\(input\)|order\.(safeParse|parse)\(/);
     });
   }
@@ -108,5 +108,37 @@ for (const sdk of SDKS) {
       expect(guide).toContain(term);
       expect(prompt).toContain(term);
     }
+  });
+
+  test(`${sdk} quickstart directs existing apps to the current upgrade guide`, () => {
+    const path = ['start', 'quick'];
+
+    const upgrade = readDoc(sdk, path)?.body.match(
+      /Upgrading an existing app\?.*/,
+    )?.[0];
+
+    expect(upgrade).toContain(
+      `[Upgrade to v0.10](/docs/${sdk}/migrations/v0-10)`,
+    );
+    expect(upgrade).not.toContain('testing 0.10');
+  });
+
+  test(`${sdk} checks structured validation before enabling trip review`, () => {
+    const path = ['recipes', 'natural-language-to-structured-data'];
+
+    const recipe = readDoc(sdk, path)?.body;
+
+    expect(recipe).toMatch(
+      /result\.validation(?:\(\))?\.status === 'valid' &&/,
+    );
+  });
+
+  test(`${sdk} history keeps tool calls without structured answers`, () => {
+    const path = ['concept', 'message-history'];
+
+    const history = readDoc(sdk, path)?.body;
+
+    expect(history).toContain('Chat.StructuredMessageInput');
+    expect(history).toContain('toolCallId');
   });
 }

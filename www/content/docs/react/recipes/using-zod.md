@@ -71,7 +71,9 @@ I'd keep the Zod transform synchronous. In our tests, Zod 4.6.7 tried an async t
 
 ## Explore it in the workbench
 
-Try the [order lookup](/docs/react/start/workbench) below. Both `ORD-1041` and `ORD-1099` match the pattern in the Draft 7 schema. Only `ORD-1041` passes the Zod account check and reaches the lookup. The workbench shows each check separately. Pass `order` directly to your tool and Hashbrown runs both checks before calling your handler.
+Let's try a rule that needs two fields. In the [pickup window example](/docs/react/start/workbench), Skillet, Zod and ArkType all reject a pickup that ends when it starts. Look at **Same instant** in the results to compare 9 a.m. Pacific with 5 p.m. UTC on December 18.
+
+The last two rows check individual timestamps. The Zod schema uses `z.iso.datetime({ offset: true })`. It rejects a missing offset. Its transform converts the value to a JavaScript `Date`, which keeps only milliseconds.
 
 <hb-workbench lesson="schema-interop">
 </hb-workbench>

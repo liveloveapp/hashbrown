@@ -263,6 +263,7 @@ test('lesson queries resolve only allowlisted metadata and safe endpoints', asyn
     'structured-output',
     'streaming',
     'schemas',
+    'custom-schema',
     'schema-interop',
     'decisions',
     'subagents',

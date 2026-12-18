@@ -1,4 +1,5 @@
 import { subagentLabel } from '../../../runtime/workbench-release-result';
+import { CustomSchemaView } from './custom-schema-workbench';
 import { SchemaInteropView } from './schema-interop-workbench';
 import { ConversationRecoveryView } from './conversation-recovery-workbench';
 import { ExposeMarkdownView } from './expose-markdown-workbench';
@@ -35,6 +36,7 @@ import { PlanCard } from './plan-card';
   imports: [
     PlanCard,
     OrderRows,
+    CustomSchemaView,
     SchemaInteropView,
     ConversationRecoveryView,
     ExposeMarkdownView,
@@ -45,6 +47,9 @@ import { PlanCard } from './plan-card';
   template: `<div #host></div>
     <div #output class="wb-recorded-result">
       @if (result(); as view) {
+        @if (view.scenario?.kind === 'custom-schema') {
+          <app-custom-schema-view [result]="view.scenario" />
+        }
         @if (view.scenario?.kind === 'schema-interop') {
           <app-schema-interop-view [result]="view.scenario" />
         }

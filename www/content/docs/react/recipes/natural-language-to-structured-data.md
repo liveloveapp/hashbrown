@@ -44,6 +44,7 @@ export function TripDraft() {
   const canReview =
     !result.isLoading &&
     !result.error &&
+    result.validation.status === 'valid' &&
     result.lastRunFinishReason === 'stop' &&
     input !== null;
   return (
@@ -115,7 +116,7 @@ export function TripDraft() {
 }
 ```
 
-The completion starts with `null`, so mounting makes no request. The preview can change while generation runs. The structured completion API owns parsing here. Enable **Review draft** only after a fresh successful completion, validate the completed structured value, then copy its values into editable fields. The workbench below demonstrates a separate text-and-parser implementation that also validates the original JSON document. For this form, require a trimmed destination of 1–120 characters and an integer duration from 1 through 14.
+The completion starts with `null`, so mounting makes no request. The preview can change while generation runs. The structured completion API owns parsing here. A finish reason of `stop` tells you the model finished. Wait for validation to succeed before enabling **Review draft**. Check the trip limits before copying the result into editable fields. The workbench below demonstrates a separate text-and-parser implementation that also validates the original JSON document. For this form, require a trimmed destination of 1–120 characters and an integer duration from 1 through 14.
 
 Create `review-trip.ts` with this application helper. It validates both a generated draft and the user’s edited values. It defines the boundary independently of the component library:
 

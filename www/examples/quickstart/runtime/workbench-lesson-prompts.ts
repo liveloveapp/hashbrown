@@ -18,9 +18,13 @@ const scripted: Record<
     prompt: 'Explain the returns policy.',
     source: 'Scripted HTTP endpoint',
   },
+  'custom-schema': {
+    prompt: 'Check a pickup from 9 to 11 a.m. and try ending it at 9.',
+    source: 'Scripted pickup windows',
+  },
   'schema-interop': {
-    prompt: 'Can I return order ORD-1041?',
-    source: 'Scripted tool arguments',
+    prompt: 'Compare the pickup window in Skillet, Zod and ArkType.',
+    source: 'Scripted pickup inputs',
   },
   'conversation-recovery': {
     prompt: 'Create a return label for order #1041.',
@@ -63,8 +67,10 @@ export function workbenchScriptedSource(
 
 /** The behavior to look for in each lesson's result. */
 export const lessonPrompts: Record<WorkbenchLessonId, string> = {
+  'custom-schema':
+    'Skillet converts timestamps to dates and rejects a pickup that ends when it starts.',
   'schema-interop':
-    'Both order IDs fit the schema. The app checks which order belongs to this customer.',
+    'The same three schemas agree on the pickup window but handle missing offsets and extra precision differently.',
   'conversation-recovery':
     'A carrier receipt lets the app recover a label without issuing a second one.',
   'expose-markdown':

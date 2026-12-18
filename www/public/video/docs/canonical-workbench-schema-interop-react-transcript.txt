@@ -2,8 +2,8 @@ REACT · schema-interop
 
 Scripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.
 
-Skillet validates both order IDs.
+All three reject a zero-minute pickup.
 
-Zod rejects the unowned order.
+Only ArkType accepts local time.
 
-The imported schema accepts both order IDs. The original Zod ownership check permits ORD-1041 and rejects ORD-1099.
+Skillet, Zod and ArkType agree on the pickup windows. Only the ArkType parser accepts a local time. Zod and ArkType keep three fractional digits.

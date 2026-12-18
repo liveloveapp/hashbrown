@@ -199,11 +199,24 @@ for (const framework of ['react', 'angular'] as const) {
 for (const framework of ['react', 'angular'] as const) {
   for (const [lesson, outcome] of [
     [
+      'custom-schema',
+      {
+        utc: '2026-12-18T17:00:00.000Z',
+        issue: 'Choose an end time after the start time.',
+      },
+    ],
+    [
       'schema-interop',
       {
-        decision: 'Eligible for return',
-        orderId: 'ORD-1041',
-        blocked: 'ORD-1099',
+        stage: 'transform',
+        rows: expect.arrayContaining([
+          {
+            label: 'No offset',
+            skillet: 'Rejected',
+            zod: 'Rejected',
+            ark: 'Local time',
+          },
+        ]),
       },
     ],
     [

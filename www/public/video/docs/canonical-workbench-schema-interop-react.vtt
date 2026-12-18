@@ -1,7 +1,7 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:09.396
-Skillet validates both order IDs.
+00:00:00.000 --> 00:00:09.686
+All three reject a zero-minute pickup.
 
-00:00:09.396 --> 00:00:17.800
-Zod rejects the unowned order.
+00:00:09.686 --> 00:00:18.000
+Only ArkType accepts local time.

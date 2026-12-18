@@ -14,42 +14,34 @@ import { createScriptedRun } from '../../../runtime/workbench-scripted-run';
 import type { WorkbenchNavigation } from '../../../runtime/workbench-view';
 import { createRecipeWorkbenchSession } from './recipe-workbench-session';
 
-/** Render the decision only once the lookup actually returns. */
+/** Compare the same pickup inputs across all three schema libraries. */
 @Component({
   selector: 'app-schema-interop-view',
   host: { class: 'wb-scripted-fields' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @let order = result();
-    <dl>
-      <div>
-        <dt>Order ID</dt>
-        <dd>{{ order.orderId || 'Required string' }}</dd>
-      </div>
-      @if (order.stage !== 'schema') {
-        <div>
-          <dt>Draft 7</dt>
-          <dd>{{ order.stage === 'parse' ? 'Incomplete' : 'Valid' }}</dd>
-        </div>
-      }
-      @if (order.decision) {
-        <div>
-          <dt>Account check</dt>
-          <dd>Passed</dd>
-        </div>
-      }
-    </dl>
-    @if (order.decision) {
-      <p>
-        <strong>{{ order.decision }}</strong>
-      </p>
-    }
-    @if (order.blocked) {
-      <article data-status="failure">
-        <strong>{{ order.blocked }} · Rejected</strong>
-        <p>Order belongs to another account. Lookup skipped.</p>
-      </article>
-    }
+    <table class="wb-pickup-comparison" aria-label="Pickup validation">
+      <thead>
+        <tr>
+          <th scope="col">Input</th>
+          <th scope="col">Skillet</th>
+          <th scope="col">Zod</th>
+          <th scope="col">ArkType</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of result().rows; track row.label) {
+          <tr>
+            <th scope="row">{{ row.label }}</th>
+            <td [attr.data-different]="row.skillet !== row.zod">
+              {{ row.skillet }}
+            </td>
+            <td>{{ row.zod }}</td>
+            <td [attr.data-different]="row.ark !== row.zod">{{ row.ark }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
   `,
 })
 export class SchemaInteropView {

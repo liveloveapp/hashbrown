@@ -15,6 +15,21 @@ export function returnsExamples(react: boolean, lesson: string): Examples {
       'reportError',
     ),
   };
+  const pickupSchema = `const pickup = s.custom({
+  schema: s.streaming.object('Package pickup', {
+    instructions: s.streaming.string('Instructions'),
+    start: s.dateTime('Start with offset'),
+    end: s.dateTime('End with offset'),
+  }),
+  validate({ start, end }, ctx) {
+    if (end <= start) {
+      ctx.addIssue({
+        path: ['end'],
+        message: 'Choose an end time after the start time.',
+      });
+    }
+  },
+});`;
   switch (lesson) {
     case 'tool-grouping':
       return {
@@ -166,60 +181,107 @@ const rows = groupServerToolCalls(calls, {
           `@if (reply) { <p>{{ reply }}</p> }`,
         ),
       };
-    case 'schema-interop': {
-      const order = `const order = z.strictObject({
-  orderId: z.string().regex(/^ORD-[0-9]+$/),
-}).refine(({ orderId }) => owns(orderId));
-
-const draft = z.toJSONSchema(order, {
-  target: 'draft-7',
-});
-const lookup = s.fromJsonSchema(draft);`;
+    case 'custom-schema': {
       return {
         ...scripted,
-        prompt: example(order),
-        schema: example(order, 'fromJsonSchema'),
+        prompt: example(pickupSchema, 's.custom'),
+        schema: example(pickupSchema, 's.custom', 'end: s.dateTime'),
         parse: example(
-          `const start = push(create(), '{"orderId":"ORD-');
-const partial = resolve(start);`,
-          'resolve',
+          `const stream = push(create(), '{"instructions":"The box will be');
+const preview = s.fromJsonAst(pickup, stream).result;`,
+          's.fromJsonAst',
         ),
+        transform: example(
+          `const parsed = await s.parseAsync(pickup, json);
+if (parsed.success) {
+  const utc = parsed.value.start.toISOString();
+}`,
+          's.parseAsync',
+          'toISOString',
+        ),
+        validate: example(pickupSchema, 'if (end <= start)', 'path:'),
+        render: template(
+          react,
+          '{result.issue && <p>{result.issue}</p>}',
+          '@if (window.issue) { <p>{{ window.issue }}</p> }',
+        ),
+      };
+    }
+    case 'schema-interop': {
+      const time = `const timestamps = [
+  s.dateTime('Start'),
+  timestamp,
+  type('string.date.iso.parse'),
+];
+for (const schema of timestamps) {
+  const result = await s.parseAsync(schema, text);
+  if (result.success) {
+    console.log(result.value.getUTCMilliseconds());
+  }
+}`;
+      return {
+        ...scripted,
+        prompt: example(pickupSchema, 's.custom'),
+        schema: example(pickupSchema, 's.custom', 'end: s.dateTime'),
         validate: example(
-          `const end = push(start, '1041"}');
-const parsed = s.fromJsonAst(lookup, end).result;
-if (end.complete && parsed.state === 'match') {
-  lookup.validate(parsed.value);
-}`,
-          'parsed.state',
-          'validate',
-        ),
-        handler: example(
-          `const checked = order.safeParse(input);
-if (checked.success) {
-  lookupOrder(checked.data.orderId);
-}`,
-          'safeParse',
+          `const timestamp = z.iso
+  .datetime({ offset: true })
+  .transform(text => new Date(text));
+const zodPickup = z.strictObject({
+  instructions: z.string(),
+  start: timestamp,
+  end: timestamp,
+}).refine(({ start, end }) => end > start, {
+  path: ['end'],
+  message: 'Choose an end time after the start time.',
+});`,
+          '.refine',
+          'path:',
         ),
         policy: example(
-          `const input = { orderId: 'ORD-1099' };
-lookup.validate(input); // Valid format
-const checked = order.safeParse(input);
-if (!checked.success) return; // Wrong account
-lookupOrder(checked.data.orderId);`,
-          'safeParse',
-          'Wrong account',
+          `const arkPickup = type({
+  '+': 'reject',
+  instructions: 'string',
+  start: 'string.date.iso.parse',
+  end: 'string.date.iso.parse',
+}).narrow(({ start, end }, ctx) =>
+  end > start || ctx.reject({
+    relativePath: ['end'],
+    message: 'Choose an end time after the start time.',
+  }),
+);`,
+          '.narrow',
+          'relativePath',
+        ),
+        parse: example(
+          `const text = '2026-12-18T09:00:00';
+${time}`,
+          's.parseAsync',
+        ),
+        transform: example(
+          `const text = '2026-12-18T09:00:00.1234Z';
+${time}`,
+          'getUTCMilliseconds',
         ),
         render: template(
           react,
-          `{blocked
-  ? <p>{blocked} belongs to another account.</p>
-  : <p>{decision}</p>}`,
-          `@if (blocked) {
-  <p>{{ blocked }} belongs to another account.</p>
-} @else {
-  <p>{{ decision }}</p>
+          `{result.rows.map(row => (
+  <tr key={row.label}>
+    <th scope="row">{row.label}</th>
+    <td>{row.skillet}</td>
+    <td>{row.zod}</td>
+    <td>{row.ark}</td>
+  </tr>
+))}`,
+          `@for (row of result().rows; track row.label) {
+  <tr>
+    <th scope="row">{{ row.label }}</th>
+    <td>{{ row.skillet }}</td>
+    <td>{{ row.zod }}</td>
+    <td>{{ row.ark }}</td>
+  </tr>
 }`,
-          'blocked',
+          'row.skillet',
         ),
       };
     }

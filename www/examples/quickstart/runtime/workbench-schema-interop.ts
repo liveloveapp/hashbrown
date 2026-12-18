@@ -1,87 +1,142 @@
-import { create, push, resolve } from '@cacheplane/json-stream';
 import { s } from '@hashbrownai/core';
 import { z } from 'zod';
-import type { SchemaInteropResult } from './workbench-local-script-results';
+import { pickup, pickupJson } from './workbench-custom-schema';
+import type {
+  PickupComparison,
+  SchemaInteropResult,
+} from './workbench-local-script-results';
 import type { TurnEvidence } from './workbench-result-steps';
 export {
   isSchemaInteropResult,
   type SchemaInteropResult,
 } from './workbench-local-script-results';
 
-const order = z
-  .strictObject({
-    orderId: z.string().regex(/^ORD-[0-9]+$/),
-  })
-  .refine(({ orderId }) => orderId === 'ORD-1041', 'Not your order');
+const sameTime = { ...pickupJson, end: '2026-12-18T17:00:00Z' };
+const noTime = { ...pickupJson, end: pickupJson.start };
+const localTime = '2026-12-18T09:00:00';
+const fraction = '2026-12-18T09:00:00.1234Z';
 
-const draft = z.toJSONSchema(order, { target: 'draft-7' });
-const lookup = s.fromJsonSchema(draft);
+// Keep ArkType out of the shared player and load it only for a Live run.
+async function createComparisons() {
+  const { type } = await import('arktype');
+  const timestamp = z.iso
+    .datetime({ offset: true })
+    .transform((text) => new Date(text));
+  const zodPickup = z
+    .strictObject({
+      instructions: z.string(),
+      start: timestamp,
+      end: timestamp,
+    })
+    .refine(({ start, end }) => end > start, {
+      path: ['end'],
+      message: 'Choose an end time after the start time.',
+    });
 
-function checkReturn(orderId: string) {
-  return orderId === 'ORD-1041' ? 'Eligible for return' : 'Order unavailable';
+  const arkPickup = type({
+    '+': 'reject',
+    instructions: 'string',
+    start: 'string.date.iso.parse',
+    end: 'string.date.iso.parse',
+  }).narrow(
+    ({ start, end }, ctx) =>
+      end > start ||
+      ctx.reject({
+        relativePath: ['end'],
+        message: 'Choose an end time after the start time.',
+      }),
+  );
+
+  const windows = [pickup, zodPickup, arkPickup] as const;
+  const timestamps = [
+    s.dateTime('Start'),
+    timestamp,
+    type('string.date.iso.parse'),
+  ] as const;
+  async function compareWindow(
+    label: string,
+    json: s.InferSchemaInput<typeof pickup>,
+  ): Promise<PickupComparison> {
+    const [skillet, zod, ark] = await Promise.all(
+      windows.map(async (schema) => {
+        const result = await s.parseAsync(schema, json);
+        if (!result.success) {
+          if (result.issues[0]?.path[0] !== 'end')
+            throw new Error('Unexpected pickup issue.');
+          return 'Invalid end';
+        }
+        const { start, end } = result.value;
+        return (end.getTime() - start.getTime()) / 60_000 + ' min';
+      }),
+    );
+    return { label, skillet, zod, ark };
+  }
+
+  async function compareTimestamp(
+    label: string,
+    text: string,
+  ): Promise<PickupComparison> {
+    const [skillet, zod, ark] = await Promise.all(
+      timestamps.map(async (schema) => {
+        const result = await s.parseAsync(schema, text);
+        if (!result.success) return 'Rejected';
+        return text === localTime
+          ? 'Local time'
+          : result.value.getUTCMilliseconds() + ' ms';
+      }),
+    );
+    return { label, skillet, zod, ark };
+  }
+
+  return { compareWindow, compareTimestamp };
 }
 
-function handleOrder(input: unknown, tool: (id: string) => string) {
-  const checked = order.safeParse(input);
-  if (!checked.success) return;
-  return tool(checked.data.orderId);
+/** Run one case per step. Replaying a capture only reads its saved rows. */
+export async function* schemaInteropFrames(): AsyncGenerator<SchemaInteropResult> {
+  const { compareWindow, compareTimestamp } = await createComparisons();
+  const kind = 'schema-interop';
+  const valid = await compareWindow('9 to 11 a.m.', pickupJson);
+  yield { kind, stage: 'schema', rows: [valid] };
+  const zero = await compareWindow('9 to 9 a.m.', noTime);
+  yield { kind, stage: 'validate', rows: [valid, zero] };
+  const equal = await compareWindow('Same instant', sameTime);
+  const checked = [valid, zero, equal];
+  yield { kind, stage: 'policy', rows: checked };
+  const local = await compareTimestamp('No offset', localTime);
+  yield { kind, stage: 'parse', rows: [...checked, local] };
+  const precise = await compareTimestamp('.1234Z', fraction);
+  yield { kind, stage: 'transform', rows: [...checked, local, precise] };
 }
 
-/** Stream a valid ID, then try another well-formed ID outside this account. */
-export function* schemaInteropFrames(
-  tool: (id: string) => string = checkReturn,
-): Generator<SchemaInteropResult> {
-  const initial: SchemaInteropResult = {
-    kind: 'schema-interop',
-    stage: 'schema',
-    orderId: '',
-    decision: '',
-    blocked: '',
-  };
-  yield initial;
-  const start = push(create(), '{"orderId":"ORD-');
-  const partial = resolve(start);
-  if (
-    !partial ||
-    typeof partial !== 'object' ||
-    !('orderId' in partial) ||
-    typeof partial.orderId !== 'string'
-  )
-    throw new Error('Expected an order ID prefix.');
-  yield { ...initial, stage: 'parse', orderId: partial.orderId };
+const comparisons = {
+  schema: [
+    'Checks the pickup window',
+    'Each schema turns the timestamp strings into dates. The window lasts two hours.',
+    pickupJson,
+  ],
+  validate: [
+    'Ends at 9 a.m.',
+    'All three validators put the issue on end when both timestamps are identical.',
+    noTime,
+  ],
+  policy: [
+    'Compares two offsets',
+    '9 a.m. Pacific and 17:00 UTC are the same instant on December 18. Comparing dates catches this too.',
+    sameTime,
+  ],
+  parse: [
+    'Leaves off the offset',
+    'Skillet and this Zod schema require an offset. ArkType accepts the string as local time.',
+    localTime,
+  ],
+  transform: [
+    'Keeps millisecond precision',
+    'Skillet rejects the extra digit. The dates returned by Zod and ArkType retain 123 milliseconds.',
+    fraction,
+  ],
+} as const;
 
-  const end = push(start, '1041"}');
-  const parsed = s.fromJsonAst(lookup, end).result;
-  if (!end.complete || parsed.state !== 'match')
-    throw new Error('Invalid order arguments.');
-  lookup.validate(parsed.value);
-  const input = parsed.value;
-  if (
-    !input ||
-    typeof input !== 'object' ||
-    !('orderId' in input) ||
-    typeof input.orderId !== 'string'
-  )
-    throw new Error('Missing validated ID.');
-  const valid: SchemaInteropResult = {
-    ...initial,
-    stage: 'validate',
-    orderId: input.orderId,
-  };
-  yield valid;
-
-  const decision = handleOrder(parsed.value, tool);
-  if (!decision) throw new Error('Order unavailable.');
-  yield { ...valid, stage: 'handler', decision };
-
-  const other = { orderId: 'ORD-1099' };
-  lookup.validate(other);
-  if (handleOrder(other, tool) !== undefined)
-    throw new Error('Unexpected order access.');
-  yield { ...valid, stage: 'policy', decision, blocked: other.orderId };
-}
-
-/** Show the boundary between structural validation and application policy. */
+/** Associate each input and its three actual results with the matching source. */
 export function schemaInteropSteps({ frames, add, framework }: TurnEvidence) {
   for (const item of frames) {
     const { kind, release: result } = item.frame;
@@ -91,70 +146,18 @@ export function schemaInteropSteps({ frames, add, framework }: TurnEvidence) {
         item,
         'render',
         'Renderer',
-        'Shows the return decision',
+        'Compares the results',
         framework +
-          ' keeps the authorized result separate from the rejected lookup.',
+          ' shows the three pickup checks followed by two individual timestamp checks.',
         undefined,
-        { label: 'Order result', data: result },
+        { label: 'Pickup comparison', data: result.rows },
       );
     }
     if (kind !== 'parsed') continue;
-    switch (result.stage) {
-      case 'schema':
-        add(
-          item,
-          'schema',
-          'Hashbrown',
-          'Imports Draft 7',
-          'Skillet imports the required orderId field and its pattern. The account check stays in Zod.',
-          undefined,
-          { label: 'JSON Schema', data: draft },
-        );
-        break;
-      case 'parse':
-        add(
-          item,
-          'parse',
-          'Browser',
-          'Receives a partial ID',
-          'The parser can read a prefix. The lookup waits for complete arguments.',
-          undefined,
-          { label: 'Partial arguments', data: { orderId: result.orderId } },
-        );
-        break;
-      case 'validate':
-        add(
-          item,
-          'validate',
-          'Hashbrown',
-          'Validates the shape',
-          'The complete object matches the imported schema. That says nothing about who owns the order.',
-          undefined,
-          { label: 'Validated arguments', data: { orderId: result.orderId } },
-        );
-        break;
-      case 'handler':
-        add(
-          item,
-          'handler',
-          'Browser',
-          'Checks ownership',
-          'The original Zod refinement accepts ORD-1041 before the application calls the lookup.',
-          undefined,
-          { label: 'Lookup result', data: result.decision },
-        );
-        break;
-      case 'policy':
-        add(
-          item,
-          'policy',
-          'Browser',
-          'Rejects another order',
-          'ORD-1099 matches the same pattern but fails the account check. The tool never receives it.',
-          undefined,
-          { label: 'Rejected arguments', data: { orderId: result.blocked } },
-        );
-        break;
-    }
+    const [title, description, input] = comparisons[result.stage];
+    add(item, result.stage, 'Hashbrown', title, description, undefined, {
+      label: 'Pickup comparison',
+      data: { input, output: result.rows.at(-1) },
+    });
   }
 }

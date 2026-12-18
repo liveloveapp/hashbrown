@@ -1,3 +1,4 @@
+import { customSchemaSteps } from './workbench-custom-schema';
 import { schemaInteropSteps } from './workbench-schema-interop';
 import { conversationRecoverySteps } from './workbench-conversation-recovery';
 import { exposeMarkdownSteps } from './workbench-expose-markdown';
@@ -379,6 +380,9 @@ export function resultSteps(
   );
   const evidence = { frames, complete, framework, add };
   switch (lesson) {
+    case 'custom-schema':
+      customSchemaSteps(evidence);
+      break;
     case 'schema-interop':
       schemaInteropSteps(evidence);
       break;

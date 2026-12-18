@@ -1,0 +1,9 @@
+REACT · custom-schema
+
+Scripted responses run through the Hashbrown SDK in the browser without a provider request. Half-speed footage without narration.
+
+Skillet converts 9 a.m. Pacific to 17:00 UTC.
+
+The second window ends when it starts.
+
+Skillet converts the pickup time to a Date and flags the end field when both times are equal.

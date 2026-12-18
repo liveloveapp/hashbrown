@@ -18,6 +18,7 @@ function reactDispatch(format: string, id?: string, search = '?mode=debug') {
     },
   }).outputText;
   const names = [
+    'CustomSchemaWorkbenchConversation',
     'SchemaInteropWorkbenchConversation',
     'ConversationRecoveryWorkbenchConversation',
     'ExposeMarkdownWorkbenchConversation',
@@ -95,37 +96,39 @@ test('React root dispatch preserves all prior lessons and binds the three author
 
   expect(selected).toEqual(
     workbenchLessons.map((lesson) =>
-      lesson.id === 'schema-interop'
-        ? 'SchemaInteropWorkbenchConversation'
-        : lesson.id === 'conversation-recovery'
-          ? 'ConversationRecoveryWorkbenchConversation'
-          : lesson.id === 'expose-markdown'
-            ? 'ExposeMarkdownWorkbenchConversation'
-            : lesson.id === 'sources-attribution'
-              ? 'SourcesAttributionWorkbenchConversation'
-              : lesson.id === 'provider-code-execution'
-                ? 'ProviderCodeExecutionWorkbenchConversation'
-                : lesson.protocol === 'scripted'
-                  ? 'ReleaseWorkbenchConversation'
-                  : lesson.id === 'production-recovery'
-                    ? 'ProductionWorkbenchConversation'
-                    : lesson.id === 'local-models'
-                      ? 'LocalModelsWorkbenchConversation'
-                      : lesson.id === 'javascript-runtime'
-                        ? 'RuntimeWorkbenchConversation'
-                        : ['ui-kits', 'ui-chatbot'].includes(lesson.id)
-                          ? 'UiKitWorkbenchConversation'
-                          : ['server-threads', 'public-endpoint'].includes(
-                                lesson.id,
-                              )
-                            ? 'ServerWorkbenchConversation'
-                            : [
-                                  'agent-decisions',
-                                  'json-parser',
-                                  'natural-forms',
-                                ].includes(lesson.id)
-                              ? 'AuthoringWorkbenchConversation'
-                              : expected[lesson.format],
+      lesson.id === 'custom-schema'
+        ? 'CustomSchemaWorkbenchConversation'
+        : lesson.id === 'schema-interop'
+          ? 'SchemaInteropWorkbenchConversation'
+          : lesson.id === 'conversation-recovery'
+            ? 'ConversationRecoveryWorkbenchConversation'
+            : lesson.id === 'expose-markdown'
+              ? 'ExposeMarkdownWorkbenchConversation'
+              : lesson.id === 'sources-attribution'
+                ? 'SourcesAttributionWorkbenchConversation'
+                : lesson.id === 'provider-code-execution'
+                  ? 'ProviderCodeExecutionWorkbenchConversation'
+                  : lesson.protocol === 'scripted'
+                    ? 'ReleaseWorkbenchConversation'
+                    : lesson.id === 'production-recovery'
+                      ? 'ProductionWorkbenchConversation'
+                      : lesson.id === 'local-models'
+                        ? 'LocalModelsWorkbenchConversation'
+                        : lesson.id === 'javascript-runtime'
+                          ? 'RuntimeWorkbenchConversation'
+                          : ['ui-kits', 'ui-chatbot'].includes(lesson.id)
+                            ? 'UiKitWorkbenchConversation'
+                            : ['server-threads', 'public-endpoint'].includes(
+                                  lesson.id,
+                                )
+                              ? 'ServerWorkbenchConversation'
+                              : [
+                                    'agent-decisions',
+                                    'json-parser',
+                                    'natural-forms',
+                                  ].includes(lesson.id)
+                                ? 'AuthoringWorkbenchConversation'
+                                : expected[lesson.format],
     ),
   );
   expect(selected).toHaveLength(workbenchLessons.length);

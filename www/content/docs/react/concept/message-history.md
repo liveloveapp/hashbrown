@@ -87,6 +87,8 @@ For asynchronous storage, validate the entire saved envelope and confirm the sel
 
 Working with [structured answers](/docs/react/concept/structured-output#reopen-a-conversation)? Keep the original `json` for each completed answer. A draft preview may be incomplete, and a transformed result can lose details like the original time zone offset.
 
+When you build a `Chat.StructuredMessageInput` for an assistant reply, put `message.json` in `content`. Keep the message ID, metadata and tool calls. If the assistant only requested a tool, `message.json` can be `undefined`. Omit `content` and keep the message. Otherwise, the next time you open the conversation, you'll lose the lookup that produced the answer. For each completed call, preserve its `toolCallId`, original arguments and settled result.
+
 ## Explore it in the workbench
 
 The application keeps a copy of the completed exchange that names the [two-step plan](/docs/react/start/workbench) **Lighthouse**. Clearing the SDK transcript leaves that copy intact. Restoring it assigns fresh message IDs without calling the model.
