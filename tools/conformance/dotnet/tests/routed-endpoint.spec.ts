@@ -122,3 +122,38 @@ test('a complete terminal protocol capture remains valid when its client cancels
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('a scenario abort closes a pending upstream before the browser finishes cleanup', async () => {
+  const controller = new AbortController();
+  const server = createServer();
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  try {
+    await withRoutedEndpoint(
+      `http://127.0.0.1:${(server.address() as AddressInfo).port}/run`,
+      async (endpoint) => {
+        const request = once(server, 'request');
+        const result = fetch(endpoint.url, {
+          method: 'POST',
+          body: 'pending',
+        }).catch(() => null);
+        const [, response] = await request;
+        const closed = once(response, 'close', {
+          signal: AbortSignal.timeout(3000),
+        });
+
+        controller.abort();
+        await closed;
+
+        expect(await result).toBeNull();
+        expect(endpoint.requests).toEqual(['pending']);
+        expect(endpoint.responses).toEqual([]);
+      },
+      controller.signal,
+    );
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((done) => server.close(() => done()));
+  }
+});

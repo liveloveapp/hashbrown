@@ -21,6 +21,7 @@ export interface RoutedEndpoint {
 export async function withRoutedEndpoint<T>(
   initialTarget: string,
   use: (endpoint: RoutedEndpoint) => Promise<T>,
+  signal?: AbortSignal,
 ): Promise<T> {
   let target = initialTarget;
   const requests: string[] = [];
@@ -53,6 +54,8 @@ export async function withRoutedEndpoint<T>(
       const body = Buffer.concat(chunks);
       if (destination.pathname === '/run') requests.push(body.toString('utf8'));
       const upstream = upstreamRequest(destination, {
+        // The scenario can expire while Playwright is still closing the page.
+        signal,
         method: request.method,
         headers: {
           'Content-Type': request.headers['content-type'] ?? 'application/json',
