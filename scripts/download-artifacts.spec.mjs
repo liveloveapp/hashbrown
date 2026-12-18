@@ -60,24 +60,30 @@ function fixture(t, file = 'nested/proof.json') {
 set -eu
 test "$1" = api
 case "$2" in
-  repos/sample/repo/actions/runs/42/jobs*) cat "$RUNNER_TEMP/jobs.json" ;;
-  repos/sample/repo/actions/runs/42/artifacts*) cat "$RUNNER_TEMP/list.json" ;;
-  repos/sample/repo/actions/artifacts/7/zip) cat "$RUNNER_TEMP/data.zip" ;;
+  'repos/sample/repo/actions/runs/42/jobs?per_page=100&filter=latest') list=jobs ;;
+  'repos/sample/repo/actions/runs/42/artifacts?per_page=100') list=artifacts ;;
+  repos/sample/repo/actions/artifacts/7/zip) cat "$RUNNER_TEMP/data.zip"; exit ;;
   *) exit 8 ;;
 esac
+test "$3" = --paginate
+test "$4" = --slurp
+cat "$RUNNER_TEMP/$list.json"
 `,
     { mode: 0o755 },
   );
-  const run = (artifacts, mode = 'nuget', jobs) => {
-    if (jobs)
-      writeFileSync(
-        join(dir, 'jobs.json'),
-        JSON.stringify({ total_count: jobs.length, jobs }),
-      );
-    writeFileSync(
-      join(dir, 'list.json'),
-      JSON.stringify({ total_count: artifacts.length, artifacts }),
+  const writePages = (key, items) => {
+    const pages = Array.from(
+      { length: Math.max(1, Math.ceil(items.length / 100)) },
+      (_, index) => ({
+        total_count: items.length,
+        [key]: items.slice(index * 100, (index + 1) * 100),
+      }),
     );
+    writeFileSync(join(dir, key + '.json'), JSON.stringify(pages));
+  };
+  const run = (artifacts, mode = 'nuget', jobs) => {
+    if (jobs) writePages('jobs', jobs);
+    writePages('artifacts', artifacts);
     execFileSync('python3', ['-I', 'scripts/download-artifacts.py', mode], {
       stdio: 'pipe',
       env: {
@@ -145,8 +151,7 @@ test('browser evidence requires all twelve named archives in separate directorie
     );
 });
 
-test('retry requires the exact successful producer window for each original or rerun shard', (t) => {
-  const { run, artifact } = fixture(t);
+function browserRetry(artifact) {
   const at = (minute) => '2026-12-18T02:' + minute + ':00Z';
   const jobs = [];
   const artifacts = [];
@@ -170,6 +175,49 @@ test('retry requires the exact successful producer window for each original or r
     }
   }
   const old = { ...artifacts[0], id: 8, created_at: at('06') };
+  return { jobs, artifacts, old };
+}
+
+test('browser retries find the successful upload and producer across pages', (t) => {
+  const { run, artifact, dir } = fixture(t);
+  const { jobs, artifacts, old } = browserRetry(artifact);
+  const stale = Array.from({ length: 100 }, (_, i) => ({
+    ...old,
+    id: 100 + i,
+    name: artifacts[i % artifacts.length].name,
+    created_at: '2026-12-18T02:00:00Z',
+  }));
+  const otherJobs = stale.map(({ id }) => ({ name: 'Other job ' + id }));
+
+  run([...stale, ...artifacts], 'browser', [...otherJobs, ...jobs]);
+
+  assert.equal(
+    readFileSync(
+      join(dir, 'inventories', old.name, 'nested/proof.json'),
+      'utf8',
+    ),
+    'ok',
+  );
+});
+
+test('browser retries reject a second upload in the same producer window on a later page', (t) => {
+  const { run, artifact } = fixture(t);
+  const { jobs, artifacts, old } = browserRetry(artifact);
+  const stale = Array.from({ length: 100 }, (_, i) => ({
+    ...old,
+    id: 100 + i,
+  }));
+  const duplicate = { ...artifacts[0], id: 9 };
+
+  assert.throws(
+    () => run([...artifacts, ...stale, duplicate], 'browser', jobs),
+    /Expected exactly one current dotnet-candidate-cold-recovery-1 artifact/,
+  );
+});
+
+test('retry requires the exact successful producer window for each original or rerun shard', (t) => {
+  const { run, artifact } = fixture(t);
+  const { jobs, artifacts, old } = browserRetry(artifact);
   const all = [old, ...artifacts];
 
   assert.throws(

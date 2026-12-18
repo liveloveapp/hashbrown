@@ -40,6 +40,17 @@ def unpack(api, artifact, destination):
     print(f"Verified {artifact['name']} {artifact['digest']}")
 
 
+def list_run_items(url, key):
+    """Collect every page, including older uploads retained across partial retries."""
+    pages = json.loads(
+        subprocess.check_output(["gh", "api", url, "--paginate", "--slurp"])
+    )
+    items = [item for page in pages for item in page[key]]
+    if not pages or any(page["total_count"] != len(items) for page in pages):
+        raise ValueError(f"Incomplete {key} listing")
+    return items
+
+
 def download(mode):
     """Select exact artifact names on this run. Publish the directory only after all succeed."""
     api = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions"
@@ -62,19 +73,13 @@ def download(mode):
         raise ValueError("Unknown artifact selection")
 
     url = f"{api}/runs/{run}/artifacts?per_page=100"
-    response = json.loads(subprocess.check_output(["gh", "api", url]))
-    artifacts = response["artifacts"]
-    if len(artifacts) != response["total_count"]:
-        raise ValueError("Incomplete artifact listing")
+    artifacts = list_run_items(url, "artifacts")
     # A partial rerun retains both old artifacts and unchanged successful jobs.
     # Bind each upload to its own producer, never just the newest ZIP by name.
     jobs = None
     if int(os.environ.get("GITHUB_RUN_ATTEMPT", "1")) > 1:
         url = f"{api}/runs/{run}/jobs?per_page=100&filter=latest"
-        response = json.loads(subprocess.check_output(["gh", "api", url]))
-        jobs = response["jobs"]
-        if len(jobs) != response["total_count"]:
-            raise ValueError("Incomplete producer listing")
+        jobs = list_run_items(url, "jobs")
 
     selected = []
     for name, producer in producers.items():

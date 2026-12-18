@@ -162,12 +162,14 @@ test('the release downloader preserves the complete proof and both archive diges
   ]);
   const digest =
     'sha256:' + hash(await fs.readFile(path.join(dir, 'bundle.zip')));
-  await json(dir, 'list.json', {
-    total_count: 1,
-    artifacts: [
-      { name: 'dotnet-package-release', id: 17, digest, expired: false },
-    ],
-  });
+  await json(dir, 'list.json', [
+    {
+      total_count: 1,
+      artifacts: [
+        { name: 'dotnet-package-release', id: 17, digest, expired: false },
+      ],
+    },
+  ]);
   await fs.writeFile(
     path.join(dir, 'gh'),
     `#!/bin/sh
