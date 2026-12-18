@@ -816,6 +816,8 @@ export async function startCandidateRecoveryProxy(
         let interventionDone = false;
         let malformedPending = false;
         for await (const chunk of result) {
+          // A buffered read can resume after the client closed and cancelled the upstream.
+          requireWritableDownstream();
           const bytes = Buffer.from(chunk);
           upstreamBytes += bytes.length;
           if (upstreamBytes > options.limits.responseBytes)
