@@ -147,6 +147,10 @@ test('a scenario abort closes a pending upstream before the browser finishes cle
         await closed;
 
         expect(await result).toBeNull();
+        await expect(
+          fetch(endpoint.url, { method: 'POST', body: 'retry' }),
+        ).rejects.toThrow();
+
         expect(endpoint.requests).toEqual(['pending']);
         expect(endpoint.responses).toEqual([]);
       },
