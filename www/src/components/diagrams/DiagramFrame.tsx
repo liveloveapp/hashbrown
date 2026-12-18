@@ -71,6 +71,24 @@ export function DiagramFrame({
       </p>
       <div
         ref={viewport}
+        onKeyDown={(event) => {
+          const region = event.currentTarget;
+          if (
+            event.target !== region ||
+            event.defaultPrevented ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey ||
+            (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') ||
+            region.scrollWidth <= region.clientWidth
+          )
+            return;
+          // WebKit can consume the first arrow after focus without scrolling.
+          // Own the usual 40px step and prevent a second native movement.
+          event.preventDefault();
+          region.scrollLeft += event.key === 'ArrowRight' ? 40 : -40;
+        }}
         className={styles.viewport}
         tabIndex={0}
         role="region"

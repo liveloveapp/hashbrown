@@ -1363,8 +1363,9 @@ test('candidate proxy aborts a genuinely backpressured socket without stranding 
 /** Exercises the same real persisted-byte race with or without an already-started parent shutdown. */
 async function exerciseDisposal(
   shutdownFirst: boolean,
-  pendingWrite = false,
+  stage: 'read' | 'append' | 'write' = 'append',
 ): Promise<void> {
+  const pendingWrite = stage === 'write';
   let upstreamRequests = 0;
   let allowFrame: () => void = () => undefined;
   let allowLater: () => void = () => undefined;
@@ -1398,14 +1399,14 @@ async function exerciseDisposal(
       let ownedHandle: Awaited<ReturnType<typeof realOpen>> | undefined;
       let ownedServer: ReturnType<typeof realCreateServer> | undefined;
       let ownedResponse: ServerResponse | undefined;
-      let releaseAppend: () => void = () => undefined;
-      let appendPersisted: () => void = () => undefined;
+      let releaseBarrier: () => void = () => undefined;
+      let reachBarrier: () => void = () => undefined;
       let responseClosed: () => void = () => undefined;
-      const appendReleased = new Promise<void>((resolve) => {
-        releaseAppend = resolve;
+      const barrierReleased = new Promise<void>((resolve) => {
+        releaseBarrier = resolve;
       });
-      const persisted = new Promise<void>((resolve) => {
-        appendPersisted = resolve;
+      const barrierReached = new Promise<void>((resolve) => {
+        reachBarrier = resolve;
       });
       const closed = new Promise<void>((resolve) => {
         responseClosed = resolve;
@@ -1444,6 +1445,7 @@ async function exerciseDisposal(
           return server;
         });
       let appendBarrier: jest.SpyInstance | undefined;
+      let readBarrier: jest.SpyInstance | undefined;
       let proxy:
         Awaited<ReturnType<typeof startCandidateRecoveryProxy>> | undefined;
       let outgoing: ReturnType<typeof request> | undefined;
@@ -1460,7 +1462,7 @@ async function exerciseDisposal(
       const parsedEvents: unknown[] = [];
       const unexpectedClientErrors: Error[] = [];
       let buffered = '';
-      let targetedAppends = 0;
+      let barrierHits = 0;
       let primaryFailure: unknown;
       const cleanupFailures: unknown[] = [];
 
@@ -1480,6 +1482,28 @@ async function exerciseDisposal(
         creating.mockRestore();
         if (!ownedHandle)
           throw new Error('Actual owned evidence handle required');
+        if (stage === 'read') {
+          // Suspend a real upstream read between receiving the chunk and resuming the proxy loop.
+          const prototype = http.IncomingMessage.prototype;
+          const iterate = prototype[Symbol.asyncIterator];
+          readBarrier = jest
+            .spyOn(prototype, Symbol.asyncIterator)
+            .mockImplementation(function (this: IncomingMessage) {
+              const iterator = iterate.call(this);
+              if (this.statusCode !== 200) return iterator;
+              const next = iterator.next.bind(iterator);
+              jest.spyOn(iterator, 'next').mockImplementation(async () => {
+                const result = await next();
+                if (!result.done && terminal.equals(result.value)) {
+                  barrierHits++;
+                  reachBarrier();
+                  await barrierReleased;
+                }
+                return result;
+              });
+              return iterator;
+            });
+        }
         const realAppend = ownedHandle.appendFile.bind(ownedHandle);
         appendBarrier = jest
           .spyOn(ownedHandle, 'appendFile')
@@ -1489,13 +1513,14 @@ async function exerciseDisposal(
               if (typeof args[0] !== 'string') return;
               const record = JSON.parse(args[0]);
               if (
+                stage !== 'read' &&
                 record.kind ===
                   (pendingWrite ? 'delivered-body' : 'upstream-body') &&
                 record.bytesBase64 === terminal.toString('base64')
               ) {
-                targetedAppends++;
-                appendPersisted();
-                await appendReleased;
+                barrierHits++;
+                reachBarrier();
+                await barrierReleased;
               }
             },
           );
@@ -1579,7 +1604,7 @@ async function exerciseDisposal(
         // Keep the real terminal write pending until the client disposes the stream.
         if (pendingWrite) ownedResponse.cork();
         allowLater();
-        await bounded(persisted);
+        await bounded(barrierReached);
         if (pendingWrite)
           expect(ownedResponse.writableLength).toBeGreaterThan(0);
         if (!client || !ownedResponse)
@@ -1589,7 +1614,7 @@ async function exerciseDisposal(
         client.destroy();
         await bounded(closed);
         expect(ownedResponse.destroyed).toBe(true);
-        releaseAppend();
+        releaseBarrier();
         if (stopping) await stopping;
         else {
           await proxy.waitFor(ack.requestId, 'fault', deadline);
@@ -1610,11 +1635,11 @@ async function exerciseDisposal(
         const mutation = records.find((record) => record.kind === 'mutation');
         expect(closeRecords).toHaveLength(1);
         expect(faults).toHaveLength(1);
-        expect(late).toBeDefined();
+        if (stage === 'read') expect(late).toBeUndefined();
+        else expect(late).toBeDefined();
         expect(mutation).toBeDefined();
-        if (!late || !mutation)
-          throw new Error('Actual malformed source and later append required');
-        expect(targetedAppends).toBe(1);
+        if (!mutation) throw new Error('Actual malformed source required');
+        expect(barrierHits).toBe(1);
         expect(upstreamRequests).toBe(1);
         expect(unexpectedClientErrors).toEqual([]);
         expect(
@@ -1626,7 +1651,13 @@ async function exerciseDisposal(
               .filter((record) => record.kind === 'upstream-body')
               .map((record) => record.bytes),
           ),
-        ).toEqual(Buffer.concat([acknowledgement, frame, terminal]));
+        ).toEqual(
+          Buffer.concat(
+            stage === 'read'
+              ? [acknowledgement, frame]
+              : [acknowledgement, frame, terminal],
+          ),
+        );
         const delivered = Buffer.concat(
           records
             .filter((record) => record.kind === 'delivered-body')
@@ -1642,8 +1673,8 @@ async function exerciseDisposal(
         corrupted[offset] = 33;
         expect(delivered).toEqual(corrupted);
         expect(mutation.seq).toBeGreaterThan(ack.seq);
-        expect(late.seq).toBeGreaterThan(mutation.seq);
-        expect(closeRecords[0].seq).toBeGreaterThan(late.seq);
+        if (late) expect(late.seq).toBeGreaterThan(mutation.seq);
+        expect(closeRecords[0].seq).toBeGreaterThan(late?.seq ?? mutation.seq);
         expect(faults[0].seq).toBeGreaterThan(closeRecords[0].seq);
         expect(
           records.filter(
@@ -1685,7 +1716,7 @@ async function exerciseDisposal(
       } catch (error) {
         primaryFailure = error;
       } finally {
-        releaseAppend();
+        releaseBarrier();
         allowFrame();
         allowLater();
         finishUpstream();
@@ -1694,6 +1725,7 @@ async function exerciseDisposal(
         opening.mockRestore();
         creating.mockRestore();
         appendBarrier?.mockRestore();
+        readBarrier?.mockRestore();
         for (const cleanup of [
           async () => {
             await proxy?.close();
@@ -1744,16 +1776,20 @@ async function exerciseDisposal(
   );
 }
 
+test('candidate proxy stops consuming buffered upstream bytes on downstream closure', async () => {
+  await exerciseDisposal(false, 'read');
+});
+
 test('candidate proxy brands actual downstream disposal before a later write after malformed delivery', async () => {
   await exerciseDisposal(false);
 });
 
 test('candidate proxy identifies client disposal during a pending post-corruption write', async () => {
-  await exerciseDisposal(false, true);
+  await exerciseDisposal(false, 'write');
 });
 
 test('candidate proxy never certifies shutdown during a pending write', async () => {
-  await exerciseDisposal(true, true);
+  await exerciseDisposal(true, 'write');
 });
 
 test('candidate proxy does not brand disposal after shutdown has begun', async () => {
