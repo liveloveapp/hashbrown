@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { execFile, spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -15,7 +15,7 @@ import {
   sourceInventory,
   tree,
 } from './files.mjs';
-import { candidateEnvironment, run } from './prepare.mjs';
+import { candidateEnvironment } from './prepare.mjs';
 import { qualifyNpmCandidate, qualifyNugetCandidate } from './qualify.mjs';
 import { validateArchiveFiles } from './verify.mjs';
 
@@ -220,11 +220,42 @@ export function verifyNegativeFiles(actual, sdk, parser = {}) {
   );
 }
 
+/** Run each npm command in its consumer's private home and preserve bounded diagnostics on failure. */
+async function runNpm(subject, args, log) {
+  const file = path.join(subject.root, 'logs', log);
+  const result = await promisify(execFile)('npm', args, {
+    cwd: subject.root,
+    env: subject.environment,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  }).catch(async (error) => {
+    await fs.writeFile(file, (error.stdout ?? '') + (error.stderr ?? ''));
+    throw new Error('Candidate npm failed: ' + file, { cause: error });
+  });
+  await fs.writeFile(file, result.stdout + result.stderr);
+  return result.stdout;
+}
+
+/** Keep the three clean consumers independent and drain all work before mutating candidate files. */
+export async function checkPublicSdks(check) {
+  const results = await Promise.allSettled(
+    sdkNames.map(async (name) => check(name)),
+  );
+  const failures = results.filter((result) => result.status === 'rejected');
+  if (failures.length)
+    throw new AggregateError(
+      failures.map((result) => result.reason),
+      'Public SDK checks failed: ' +
+        failures.map((result) => String(result.reason)).join('; '),
+    );
+  return results.map((result) => result.value);
+}
+
 /** Reads the parser tarball cached by npm ci and verifies it against the historical lock. */
 async function nestedParserHashes(subject, record) {
   const [packed] = JSON.parse(
-    await run(
-      'npm',
+    await runNpm(
+      subject,
       [
         'pack',
         record.resolved,
@@ -234,9 +265,7 @@ async function nestedParserHashes(subject, record) {
         '--pack-destination',
         subject.root,
       ],
-      subject.root,
-      subject.environment,
-      path.join(subject.root, 'logs/parser-pack.log'),
+      'parser-pack.log',
     ),
   );
   const bytes = await readPhysical(
@@ -275,13 +304,7 @@ async function installSelection(
     path.join(subject.root, 'package-lock.json'),
     JSON.stringify(lock, null, 2),
   );
-  await run(
-    'npm',
-    policy.args,
-    subject.root,
-    subject.environment,
-    path.join(subject.root, 'logs/npm-ci.log'),
-  );
+  await runNpm(subject, policy.args, 'npm-ci.log');
   validateNegativeExternalGraph(
     JSON.parse(
       await fs.readFile(
@@ -362,7 +385,7 @@ async function seedHttpCache(subject, bytes) {
 
 /** Captures real TypeScript diagnostics; only missing recovery APIs establish old-package isolation. */
 async function typecheck(subject, log) {
-  const result = spawnSync(
+  const result = await promisify(execFile)(
     process.execPath,
     [
       'node_modules/typescript/bin/tsc',
@@ -376,11 +399,15 @@ async function typecheck(subject, log) {
       encoding: 'utf8',
       maxBuffer: 8 * 1024 * 1024,
     },
-  );
-  assert.ok(!result.error, 'TypeScript compiler must actually start');
+  ).catch((error) => {
+    // Missing APIs are expected, but a signal, buffer limit or spawn failure
+    // cannot prove that an older SDK lacks the selected features.
+    if (!Number.isInteger(error.code) || error.signal) throw error;
+    return error;
+  });
   const diagnostics = (result.stdout ?? '') + (result.stderr ?? '');
   await fs.writeFile(log, diagnostics);
-  return { status: result.status, diagnostics };
+  return { status: result.code ?? 0, diagnostics };
 }
 
 /** Runs a temporary exact-byte mutation, restoring the original file even on assertion failure. */
@@ -442,9 +469,13 @@ export async function checkCandidateConsumers(
     status: 'passed',
     log: path.join(parent, 'candidate-typecheck.log'),
   });
-  const publicDirectory = path.join(parent, 'published-archives');
-  await fs.mkdir(publicDirectory);
-  for (const name of sdkNames) {
+  const controls = await checkPublicSdks(async (name) => {
+    const publicDirectory = path.join(
+      parent,
+      'published-archives',
+      name.split('/')[1],
+    );
+    await fs.mkdir(publicDirectory, { recursive: true });
     const subject = await negativeRoot(
       parent,
       'old-' + name.split('/')[1],
@@ -452,8 +483,8 @@ export async function checkCandidateConsumers(
     );
     const expected = candidate.baselineLock.packages[`node_modules/${name}`];
     const packed = JSON.parse(
-      await run(
-        'npm',
+      await runNpm(
+        subject,
         [
           'pack',
           expected.resolved,
@@ -462,9 +493,7 @@ export async function checkCandidateConsumers(
           '--pack-destination',
           publicDirectory,
         ],
-        subject.root,
-        subject.environment,
-        path.join(subject.root, 'logs/public-pack.log'),
+        'public-pack.log',
       ),
     );
     assert.equal(
@@ -516,15 +545,16 @@ export async function checkCandidateConsumers(
       /TS2307|Cannot find module/,
       'Module-resolution failure is not feature isolation evidence',
     );
-    records.push({
+    return {
       id: 'old-public-missing-api.' + name.split('/')[1],
       status: 'passed',
       archive,
       archiveSha256: digest(bytes),
       installPolicy,
       log,
-    });
-  }
+    };
+  });
+  records.push(...controls);
   const control = await negativeRoot(
     parent,
     'usable-cache-sentinel',

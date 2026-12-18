@@ -14,7 +14,22 @@ const ids = new Set();
 await build({
   configFile: false,
   root: root + '/react',
-  build: { outDir: root + '/dist/react', emptyOutDir: true },
+  build: {
+    outDir: root + '/dist/react',
+    emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     {
       name: 'candidate-origins',
