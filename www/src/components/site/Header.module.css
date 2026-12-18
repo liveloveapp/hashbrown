@@ -95,18 +95,29 @@
 .search {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: var(--control-md);
   min-height: var(--control-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
   cursor: pointer;
 
-  /* Squircle (4px, 2px border) replaced with border-radius. */
+  &:hover,
+  &:focus-visible {
+    color: var(--color-ink);
+    background: var(--color-surface);
+  }
+
   > kbd {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: var(--color-muted);
-    min-width: 20px;
-    height: 20px;
+    min-width: 24px;
+    height: 24px;
+    text-transform: uppercase;
     padding: 0 4px;
     border: 1px solid var(--color-rule);
     border-radius: 6px;
@@ -142,5 +153,15 @@
 @media screen and (min-width: 1024px) {
   .right > nav > ul {
     gap: var(--space-2);
+  }
+}
+
+/* Keep the magnifier usable when the full navigation first fits. */
+@media screen and (max-width: 899px) {
+  .search > kbd {
+    display: none;
+  }
+  .right > nav > ul > li > a:not(.quickStart) {
+    padding-inline: var(--space-2);
   }
 }

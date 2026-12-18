@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { CloseIcon, MenuIcon } from './icons';
+import { CloseIcon, MenuIcon, SearchIcon } from './icons';
 import { openSearchOverlay } from '../menus/SearchButton';
 import { DEMO_URL, GITHUB_REPO_URL, type Sdk } from './links';
 import { SdkLink } from './SdkLink';
@@ -122,7 +122,7 @@ export function MobileMenuPanel({
                 onClick={openSearchOverlay}
                 className={styles.search}
               >
-                Search
+                <SearchIcon height="16px" width="16px" /> Search
               </button>
             </div>
           )}
@@ -153,7 +153,7 @@ export function MobileMenuPanel({
                   <div className={styles.actions}>
                     <Link href="/api">API index</Link>
                     <button type="button" onClick={openSearchOverlay}>
-                      Search
+                      <SearchIcon height="16px" width="16px" /> Search
                     </button>
                   </div>
                   {apiMenu}

@@ -14,6 +14,7 @@
 .copy h1 {
   font: 600 42px/1.04 var(--font-heading);
   letter-spacing: -0.035em;
+  text-wrap: balance;
   color: var(--color-ink);
 }
 
@@ -70,7 +71,7 @@
   padding: var(--space-4);
   overflow-x: auto;
   background: var(--color-code-bg);
-  font: 400 12.5px/1.6 var(--font-code);
+  font: 400 13px/1.6 var(--font-code);
 }
 
 .code :global(pre) {
@@ -78,9 +79,12 @@
   background: transparent !important;
 }
 
-/* The Angular component's `::ng-deep code { font: inherit }` never matched,
-   so the live site renders code with the global `code` font (700 14px/1.5rem).
-   It's left out here to match. */
+.code :global(pre),
+.code :global(code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
 
 .result {
   display: flex;
@@ -113,7 +117,12 @@
   font: 600 15px/1.3 var(--font-heading);
 }
 
+.card > span:last-child {
+  grid-column: 1 / -1;
+}
+
 .tag {
+  align-self: start;
   padding: 2px var(--space-2);
   border-radius: 6px;
   background: var(--sunset-orange-light);

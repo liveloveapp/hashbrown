@@ -20,6 +20,7 @@ function snapshot(overrides: Partial<LayoutSnapshot> = {}): LayoutSnapshot {
     covered: [],
     gutter: 16,
     edges: [],
+    alignments: [],
     ...overrides,
   };
 }
@@ -146,4 +147,21 @@ test('content that starts off the gutter is reported, a pixel of rounding is not
       detail: 'h1 "useUiChat" starts 24px in, the gutter is 16px',
     },
   ]);
+});
+
+test('aligned controls are compared within a grid row, allowing fractional pixels', () => {
+  const page = snapshot({
+    alignments: [
+      { group: 'Features', row: 100, top: 205 },
+      { group: 'Features', row: 100, top: 205.5 },
+      { group: 'Features', row: 100, top: 225 },
+      { group: 'Features', row: 350, top: 450 },
+      { group: 'Steps', row: 100, top: 177 },
+    ],
+  });
+
+  const issues = layoutIssues(page);
+
+  expect(issues.map((issue) => issue.rule)).toEqual(['misaligned']);
+  expect(issues[0].detail).toContain('Features');
 });

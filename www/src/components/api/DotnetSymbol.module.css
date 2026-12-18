@@ -3,29 +3,45 @@
   min-width: 0;
   max-width: 960px;
   padding: var(--page-top) var(--gutter) var(--section-gap);
-  font-size: 18px;
-  line-height: 1.6;
+  font: 400 16px/1.6 var(--font-sans);
   overflow-wrap: anywhere;
 }
 .article h1 {
-  font-size: clamp(26px, 4vw, 38px);
-  line-height: 1.2;
+  margin-block: var(--space-2);
+  font: 600 24px/32px var(--font-code);
+  text-wrap: balance;
 }
 .article h2 {
-  font-size: 24px;
-  margin: 24px 0 12px;
+  font: 600 20px/28px var(--font-heading);
+  margin: var(--space-6) 0 var(--space-3);
 }
 .article h3 {
-  font-size: 20px;
-  margin: 16px 0 8px;
+  font: 600 17px/24px var(--font-heading);
+  margin: var(--space-4) 0 var(--space-2);
 }
 .article a {
   display: inline-block;
   min-width: var(--control-lg);
-  padding: 5px 0;
+  min-height: var(--control-lg);
+  padding-block: var(--space-2);
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.article a:hover,
+.article a:focus-visible {
+  text-decoration-color: currentColor;
+}
+.article > p:not(.prose) {
+  color: var(--color-muted);
+  font: 500 14px/20px var(--font-sans);
+}
+.prose + .prose {
+  margin-top: var(--space-3);
 }
 .article ul {
-  padding-left: 24px;
+  padding-left: var(--space-4);
 }
 .article dd {
   margin: 0 0 12px 16px;
@@ -38,9 +54,9 @@
   max-width: 100%;
   min-width: 0;
   overflow-x: auto;
-  padding: 16px;
-  border: 1px solid var(--gray-300, #a4a3a1);
-  border-radius: 8px;
+  margin-block: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
 }
 .code pre {
   margin: 0;
@@ -50,5 +66,5 @@
 .member {
   margin-top: 32px;
   scroll-margin-top: 96px;
-  border-top: 1px solid var(--gray-300, #a4a3a1);
+  border-top: 1px solid var(--color-rule);
 }

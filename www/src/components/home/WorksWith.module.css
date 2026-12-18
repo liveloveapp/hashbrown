@@ -4,13 +4,12 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-4) var(--space-8);
+  gap: var(--space-4) clamp(16px, 2.4vw, 32px);
   padding: var(--space-6) var(--gutter);
   border-top: 1px solid var(--color-rule);
   border-bottom: 1px solid var(--color-rule);
   background: var(--color-surface);
-  font:
-    500 15px/1 var(--font-sans);
+  font: 500 15px/1 var(--font-sans);
   color: var(--color-muted);
 }
 
@@ -21,6 +20,6 @@
 }
 
 .provider svg {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
 }

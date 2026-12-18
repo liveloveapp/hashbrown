@@ -1,6 +1,6 @@
 'use client';
 
-import { CommandIcon } from './icons';
+import { CommandIcon, SearchIcon } from './icons';
 import { SEARCH_OVERLAY_OPEN_EVENT } from './links';
 import styles from './Header.module.css';
 
@@ -21,8 +21,9 @@ export function SearchButton() {
       aria-keyshortcuts="Meta+K Control+K"
       onClick={search}
     >
+      <SearchIcon height="18px" width="18px" />
       <kbd>
-        <CommandIcon height="12px" width="12px" />
+        <CommandIcon height="16px" width="16px" />
       </kbd>
       <kbd>k</kbd>
     </button>

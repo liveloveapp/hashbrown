@@ -1,0 +1,33 @@
+.page {
+  --column-width: calc(var(--container) - 2 * var(--gutter));
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.content {
+  width: 100%;
+  max-width: var(--container);
+  margin: auto;
+  padding: var(--section-gap) var(--gutter);
+  color: var(--color-muted);
+}
+
+.status {
+  color: var(--color-accent);
+  font: 600 16px/24px var(--font-code);
+}
+
+.content h1 {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-ink);
+  font: 600 clamp(36px, 5vw, 56px)/1.1 var(--font-heading);
+  letter-spacing: -0.035em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}

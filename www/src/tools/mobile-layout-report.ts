@@ -182,7 +182,36 @@ function measure(): Measured {
       fontSize: parseFloat(getComputedStyle(el).fontSize),
     }));
 
+  const alignments: Measured['alignments'][number][] = [];
+  const recordRow = (group: string, cards: string, child: string) => {
+    for (const card of document.querySelectorAll(cards)) {
+      const item = card.querySelector(child);
+      if (!item || !visible(item)) continue;
+      alignments.push({
+        group,
+        row: Math.round(card.getBoundingClientRect().top),
+        top: item.getBoundingClientRect().top,
+      });
+    }
+  };
+  if (location.pathname === '/') {
+    recordRow('Features', 'main article', 'a');
+    recordRow('Steps', 'main ol > li', 'pre');
+    for (const pre of document.querySelectorAll('main pre')) {
+      if (visible(pre) && pre.scrollWidth > pre.clientWidth + 1) {
+        clipped.push({
+          label: label(pre),
+          right: pre.scrollWidth,
+          edge: pre.clientWidth,
+        });
+      }
+    }
+  } else if (location.pathname === '/brand') {
+    recordRow('Type specimens', '[aria-labelledby="brand-type"] li', 'a');
+  }
+
   return {
+    alignments,
     scrollWidth: document.documentElement.scrollWidth,
     clipped: unique(clipped),
     targets: unique(targets),

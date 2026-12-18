@@ -170,3 +170,15 @@ test('mobile pages without sidebars offer destinations and search instead of emp
   expect(html).toContain('Search');
   expect(html).not.toContain('aria-pressed');
 });
+
+test('the header identifies search visually even when shortcut keys are hidden', () => {
+  const header = <Header sdk="react" />;
+
+  const html = renderToStaticMarkup(header);
+  const control = html.match(
+    /<button[^>]*aria-label="Search"[^>]*>(.*?)<\/button>/,
+  )?.[1];
+
+  expect(control).toMatch(/^<svg /);
+  expect(control).toContain('<kbd');
+});

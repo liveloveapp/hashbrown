@@ -96,7 +96,7 @@ export function GitHubStarButton() {
     >
       <div className={styles.stars}>
         {stars > 0 && <div className={styles.count}>{stars}</div>}
-        <StarShineIcon className={styles.star} />
+        <StarShineIcon height="18px" width="18px" className={styles.star} />
         <div className={styles.label}>on GitHub</div>
       </div>
     </a>

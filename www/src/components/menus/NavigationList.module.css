@@ -54,6 +54,12 @@
 
     button {
       justify-content: space-between;
+
+      > svg {
+        flex: none;
+        width: 16px;
+        height: 16px;
+      }
     }
 
     button[aria-expanded='true'] {

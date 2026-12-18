@@ -7,7 +7,7 @@
 .link {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-5);
   height: 100%;
   padding: var(--card-padding);
 }
@@ -26,8 +26,10 @@
   font-family: var(--font-sans);
   font-size: 24px;
   line-height: 32px;
-  font-weight: 400;
-  font-variation-settings: 'wght' 400;
+  font-weight: 600;
+  font-variation-settings: 'wght' 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .link:hover > .title > h2 {
@@ -36,8 +38,7 @@
 
 .title > time {
   color: var(--color-muted);
-  font:
-    400 normal 14px/18px var(--font-sans);
+  font: 400 normal 14px/18px var(--font-sans);
 }
 
 .description {
