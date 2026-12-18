@@ -117,6 +117,7 @@ test('C# pages render authored prose and member anchors with C# highlighting and
 
   const html = renderToStaticMarkup(await DotnetSymbol({ symbol }));
 
+  expect(html).toContain(`<h1>${symbol.name.replaceAll('.', '.<wbr/>')}</h1>`);
   expect(html).toContain('0.1.0-preview.2');
   expect(html).toMatch(/unreleased/i);
   expect(html).toContain('&lt;script&gt;');

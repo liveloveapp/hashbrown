@@ -91,7 +91,13 @@ export async function DotnetSymbol({ symbol }: { symbol: DotnetType }) {
   return (
     <article className={styles.article}>
       <p>Hashbrown.AspNetCore · C# API reference</p>
-      <h1>{symbol.name}</h1>
+      <h1>
+        {symbol.name
+          .split('.')
+          .flatMap((part, index) =>
+            index === 0 ? [part] : ['.', <wbr key={index} />, part],
+          )}
+      </h1>
       <p>Upcoming {reference.package.version} · Unreleased</p>
       <div
         className={styles.code}

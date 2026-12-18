@@ -55,6 +55,8 @@ export interface LayoutSnapshot {
   readonly inputs: readonly { label: string; fontSize: number }[];
   /** Controls in an open overlay that something else is drawn over. */
   readonly covered: readonly { label: string; by: string }[];
+  /** Position of controls and code samples sharing a card row. */
+  readonly alignments: readonly { group: string; row: number; top: number }[];
   /** The page's `--gutter` at this width. */
   readonly gutter: number;
   /**
@@ -74,6 +76,7 @@ export interface LayoutIssue {
     | 'small-text'
     | 'input-zoom'
     | 'covered'
+    | 'misaligned'
     | 'off-gutter';
   readonly page: string;
   readonly viewport: string;
@@ -129,6 +132,18 @@ export function layoutIssues(snapshot: LayoutSnapshot): LayoutIssue[] {
     ...snapshot.covered.map(({ label, by }) =>
       issue('covered', `${label} is under ${by}`),
     ),
+    ...snapshot.alignments.flatMap(({ group, row, top }) => {
+      const first = snapshot.alignments.find(
+        (item) => item.group === group && item.row === row,
+      );
+      if (!first || Math.abs(top - first.top) <= 1) return [];
+      return [
+        issue(
+          'misaligned',
+          `${group} row at ${row}px differs by ${Math.round(Math.abs(top - first.top))}px`,
+        ),
+      ];
+    }),
     ...snapshot.edges
       .filter(({ inset }) => Math.abs(inset - snapshot.gutter) > 1)
       .map(({ label, inset }) =>

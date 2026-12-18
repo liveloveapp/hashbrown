@@ -22,14 +22,10 @@
   justify-content: space-between;
 }
 
-/* Longhands: Next's minifier drops font-variation-settings next to `font`. */
 .controls > h1 {
-  color: var(--color-muted);
-  font-family: var(--font-sans);
-  font-size: 22px;
-  font-weight: 750;
-  line-height: 32px;
-  font-variation-settings: 'wght' 750;
+  color: var(--color-ink);
+  font: 600 clamp(28px, 3vw, 36px)/1.2 var(--font-heading);
+  letter-spacing: -0.025em;
 }
 
 .controls > h1:first-child {

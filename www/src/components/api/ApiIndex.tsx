@@ -4,28 +4,9 @@ import { useMemo, useState } from 'react';
 import type { MinimizedApiReport } from '../../lib/api-reference';
 import styles from './ApiIndex.module.css';
 import { filterPackages, listKinds, toggleKind } from './api-index';
+import { SearchIcon } from '../site/icons';
 import { KindChip } from './KindChip';
 import { SymbolChip } from './SymbolChip';
-
-/** Tabler "search" icon, as the Angular `www-search` renders it. */
-function SearchIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      style={{ height: '16px', width: '16px' }}
-      aria-hidden="true"
-    >
-      <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
-      <path d="M21 21l-6 -6" />
-    </svg>
-  );
-}
 
 /**
  * The `/api` index: search, kind filter and every symbol grouped by package.
@@ -55,7 +36,7 @@ export function ApiIndex({
         <h1>API Reference</h1>
         <div className={styles.search}>
           <label htmlFor="api-search">
-            <SearchIcon />
+            <SearchIcon height="16px" width="16px" />
           </label>
           <input
             id="api-search"

@@ -17,8 +17,7 @@
 
 .header p {
   margin-top: var(--space-3);
-  font:
-    400 17px/1.5 var(--font-sans);
+  font: 400 17px/1.5 var(--font-sans);
   color: var(--color-muted);
 }
 
@@ -59,8 +58,7 @@
 
 .steps li p {
   margin-bottom: var(--space-4);
-  font:
-    400 15px/1.5 var(--font-sans);
+  font: 400 15px/1.5 var(--font-sans);
   color: var(--color-muted);
 }
 
@@ -70,8 +68,7 @@
   overflow-x: auto;
   border-radius: var(--radius-card);
   background: var(--color-code-bg);
-  font:
-    400 12px/1.6 var(--font-code);
+  font: 400 13px/1.6 var(--font-code);
 }
 
 .code :global(pre) {
@@ -79,12 +76,30 @@
   background: transparent !important;
 }
 
-/* The Angular component's `::ng-deep code { font: inherit }` never matched,
-   so the live site renders code with the global `code` font (700 14px/1.5rem).
-   It's left out here to match. */
+.code :global(pre),
+.code :global(code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
 
 @media screen and (min-width: 1024px) {
   .steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 0;
+  }
+
+  .steps li {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    min-width: 0;
+  }
+
+  .code {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 0;
   }
 }

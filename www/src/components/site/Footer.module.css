@@ -31,15 +31,13 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    font:
-      600 22px/32px var(--font-sans);
+    font: 600 22px/32px var(--font-sans);
     letter-spacing: -0.02em;
     color: var(--color-ink);
   }
 
   > small {
-    font:
-      400 13px/1.5 var(--font-sans);
+    font: 400 13px/1.5 var(--font-sans);
     color: var(--color-muted);
 
     > a {
@@ -94,9 +92,7 @@
 
   > ul {
     display: flex;
-    /* The 44px targets overlap their padding; the icons keep their spacing
-       and the last one stays on the column edge. */
-    gap: calc(var(--space-4) - (var(--control-lg) - 24px));
+    gap: var(--space-1);
     margin-right: calc((var(--control-lg) - 24px) / -2);
 
     > li > a {
@@ -171,5 +167,20 @@
   .links ul > li > a {
     min-width: var(--control-lg);
     min-height: var(--control-lg);
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .docs,
+  .learn {
+    grid-column: span 6;
+  }
+}
+
+@media screen and (min-width: 540px) and (max-width: 767px) {
+  .docs,
+  .learn,
+  .team {
+    grid-column: span 4;
   }
 }

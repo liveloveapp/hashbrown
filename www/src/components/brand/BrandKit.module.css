@@ -175,17 +175,26 @@
   border-radius: var(--radius-card);
 }
 
+.fonts {
+  /* Keep containment off the tiles so their rows can use subgrid. */
+  container-type: inline-size;
+  --sample-width: 100cqi;
+}
+
 .specimen {
+  flex: 1;
+  display: grid;
+  align-items: center;
   padding: var(--space-8) var(--space-4);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-rule);
   color: var(--color-ink);
-  font: 600 48px/56px var(--font-sans);
+  font: 600 clamp(32px, var(--sample-width) * 0.14, 48px)/1.2 var(--font-sans);
   overflow-wrap: anywhere;
 }
 
 .mono {
-  font: 400 24px/56px var(--font-code);
+  font: 400 clamp(18px, var(--sample-width) * 0.065, 24px)/1.5 var(--font-code);
 }
 
 .visuallyHidden {
@@ -218,6 +227,17 @@
     grid-template-columns: repeat(2, 1fr);
   }
 
+  .fonts {
+    --sample-width: calc((100cqi - var(--gutter)) / 2);
+  }
+
+  .fonts .tile {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
   .colors {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -248,5 +268,12 @@
 @media (prefers-reduced-motion: reduce) {
   .download {
     transition: none;
+  }
+}
+
+@media screen and (max-width: 374px) {
+  .meta {
+    flex-direction: column;
+    gap: var(--space-3);
   }
 }

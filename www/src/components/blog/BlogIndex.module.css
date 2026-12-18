@@ -9,7 +9,7 @@
   align-self: center;
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
+  gap: var(--space-8);
   padding: var(--page-top) var(--gutter) var(--section-gap);
   width: 100%;
   max-width: 1024px;
@@ -24,14 +24,10 @@
   gap: var(--space-4);
 }
 
-/* Longhands: Next's minifier drops font-variation-settings next to `font`. */
 .controls > h1 {
-  color: var(--color-muted);
-  font-family: var(--font-sans);
-  font-size: 22px;
-  font-weight: 750;
-  line-height: 32px;
-  font-variation-settings: 'wght' 750;
+  color: var(--color-ink);
+  font: 600 clamp(28px, 3vw, 36px)/1.2 var(--font-heading);
+  letter-spacing: -0.025em;
 }
 
 .filters {
@@ -49,8 +45,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  font:
-    400 normal 14px/18px var(--font-sans);
+  font: 400 normal 14px/18px var(--font-sans);
   text-decoration-line: underline;
   text-decoration-color: transparent;
   transition: text-decoration-color 0.2s ease-in-out;
@@ -111,7 +106,7 @@
 
   .posts > *:first-child {
     grid-column: 1 / -1;
-    margin-bottom: 64px;
+    margin-bottom: var(--space-8);
   }
 
   .posts > *:nth-child(2),
@@ -146,7 +141,7 @@
 
   .posts > *:first-child {
     grid-column: 1 / -1;
-    margin-bottom: 64px;
+    margin-bottom: var(--space-8);
   }
 
   .posts > *:nth-child(3n + 1) {
