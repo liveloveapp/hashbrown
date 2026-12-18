@@ -6,7 +6,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const seconds = (start, end) => (Date.parse(end) - Date.parse(start)) / 1000;
 
-const budget = 15 * 60;
+const budgetMinutes = 12;
+const budget = budgetMinutes * 60;
 const windowSize = 20;
 
 /** Summarize the latest full runs in newest-first order, measuring latency on successful runs. */
@@ -89,6 +90,14 @@ export function measure(run, jobs) {
         ].some((prefix) => job.name?.startsWith(prefix)),
     )
     .map((job) => seconds(plans.get(job.run_attempt), job.started_at));
+  const production = executed.filter((job) =>
+    job.name?.startsWith('Production / production / '),
+  );
+  const productionSeconds = production.length
+    ? (Math.max(...production.map((job) => Date.parse(job.completed_at))) -
+        Math.min(...production.map((job) => Date.parse(job.started_at)))) /
+      1000
+    : '—';
   const cold = executed
     .filter((job) => job.name?.startsWith('.NET candidate cold recovery'))
     .map((job) => seconds(job.started_at, job.completed_at));
@@ -100,6 +109,7 @@ export function measure(run, jobs) {
         '.NET package acceptance',
         '.NET full source browser qualification',
       ].every((name) => executed.some((job) => job.name?.startsWith(name))),
+    productionSeconds,
     startDelay: delays.length ? Math.max(0, ...delays) : '—',
     coldRange: cold.length ? Math.min(...cold) + '–' + Math.max(...cold) : '—',
     elapsed: seconds(run.created_at, run.updated_at),
@@ -148,8 +158,8 @@ async function report() {
   const rows = [
     '### CI duration and runner consumption',
     '',
-    '| Run | Result | Full | Elapsed (s) | Start delay (s) | Cold range (s) | Runner min | Rounded min | Install min | npm | Playwright | Next |',
-    '|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+    '| Run | Result | Full | Elapsed (s) | Production (s) | Start delay (s) | Cold range (s) | Runner min | Rounded min | Setup min | npm | Playwright | Next |',
+    '|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
   ];
   const minutes = (n) => (n / 60).toFixed(1);
   for (const run of [
@@ -176,6 +186,7 @@ async function report() {
           run.conclusion,
           m.full ? 'yes' : 'no',
           m.elapsed,
+          m.productionSeconds,
           m.startDelay,
           m.coldRange,
           minutes(m.runnerSeconds),
@@ -188,19 +199,21 @@ async function report() {
         ' |',
     );
     if (run.id === current.id && m.elapsed >= budget)
-      console.log('::notice::CI reached the 15 minute threshold.');
+      console.log(
+        `::notice::CI reached the ${budgetMinutes}-minute threshold.`,
+      );
     if (samples.filter((sample) => sample.full).length === windowSize) break;
   }
   const summary = fullRunSummary(samples);
   rows.splice(
     2,
     0,
-    `Latest full runs for this event: ${summary.green}/${summary.runs} green, ${summary.under} green under 15 minutes. Successful runs have median ${summary.median ?? '—'} s and p90 ${summary.p90 ?? '—'} s.`,
+    `Of the latest ${summary.runs} full runs for this event, ${summary.green} passed and ${summary.under} passed in under ${budgetMinutes} minutes. Successful runs have median ${summary.median ?? '—'} s and p90 ${summary.p90 ?? '—'} s.`,
     '',
   );
   rows.push(
     '',
-    'Full runs include website validation, package acceptance and both browser lanes. Elapsed includes queueing, reruns and any deployments. Start delay measures the longest wait from planning completion to a directly dependent job starting on the same attempt. Cold range spans the shortest to longest cold recovery job. Runner and npm install times include each execution once, including reruns. Unchanged jobs copied into later attempts are counted once. Rounded minutes round up per job and are an estimate of usage, not an invoice. Cache columns count hits over attempted restores.',
+    'Full runs include website validation, package acceptance and both browser lanes. Elapsed includes queueing, reruns and any deployments. Production spans the first production job start through the final deployment check. Start delay measures the longest wait from planning completion to a directly dependent job starting on the same attempt. Cold range spans the shortest to longest cold recovery job. Setup measures dependency installation including any concurrent database startup. Runner and setup times include each execution once, including reruns. Unchanged jobs copied into later attempts are counted once. Rounded minutes round up per job and estimate usage. Cache columns count hits over attempted restores.',
     '',
   );
   console.log(rows.join('\n'));

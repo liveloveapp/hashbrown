@@ -77,6 +77,11 @@ import {
   startsObserverControl,
 } from './candidate-browser-manifest';
 import { runCandidateObserverPositiveControl } from './candidate-browser-observer-control';
+import { nativePollOptions } from './wait-for-native-recovery';
+
+const native: Pick<typeof expect, 'poll'> = {
+  poll: (actual, options) => expect.poll(actual, nativePollOptions(options)),
+};
 
 const knownString = '  Known café 🛫\n';
 const marker =
@@ -166,7 +171,7 @@ export async function readPublishedThread(
   read: () => Promise<NativeState>,
 ): Promise<NativeState> {
   let snapshot: NativeState | undefined;
-  await expect
+  await native
     .poll(async () => {
       snapshot = await read();
       assert.deepEqual(snapshot.effects, []);
@@ -933,12 +938,12 @@ class Journey {
       stateBeforeReady: await this.state(),
       publicBeforeReady: await this.status(page),
     };
-    await expect
+    await native
       .poll(() => this.runs().length, { timeout: 30_000 })
       .toBe(before.runCount + 1);
     const initialRun = this.runs().at(-1);
     assert.ok(initialRun);
-    await expect
+    await native
       .poll(
         async () => {
           const session = (await this.state()).session;
@@ -1014,7 +1019,7 @@ class Journey {
       sourceBody: body,
       publicAtProtocol: await this.status(page),
     };
-    await expect
+    await native
       .poll(
         async () =>
           (await this.status(page)).events.filter(
@@ -1029,13 +1034,13 @@ class Journey {
     const interrupted =
       object(terminal.outcome) && terminal.outcome.type === 'interrupt';
     if (interrupted)
-      await expect
+      await native
         .poll(async () =>
           Boolean((await this.status(page)).pendingInterrupts?.id),
         )
         .toBe(true);
     else {
-      await expect
+      await native
         .poll(
           () =>
             this.observer
@@ -1054,7 +1059,7 @@ class Journey {
           entry,
           'Actual current entered browser receipt required before hold observation',
         );
-        await expect
+        await native
           .poll(() =>
             this.observer
               .records()
@@ -1244,7 +1249,7 @@ class Journey {
       );
     await context.close();
     for (const entry of entries) {
-      await expect
+      await native
         .poll(() =>
           this.observer
             .records()
@@ -1280,7 +1285,7 @@ class Journey {
     const previousToken = (await this.status(page)).pending?.id;
     const raw = await rawRead(this, fresh, page);
     if (expected === 'blocked')
-      await expect
+      await native
         .poll(async () => {
           const status = await this.status(page);
           return (
@@ -1296,7 +1301,7 @@ class Journey {
       assert.ok(object(raw.body));
       expect(raw.body.schemaVersion).toBe(2);
       expect(raw.body.disposition).toBe(expected);
-      await expect
+      await native
         .poll(async () => (await this.status(page)).lastRead?.disposition)
         .toBe(expected);
       if (expected === 'Pending') {
@@ -1316,11 +1321,11 @@ class Journey {
           serverRevision: state.session.revision,
           callIds: currentCalls.map((call) => call.id),
         });
-        await expect
+        await native
           .poll(async () => (await this.status(page)).pending?.serverRevision)
           .toBe(state.session.revision);
         if (fresh && previousToken)
-          await expect
+          await native
             .poll(async () => (await this.status(page)).pending?.id)
             .not.toBe(previousToken);
         const pending = (await this.status(page)).pending;
@@ -1449,7 +1454,7 @@ class Journey {
       typeof runId === 'string' && runId.length > 0,
       'Actual current run identity required for terminal observation',
     );
-    await expect
+    await native
       .poll(
         async () => {
           const status = await this.status(page);
@@ -1472,14 +1477,14 @@ class Journey {
         { timeout: 30_000 },
       )
       .toBe(true);
-    await expect
+    await native
       .poll(async () =>
         (await this.status(page)).events.some(
           (event) => event.type === 'RUN_FINISHED' && event.runId === runId,
         ),
       )
       .toBe(true);
-    await expect
+    await native
       .poll(async () => (await this.state(threadId)).session?.state)
       .toBe('Ready');
     const status = await this.status(page);
@@ -1527,7 +1532,7 @@ class Journey {
     expect(fixture.process.exited()?.signal).toBe('SIGKILL');
   }
   async barrier(stage: string): Promise<void> {
-    await expect
+    await native
       .poll(
         async () => {
           const response = await fetch(
@@ -1724,11 +1729,11 @@ async function complete(
   attempts = 1,
   text = 'Candidate complete',
 ): Promise<ReadonlyMap<string, string>> {
-  await expect
+  await native
     .poll(() => journey.runs().length)
     .toBe(before.runs.length + attempts);
   const newRuns = journey.runs().slice(before.runs.length);
-  await expect
+  await native
     .poll(() =>
       newRuns.some((run) =>
         journey.proxy
@@ -1748,7 +1753,7 @@ async function complete(
     .find((run) => run.status === 200);
   assert.ok(submitted, 'Actual successful recovery request required');
   await journey.terminal(page, text, submitted.input.runId);
-  await expect
+  await native
     .poll(async () =>
       (await journey.status(page)).events.some(
         (event) =>
@@ -2052,7 +2057,7 @@ async function completionOrdinary(
   };
   journey.records.ordinaryThreadQualification = record;
   await page.getByTestId('next').click();
-  await expect.poll(() => journey.runs().length).toBe(baseline.runs.length + 1);
+  await native.poll(() => journey.runs().length).toBe(baseline.runs.length + 1);
   const rejectedRun = journey.runs().at(-1);
   assert.ok(rejectedRun);
   await journey.proxy.waitFor(
@@ -2060,7 +2065,7 @@ async function completionOrdinary(
     'complete',
     AbortSignal.timeout(30_000),
   );
-  await expect
+  await native
     .poll(
       async () => {
         const status = await journey.status(page);
@@ -2103,7 +2108,7 @@ async function completionOrdinary(
   const beforeUrl = page.url();
   const startedMs = performance.now();
   await page.getByTestId('new-thread').click();
-  await expect
+  await native
     .poll(async () => (await journey.status(page)).threadId)
     .not.toBe(journey.threadId);
   const mounted = await journey.status(page);
@@ -2138,7 +2143,7 @@ async function completionOrdinary(
   });
   expect(journey.runs(mounted.threadId)).toEqual([]);
   await page.getByTestId('next').click();
-  await expect.poll(() => journey.runs(mounted.threadId).length).toBe(1);
+  await native.poll(() => journey.runs(mounted.threadId).length).toBe(1);
   const freshRun = journey.runs(mounted.threadId)[0];
   assert.ok(freshRun);
   await journey.terminal(
@@ -2147,7 +2152,7 @@ async function completionOrdinary(
     freshRun.input.runId,
     mounted.threadId,
   );
-  await expect
+  await native
     .poll(
       async () => {
         const value = await journey.status(page);
@@ -2289,7 +2294,7 @@ async function reloadAndOrdinary(
     await next.page.getByTestId('prompt').fill(prompt);
     await next.page.getByTestId('start').click();
   } else await next.page.getByTestId('next').click();
-  await expect.poll(() => journey.runs().length).toBe(before.runs.length + 1);
+  await native.poll(() => journey.runs().length).toBe(before.runs.length + 1);
   const ordinarySubmitted = journey.runs().at(-1);
   assert.ok(ordinarySubmitted);
   await journey.terminal(
@@ -2424,7 +2429,7 @@ async function expectLocalRefusal(
   page: Page,
   expectedAction: string,
 ): Promise<void> {
-  await expect
+  await native
     .poll(async () => {
       const actual = await journey.status(page);
       return {
@@ -2465,7 +2470,7 @@ async function rawRead(
     .filter((record) => record.kind === 'request')
     .map((record) => record.requestId);
   await page.getByTestId(fresh ? 'fresh-read' : 'read').click();
-  await expect
+  await native
     .poll(() =>
       journey.proxy
         .records(journey.threadId)
@@ -2544,7 +2549,7 @@ async function blocked(
     beforeWitnesses,
     publicState: await journey.status(page),
   };
-  await expect
+  await native
     .poll(async () => (await journey.status(page)).pending)
     .toBeNull();
   if (
@@ -2552,7 +2557,7 @@ async function blocked(
     scenario === 'server.expired' ||
     scenario === 'server.corrupt'
   )
-    await expect
+    await native
       .poll(async () =>
         Boolean(
           (await journey.status(page)).localError ||
@@ -2607,21 +2612,21 @@ async function authoritative(
   );
   assert.ok(object(response.body));
   const { snapshot, ...metadata } = response.body;
-  await expect
+  await native
     .poll(async () => (await journey.status(page)).lastAction)
     .toBe('read');
-  await expect
+  await native
     .poll(async () => (await journey.status(page)).lastRead)
     .toEqual(metadata);
-  await expect
+  await native
     .poll(async () => (await journey.status(page)).localError)
     .toBeNull();
   if (metadata.disposition === 'Pending') {
-    await expect
+    await native
       .poll(async () => (await journey.status(page)).pending?.serverRevision)
       .toBe(metadata.serverRevision);
     if (previousPendingId)
-      await expect
+      await native
         .poll(async () => (await journey.status(page)).pending?.id)
         .not.toBe(previousPendingId);
   }
@@ -2782,7 +2787,7 @@ async function waitForCandidateNativeCleanup(
   let pollCount = 0;
   let observations: readonly unknown[] = [];
   journey.records.nativeCleanup = { prefence, pollCount, observations };
-  await expect
+  await native
     .poll(
       async () => {
         const facts = await capture();
@@ -2823,16 +2828,16 @@ async function failedAttempt(
   pending: Pending,
   before: Snapshot,
 ): Promise<void> {
-  await expect.poll(() => journey.runs().length).toBe(before.runs.length + 1);
+  await native.poll(() => journey.runs().length).toBe(before.runs.length + 1);
   const run = journey.runs().at(-1);
   assert.ok(run);
-  await expect
+  await native
     .poll(async () => (await journey.status(page)).recovery.required, {
       timeout: 30_000,
     })
     .toBe(true);
   if (journey.record.scenario === 'failure.malformed-ack') {
-    await expect
+    await native
       .poll(
         () =>
           isCandidateMalformedBoundaryReady(
@@ -2867,7 +2872,7 @@ async function failedAttempt(
     proxy: journey.proxy.records(journey.threadId),
   };
   if (journey.record.scenario === 'failure.malformed-ack') {
-    await expect
+    await native
       .poll(async () => {
         const status = await journey.status(page);
         return (
@@ -3290,7 +3295,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
   if (id === 'thread.explicit-new') {
     const before = await journey.snapshot();
     await restored.page.getByTestId('new-thread').click();
-    await expect
+    await native
       .poll(async () => (await journey.status(restored.page)).threadId)
       .not.toBe(journey.threadId);
     const newThread = (await journey.status(restored.page)).threadId;
@@ -3310,8 +3315,8 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
       content: terminal(journey.record.facade, 'New thread complete'),
     });
     await restored.page.getByTestId('next').click();
-    await expect.poll(() => journey.runs(newThread).length).toBe(1);
-    await expect
+    await native.poll(() => journey.runs(newThread).length).toBe(1);
+    await native
       .poll(async () =>
         (await journey.status(restored.page)).messages?.some(
           (message) =>
@@ -3330,7 +3335,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
         !object(next.input.forwardedProps.hashbrown) ||
         !Object.hasOwn(next.input.forwardedProps.hashbrown, 'recovery'),
     );
-    await expect
+    await native
       .poll(async () =>
         (await journey.status(restored.page)).events.some(
           (event) =>
@@ -3447,7 +3452,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
       restored.page.getByTestId('submit').click(),
       second.page.getByTestId('submit').click(),
     ]);
-    await expect
+    await native
       .poll(() =>
         journey
           .runs()
@@ -3461,7 +3466,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
       .slice(before.runs.length)
       .find((run) => run.status === 200);
     assert.ok(winner);
-    await expect
+    await native
       .poll(async () =>
         (
           await Promise.all([
@@ -3508,7 +3513,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
       winner,
       losingRun,
     };
-    await expect
+    await native
       .poll(async () => {
         const views = await Promise.all([
           journey.status(winning.page),
@@ -3533,7 +3538,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
       journey.threadId,
       false,
     );
-    await expect
+    await native
       .poll(async () => {
         await journey.collect();
         return journey.workers.reduce(
@@ -3658,7 +3663,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
     expect(held.state.effects).toEqual(before.state.effects);
     const blockedPage = await journey.open();
     await blocked(journey, blockedPage.page, id);
-    await expect
+    await native
       .poll(
         async () =>
           (await journey.status(blockedPage.page)).lastRead?.disposition,
@@ -3740,7 +3745,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
       proxy: journey.proxy.records(journey.threadId),
       nativeWitnesses: [...journey.witnesses],
     };
-    await expect
+    await native
       .poll(
         async () => {
           const status = await journey.status(restored.page);
@@ -3873,14 +3878,14 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
     };
     journey.proxy.armRun(journey.threadId, modes[id]);
     await restored.page.getByTestId('submit').click();
-    await expect.poll(() => journey.runs().length).toBe(before.runs.length + 1);
+    await native.poll(() => journey.runs().length).toBe(before.runs.length + 1);
     const run = journey.runs().at(-1);
     assert.ok(run);
     if (id === 'failure.definitive-rejection') {
       expect(
         Buffer.byteLength(JSON.stringify(run.input), 'utf8'),
       ).toBeGreaterThan(16_384);
-      await expect.poll(() => journey.runs().at(-1)?.status).toBe(413);
+      await native.poll(() => journey.runs().at(-1)?.status).toBe(413);
       const after = await journey.snapshot();
       journey.records.definitiveRejection = {
         before,
@@ -3893,7 +3898,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
       expect(after.counts).toEqual(before.counts);
       expect(after.state).toEqual(before.state);
       journey.stable();
-      await expect
+      await native
         .poll(async () =>
           Boolean(
             (await journey.status(restored.page)).localError ||
@@ -3939,7 +3944,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
         'downstream-ack-write',
         AbortSignal.timeout(30_000),
       );
-      await expect
+      await native
         .poll(async () =>
           (await journey.status(restored.page)).events.some(
             (event) =>
@@ -3948,7 +3953,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
         )
         .toBe(true);
       await restored.page.getByTestId('stop').click();
-      await expect
+      await native
         .poll(async () =>
           (await journey.status(restored.page)).transport.some(
             (record) =>
@@ -3958,7 +3963,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
         .toBe(true);
     }
     if (id === 'failure.timeout') {
-      await expect
+      await native
         .poll(
           async () =>
             (await journey.status(restored.page)).transport.some(
@@ -4001,7 +4006,7 @@ async function scenario(journey: Journey, plan: Plan): Promise<void> {
         'upstream-ack',
         AbortSignal.timeout(30_000),
       );
-      await expect
+      await native
         .poll(async () =>
           (await journey.status(restored.page)).events.some(
             (event) =>

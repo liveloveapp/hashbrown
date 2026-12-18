@@ -70,11 +70,54 @@ export function selectCiSetup(taskIds: readonly string[]): {
   };
 }
 
+const libraries = new Set([
+  'core',
+  'angular',
+  'react',
+  'openai',
+  'anthropic',
+  'azure',
+  'bedrock',
+  'google',
+  'ollama',
+  'typesafe',
+]);
+const atcProjects = new Set([
+  'atc',
+  'atc-shared',
+  'atc-server',
+  'atc-angular',
+  'atc-react',
+  'atc-e2e',
+]);
+
+/** Assign whole affected projects to one validation lane. Keep small changes on the default runner. */
+export function validationGroups(taskIds: readonly string[]) {
+  const projects = [...new Set(taskIds.map((id) => id.split(':')[0]))].sort();
+  // A consumer may pull in many build dependencies without selecting
+  // their tests. Only move projects whose own checks are in the graph.
+  const sdk = projects.filter(
+    (name) =>
+      libraries.has(name) &&
+      taskIds.some((id) => {
+        const [project, target] = id.split(':');
+        return project === name && ['lint', 'test', 'e2e'].includes(target);
+      }),
+  );
+  const atc = projects.filter((name) => atcProjects.has(name));
+  return {
+    libraries: sdk.length >= 3 ? sdk : [],
+    atc: atc.includes('atc-e2e') ? atc : [],
+  };
+}
+
 /** Split only independent work present in the complete affected graph. */
 export function validationLanes(taskIds: readonly string[]): readonly string[] {
+  const groups = validationGroups(taskIds);
   return [
     'projects',
-    ...(taskIds.some((id) => id.startsWith('atc-e2e:')) ? ['atc'] : []),
+    ...(groups.libraries.length ? ['libraries'] : []),
+    ...(groups.atc.length ? ['atc'] : []),
     ...(taskIds.some((id) => id.startsWith('www:')) ? ['website'] : []),
     ...(taskIds.some((id) => id.startsWith('dotnet-starter:'))
       ? ['starter']

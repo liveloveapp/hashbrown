@@ -226,14 +226,12 @@ test('candidate cold recovery uses existing affected selection in an independent
       'dotnet-version'
     ],
   ).toBe('10.0.405');
-  expect(steps.some((step) => step.run === 'npm ci')).toBe(true);
+  expect(steps.some((step) => step.run?.includes('npm ci || status=1'))).toBe(
+    true,
+  );
   const scripts = steps.map((step) => step.run ?? '').join('\n');
   expect(scripts).toContain('postgres:18');
-  expect(job.steps).toContainEqual(
-    expect.objectContaining({
-      env: { PG_CONTAINER: 'hashbrown-postgres-cold' },
-    }),
-  );
+  expect(job.env.PG_CONTAINER).toBe('hashbrown-postgres-cold');
   expect(scripts).toContain('npx playwright install chromium');
   expect(scripts).toContain('candidate-consumer/ci.mjs');
   expect(scripts).toContain(
@@ -358,14 +356,12 @@ test('full source .NET browser qualification has its own selected pinned uncache
       'dotnet-version'
     ],
   ).toBe('10.0.405');
-  expect(steps.some((step) => step.run === 'npm ci')).toBe(true);
+  expect(steps.some((step) => step.run?.includes('npm ci || status=1'))).toBe(
+    true,
+  );
   const scripts = steps.map((step) => step.run ?? '').join('\n');
   expect(scripts).toContain('postgres:18');
-  expect(job.steps).toContainEqual(
-    expect.objectContaining({
-      env: { PG_CONTAINER: 'hashbrown-postgres-source' },
-    }),
-  );
+  expect(job.env.PG_CONTAINER).toBe('hashbrown-postgres-source');
   expect(scripts).toContain(
     'docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres',
   );
@@ -671,17 +667,14 @@ test('CI and npm jobs isolate the current SDK from the exact historical SDK', ()
   ).toBe(
     'contains(fromJSON(\'["projects","runtime","starter"]\'), matrix.lane) && steps.setup.outputs.dotnet == \'true\'',
   );
-  for (const name of [
-    'Start PostgreSQL for .NET contracts',
-    'Stop PostgreSQL',
-  ]) {
-    const condition = jobs[0].steps.find(
-      (step: { name?: string }) => step.name === name,
-    ).if;
-    expect(condition).toContain(
-      'contains(fromJSON(\'["projects","runtime","starter"]\'), matrix.lane) && steps.setup.outputs.dotnet == \'true\'',
-    );
-  }
+  expect(jobs[0].env.PG_CONTAINER).toContain(
+    'contains(fromJSON(\'["projects","runtime","starter"]\'), matrix.lane) && needs.plan.outputs.dotnet == \'true\'',
+  );
+  expect(
+    jobs[0].steps.find(
+      (step: { name: string }) => step.name === 'Stop PostgreSQL',
+    ).if,
+  ).toBe("always() && env.PG_CONTAINER != ''");
 });
 
 test('cold artifact upload preserves hidden allowlisted receipts without broadening other uploads', () => {
@@ -901,7 +894,7 @@ test('validation splits independent work while retaining every selected Nx targe
     matrix: { lane: '${{ fromJSON(needs.plan.outputs.lanes) }}' },
   });
   expect(commands('Validate affected projects')?.run).toContain(
-    '--exclude=dotnet-starter',
+    '--exclude="$EXCLUDE"',
   );
   expect(commands('Validate starter')?.run).toContain(
     'npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p dotnet-starter',
@@ -942,17 +935,26 @@ test('website and starter runners preserve the entire affected target set and br
   );
 
   const atc = steps.find(
-    (step) => step.name === 'Validate ATC end-to-end project',
+    (step) =>
+      step.name === 'Validate libraries and ATC in their selected groups',
   );
-  expect(atc?.if).toBe("matrix.lane == 'atc'");
-  expect(atc?.run).toContain('npx nx run-many -t ' + targets + ' -p atc-e2e ');
+  expect(atc?.if).toBe("matrix.lane == 'atc' || matrix.lane == 'libraries'");
+  expect(atc).toMatchObject({
+    env: { PROJECTS: '${{ steps.setup.outputs[matrix.lane] }}' },
+  });
+  expect(projects).toMatchObject({
+    env: { EXCLUDE: '${{ steps.setup.outputs.exclude }}' },
+  });
+  expect(atc?.run).toContain(
+    'npx nx run-many -t ' + targets + ' -p "$PROJECTS" ',
+  );
   expect(
     steps.find((s) => s.name === 'Install and check Playwright Chromium')?.if,
   ).toContain('"atc"');
   expect(website?.if).toBe("matrix.lane == 'website'");
   expect(website?.run).toContain('npx nx run-many -t ' + targets + ' -p www');
   expect(projects?.run).toContain(
-    'npx nx affected -t ' + targets + ' --exclude=dotnet-starter,www,atc-e2e',
+    'npx nx affected -t ' + targets + ' --exclude="$EXCLUDE"',
   );
   expect(
     steps.find((step) => step.name === 'Install and check Playwright Chromium')
@@ -962,15 +964,15 @@ test('website and starter runners preserve the entire affected target set and br
 
 test('each PostgreSQL runner pulls the same immutable image and fails closed on registry or startup failure', () => {
   const { jobs } = readWorkflow('pr-main');
-  const steps = [
+  const runners = [
     'validation',
     'dotnet-package',
     'candidate-cold-recovery',
     'dotnet-source-browser',
-  ].map((key) =>
-    jobs[key].steps.find(
-      (step: { name?: string }) =>
-        step.name?.startsWith('Start ') && step.name.includes('PostgreSQL'),
+  ].map((key) => jobs[key]);
+  const steps = runners.map((job) =>
+    job.steps.find(
+      (step: { name: string }) => step.name === 'Install dependencies',
     ),
   );
   const run = steps[0].run;
@@ -980,6 +982,7 @@ test('each PostgreSQL runner pulls the same immutable image and fails closed on 
       [
         '-c',
         `
+    npm() { [[ "$*" == ci ]]; }
     docker() {
       echo "$*"
       case "$1" in
@@ -1000,8 +1003,8 @@ test('each PostgreSQL runner pulls the same immutable image and fails closed on 
   const unavailable = simulate('both');
   const startup = simulate('start');
 
-  expect(steps.map((step) => step.env.PG_CONTAINER)).toEqual([
-    'hashbrown-postgres',
+  expect(runners.map((job) => job.env.PG_CONTAINER)).toEqual([
+    expect.stringContaining("'hashbrown-postgres'"),
     'hashbrown-postgres',
     'hashbrown-postgres-cold',
     'hashbrown-postgres-source',
@@ -1141,4 +1144,54 @@ test('starter preparation overlaps independent archives but never consumes eithe
     expect(failure.status).not.toBe(0);
     expect(failure.stdout.trim().split('\n').sort()).toEqual(targets);
   }
+});
+
+test('a failed dependency install or database startup fails the joint setup after both finish', () => {
+  const install = readWorkflow('pr-main').jobs['dotnet-package'].steps.find(
+    (step: { name: string }) => step.name === 'Install dependencies',
+  );
+  const simulate = (failure: string) =>
+    spawnSync(
+      'bash',
+      [
+        '-c',
+        `
+    npm() { echo "$*"; [[ "$FAIL" != npm ]]; }
+    docker() { echo "$*"; [[ "$FAIL" != docker ]]; }
+    ${install.run}
+  `,
+      ],
+      { encoding: 'utf8', env: { PG_CONTAINER: 'fixture', FAIL: failure } },
+    );
+
+  const results = ['none', 'npm', 'docker'].map(simulate);
+
+  expect(results.map((result) => result.status)).toEqual([0, 1, 1]);
+  for (const result of results) {
+    expect(result.stdout).toContain('ci');
+    expect(result.stdout).toContain('pull docker.io/');
+  }
+});
+
+test('production reuses only Next compiler state from validation on the same revision', () => {
+  const validation = readWorkflow('pr-main').jobs.validation.steps;
+  const deploy = readWorkflow('deploy').jobs.deploy.steps;
+
+  const writer = validation.find(
+    (s: { name: string }) => s.name === 'Cache Next.js compiler data',
+  );
+  const reader = deploy.find(
+    (s: { name: string }) => s.name === 'Restore Next.js compiler data',
+  );
+
+  expect(reader?.uses).toBe('actions/cache/restore@v6');
+  expect(reader.if).toContain("inputs.environment == 'production'");
+  expect(reader.if).toContain("matrix.key == 'www'");
+  expect(reader.with).toEqual({
+    path: writer.with.path,
+    key: writer.with.key.replace('github.sha', 'inputs.ref'),
+  });
+  expect(deploy.indexOf(reader)).toBeLessThan(
+    deploy.findIndex((s: { name: string }) => s.name === 'Build with Vercel'),
+  );
 });

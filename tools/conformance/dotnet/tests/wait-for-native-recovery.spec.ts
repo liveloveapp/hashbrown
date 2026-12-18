@@ -1,4 +1,7 @@
-import { waitForNativeRecovery } from '../harness/wait-for-native-recovery';
+import {
+  nativePollOptions,
+  waitForNativeRecovery,
+} from '../harness/wait-for-native-recovery';
 
 test('waits for asynchronous request cleanup before reading the final recovery state', async () => {
   const states = [
@@ -42,4 +45,19 @@ test('does not retry failed recovery requests', async () => {
   const result = waitForNativeRecovery(read);
 
   await expect(result).rejects.toBe(failure);
+});
+
+test('local state probes start promptly and preserve explicit timeouts and polling schedules', () => {
+  const options = { timeout: 30000, message: 'ready' };
+
+  const first = nativePollOptions(options);
+  const next = nativePollOptions('ready');
+
+  expect(first).toEqual({
+    ...options,
+    intervals: [20, 50, 100, 250, 500, 1000],
+  });
+  expect(first.intervals).not.toBe(next.intervals);
+  expect(next.message).toBe('ready');
+  expect(nativePollOptions({ intervals: [100] }).intervals).toEqual([100]);
 });

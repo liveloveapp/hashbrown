@@ -1,4 +1,8 @@
-import { selectCiSetup, validationLanes } from './ci-selection';
+import {
+  selectCiSetup,
+  validationGroups,
+  validationLanes,
+} from './ci-selection';
 
 test('source-only checks do not provision browsers or PostgreSQL', () => {
   const tasks = ['core:build', 'core:test', 'core:e2e', 'www:lint'];
@@ -216,4 +220,42 @@ test('ATC end-to-end validation runs exactly once for any selected project targe
   expect(validationLanes(['atc:build', 'atc-e2e-other:test'])).toEqual([
     'projects',
   ]);
+});
+
+test('separates library and ATC targets once without sweeping in unrelated projects', () => {
+  const tasks = [
+    'core:test',
+    'react:test',
+    'openai:e2e',
+    'react:build',
+    'atc:build',
+    'atc-server:lint',
+    'atc-e2e:e2e',
+    'react-other:lint',
+  ];
+
+  const groups = validationGroups(tasks);
+
+  expect(groups).toEqual({
+    libraries: ['core', 'openai', 'react'],
+    atc: ['atc', 'atc-e2e', 'atc-server'],
+  });
+  expect(validationLanes(tasks)).toEqual(['projects', 'libraries', 'atc']);
+  expect(
+    validationGroups(['core:build', 'core:e2e', 'atc-e2e-other:test']),
+  ).toEqual({ libraries: [], atc: [] });
+});
+
+test('dependency-only builds never schedule additional library suites', () => {
+  const tasks = [
+    'angular:build',
+    'core:compile',
+    'openai:build',
+    'react:prepare',
+    'www:build',
+  ];
+
+  const lanes = validationLanes(tasks);
+
+  expect(lanes).toEqual(['projects', 'website']);
 });

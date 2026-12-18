@@ -17,3 +17,16 @@ export async function waitForNativeRecovery<
     await delay(Math.min(20, remaining));
   }
 }
+
+type PollOptions = { timeout?: number; message?: string; intervals?: number[] };
+
+/**
+ * Probe local browser and worker state promptly, then back off for slower
+ * transitions. Playwright consumes the intervals, so each poll owns its list.
+ */
+export function nativePollOptions(options?: string | PollOptions) {
+  return {
+    intervals: [20, 50, 100, 250, 500, 1000],
+    ...(typeof options === 'string' ? { message: options } : options),
+  };
+}

@@ -37,9 +37,7 @@ const producerLogs = {
   npm: new Set(
     [
       'revision',
-      'build-core',
-      'build-react',
-      'build-angular',
+      'build-sdk',
       'pack-core',
       'pack-react',
       'pack-angular',

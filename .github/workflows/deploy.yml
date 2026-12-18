@@ -90,6 +90,17 @@ jobs:
         if: steps.validate.outputs.skip != 'true' && matrix.builder != 'vercel'
         run: npx nx build "${{ matrix.key }}" --configuration=production
 
+      # Reuse only incremental compiler files from validation of this commit.
+      # The production build still reads its own environment and generates all pages.
+      - name: Restore Next.js compiler data
+        if: steps.validate.outputs.skip != 'true' && matrix.key == 'www' && inputs.environment == 'production'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            www/.next/cache/turbopack
+            www/.next/cache/.tsbuildinfo
+          key: next-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package-lock.json', 'www/next.config.ts', 'www/tsconfig.json') }}-${{ inputs.ref }}
+
       # Next.js targets: Vercel's Next builder turns the build into
       # .vercel/output. `vercel pull` brings the project's env vars; the build
       # settings are written from the matrix, so what CI builds is defined in

@@ -210,14 +210,26 @@ export async function prepareNpmCandidate(pointerPath) {
       path.join(root, 'logs/revision.log'),
     )
   ).trim();
-  for (const name of ['core', 'react', 'angular'])
-    await run(
-      'npx',
-      ['nx', 'build', name, '--skipNxCache'],
-      repository,
-      environment,
-      path.join(root, `logs/build-${name}.log`),
-    );
+  // A single uncached graph builds core once before both framework
+  // packages. Keep all three outputs and the complete build transcript.
+  await run(
+    'npx',
+    [
+      'nx',
+      'run-many',
+      '-t',
+      'build',
+      '-p',
+      'core',
+      'react',
+      'angular',
+      '--parallel=2',
+      '--skipNxCache',
+    ],
+    repository,
+    environment,
+    path.join(root, 'logs/build-sdk.log'),
+  );
   const sources = await sourceInventory();
   const producer = {};
   const archives = {};
@@ -355,9 +367,7 @@ export async function prepareNpmCandidate(pointerPath) {
       await Promise.all(
         [
           'revision',
-          'build-core',
-          'build-react',
-          'build-angular',
+          'build-sdk',
           'pack-core',
           'pack-react',
           'pack-angular',
