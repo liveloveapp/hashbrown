@@ -1,6 +1,14 @@
 import { readCandidateDependencyBaseline } from './dependency-baseline.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {
+  readdirSync,
+  lstatSync,
+  readFileSync,
+  realpathSync,
+  readlinkSync,
+} from 'node:fs';
+import { setImmediate as yieldToLoop } from 'node:timers/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
@@ -126,31 +134,54 @@ export async function consumerInventory(root) {
   ]);
 }
 
-/** Inventories installed bytes, allowing only owned npm-generated bin links. */
+/** Walk directories in stable order without racing sibling directory reads. */
+function* installedEntries(directory) {
+  assert.equal(
+    realpathSync.native(directory),
+    directory,
+    'Installed directory alias forbidden',
+  );
+  const entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+  for (const entry of entries) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) yield* installedEntries(file);
+    else yield { file, entry };
+  }
+}
+
+/** Rehash every installed byte, allowing only npm bin links inside the consumer. */
 export async function installationInventory(
   root,
   directory = path.join(root, 'node_modules'),
 ) {
   const result = {};
-  for (const entry of (
-    await fs.readdir(directory, { withFileTypes: true })
-  ).sort((a, b) => a.name.localeCompare(b.name))) {
-    const file = path.join(directory, entry.name);
+  let count = 0;
+  for (const { file, entry } of installedEntries(directory)) {
     const relative = path.relative(root, file);
     if (entry.isSymbolicLink()) {
       assert.equal(
-        path.basename(directory),
+        path.basename(path.dirname(file)),
         '.bin',
         'Installed package symlink forbidden',
       );
       assert.ok(
-        inside(path.join(root, 'node_modules'), await fs.realpath(file)),
+        inside(path.join(root, 'node_modules'), realpathSync.native(file)),
         'Installed bin link escapes consumer',
       );
-      result[relative] = 'link:' + (await fs.readlink(file));
-    } else if (entry.isDirectory())
-      Object.assign(result, await installationInventory(root, file));
-    else result[relative] = digest(await readPhysical(file));
+      result[relative] = 'link:' + readlinkSync(file);
+    } else {
+      assert.equal(realpathSync.native(file), file, 'Symlink origin: ' + file);
+      assert.ok(
+        entry.isFile() && lstatSync(file).isFile(),
+        'Ordinary file required: ' + file,
+      );
+      result[relative] = digest(readFileSync(file));
+    }
+    // Avoid a thread-pool round trip per syscall, but let cancellation and
+    // deadlines run between short batches on large dependency trees.
+    if (++count % 64 === 0) await yieldToLoop();
   }
   return result;
 }

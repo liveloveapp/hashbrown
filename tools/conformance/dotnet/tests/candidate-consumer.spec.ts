@@ -595,3 +595,42 @@ await assert.rejects(failure, error => {
 
   expect(result.trim()).toBe('passed');
 });
+
+test('installed inventory reads fresh bytes, includes owned bin links and rejects aliases even on empty directories', () => {
+  const body = `
+const {installationInventory} = await import(${JSON.stringify(qualifier)});
+const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(),'installed-inventory-')));
+const modules = path.join(root,'node_modules');
+const file = path.join(modules,'package','cli.js');
+const bin = path.join(modules,'.bin','cli');
+try {
+  await fs.mkdir(path.dirname(file),{recursive:true});
+  await fs.mkdir(path.dirname(bin));
+  await fs.writeFile(file,'original');
+  await fs.symlink('../package/cli.js',bin);
+  const first = await installationInventory(root);
+
+  await fs.writeFile(file,'modified');
+  const next = await installationInventory(root);
+
+  assert.deepEqual(first,{
+    'node_modules/.bin/cli':'link:../package/cli.js',
+    'node_modules/package/cli.js':crypto.createHash('sha256').update('original').digest('hex'),
+  });
+  assert.notDeepEqual(first,next);
+  await fs.unlink(bin);
+  await fs.symlink(root,bin);
+  await assert.rejects(installationInventory(root),/escapes/);
+  await fs.unlink(bin);
+  await fs.symlink(file,path.join(modules,'alias'));
+  await assert.rejects(installationInventory(root),/symlink/);
+  await fs.mkdir(path.join(root,'empty'));
+  await fs.symlink('empty',path.join(root,'alias'));
+  await assert.rejects(installationInventory(root,path.join(root,'alias')),/alias/);
+} finally {await fs.rm(root,{force:true,recursive:true});}
+`;
+
+  const result = probe(body);
+
+  expect(result.trim()).toBe('passed');
+});
