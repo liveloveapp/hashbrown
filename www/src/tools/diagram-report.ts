@@ -170,7 +170,10 @@ try {
   auditedOrigin = origin;
   const instance = await chromium.launch();
   browser = instance;
-  const groups = diagramAuditGroups(targets).map((group) => ({
+  const groups = diagramAuditGroups(
+    targets,
+    process.env.DOCS_DIAGRAM_ORIGIN ? 'deployed' : 'local',
+  ).map((group) => ({
     ...group,
     rows: [] as typeof results,
   }));

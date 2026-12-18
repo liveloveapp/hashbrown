@@ -214,8 +214,16 @@ jobs:
         run: |
           set -euo pipefail
           owned=$(mktemp -d "$RUNNER_TEMP/hashbrown-starter-ci.XXXXXX")
-          npx nx prepare-candidate-npm dotnet-conformance -- --metadata="$owned/npm.json"
-          npx nx prepare-candidate-nuget dotnet-conformance -- --metadata="$owned/nuget.json"
+          # Separate temporary consumers and pointers. Drain both producers
+          # before reading either archive or exporting starter metadata.
+          npx nx prepare-candidate-npm dotnet-conformance -- --metadata="$owned/npm.json" &
+          npm_pid=$!
+          npx nx prepare-candidate-nuget dotnet-conformance -- --metadata="$owned/nuget.json" &
+          nuget_pid=$!
+          status=0
+          wait "$npm_pid" || status=1
+          wait "$nuget_pid" || status=1
+          if (( status )); then exit 1; fi
           npx nx prepare-candidate dotnet-starter -- --npm="$owned/npm.json" --nuget="$owned/nuget.json" --metadata="$owned/starter.json"
           printf 'HASHBROWN_STARTER_METADATA=%s\n' "$owned/starter.json" >> "$GITHUB_ENV"
 
