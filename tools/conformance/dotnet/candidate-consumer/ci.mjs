@@ -735,7 +735,10 @@ async function requireSuccessfulEvidence(context, selected) {
 }
 
 /** Runs fresh preparation, isolation and the requested matrix scope once, preserving original, export and cleanup errors independently. */
-export async function runCandidateCi({ evidenceDirectory, shard }, seams = {}) {
+export async function runCandidateCi(
+  { evidenceDirectory, shard, parallelPreparation = false },
+  seams = {},
+) {
   candidateBrowserManifest('all', shard);
   absolute(evidenceDirectory);
   await fs.mkdir(path.dirname(evidenceDirectory), { recursive: true });
@@ -824,11 +827,12 @@ export async function runCandidateCi({ evidenceDirectory, shard }, seams = {}) {
           ),
         }));
     try {
-      for (const phase of candidateCiPlan(
+      const plan = candidateCiPlan(
         context.npmPointer,
         context.nugetPointer,
         shard,
-      )) {
+      );
+      const run = async (phase) => {
         const record = {
           name: phase.name,
           argv: [phase.command, ...phase.args],
@@ -855,36 +859,50 @@ export async function runCandidateCi({ evidenceDirectory, shard }, seams = {}) {
         } finally {
           record.milliseconds = performance.now() - phaseStarted;
         }
+      };
+      if (parallelPreparation) {
+        // Only the two independent producers can overlap. Drain both owned
+        // process groups before isolation, exporting evidence or cleanup.
+        const [npm, nuget, ...checks] = plan;
+        const results = await Promise.allSettled([run(npm), run(nuget)]);
+        for (const result of results) {
+          if (result.status === 'rejected') errors.push(result.reason);
+        }
+        if (!errors.length) for (const phase of checks) await run(phase);
+      } else {
+        for (const phase of plan) await run(phase);
       }
-      const selected = await selections(context);
-      const isolation = selected.filter((item) => item.kind === 'isolation');
-      const browser = selected.filter((item) => item.kind === 'browser');
-      assert.equal(
-        isolation.length,
-        1,
-        'Exactly one actual isolation report required',
-      );
-      assert.equal(
-        browser.length,
-        1,
-        'Exactly one actual browser outcome report required',
-      );
-      validateCandidateCiReceipts({
-        shard,
-        isolation: JSON.parse(
-          await fs.readFile(
-            path.join(isolation[0].root, 'isolation-evidence.json'),
-            'utf8',
+      if (!errors.length) {
+        const selected = await selections(context);
+        const isolation = selected.filter((item) => item.kind === 'isolation');
+        const browser = selected.filter((item) => item.kind === 'browser');
+        assert.equal(
+          isolation.length,
+          1,
+          'Exactly one actual isolation report required',
+        );
+        assert.equal(
+          browser.length,
+          1,
+          'Exactly one actual browser outcome report required',
+        );
+        validateCandidateCiReceipts({
+          shard,
+          isolation: JSON.parse(
+            await fs.readFile(
+              path.join(isolation[0].root, 'isolation-evidence.json'),
+              'utf8',
+            ),
           ),
-        ),
-        browser: JSON.parse(
-          await fs.readFile(
-            path.join(browser[0].root, 'outcomes.json'),
-            'utf8',
+          browser: JSON.parse(
+            await fs.readFile(
+              path.join(browser[0].root, 'outcomes.json'),
+              'utf8',
+            ),
           ),
-        ),
-      });
-      await requireSuccessfulEvidence(context, selected);
+        });
+        await requireSuccessfulEvidence(context, selected);
+      }
     } catch (error) {
       errors.push(error);
     } finally {
@@ -965,8 +983,11 @@ if (
   try {
     assert.ok(
       process.argv.length === 3 ||
-        (process.argv.length === 4 && process.argv[3].startsWith('--shard=')),
-      'Expected --evidence and optional --shard',
+        (process.argv[3]?.startsWith('--shard=') &&
+          (process.argv.length === 4 ||
+            (process.argv.length === 5 &&
+              process.argv[4] === '--parallel-preparation'))),
+      'Expected --evidence with optional --shard and --parallel-preparation',
     );
     assert.ok(
       process.argv[2].startsWith('--evidence='),
@@ -976,6 +997,7 @@ if (
       JSON.stringify(
         await runCandidateCi({
           shard: process.argv[3]?.slice('--shard='.length),
+          parallelPreparation: process.argv[4] === '--parallel-preparation',
           evidenceDirectory: process.argv[2].slice('--evidence='.length),
         }),
       ),

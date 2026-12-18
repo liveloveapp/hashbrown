@@ -229,6 +229,9 @@ test('candidate cold recovery uses existing affected selection in an independent
   );
   expect(scripts).toContain('npx playwright install chromium');
   expect(scripts).toContain('candidate-consumer/ci.mjs');
+  expect(scripts).toContain(
+    '--shard=${{ matrix.shard }}/8 --parallel-preparation',
+  );
   expect(scripts).toContain('--evidence=');
   expect(scripts).not.toMatch(
     /--pilot|--smoke|--regressions|live-provider|credentials|nx affected/,
