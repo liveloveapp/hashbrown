@@ -114,11 +114,14 @@ export function validationGroups(taskIds: readonly string[]) {
 /** Split only independent work present in the complete affected graph. */
 export function validationLanes(taskIds: readonly string[]): readonly string[] {
   const groups = validationGroups(taskIds);
+  const website = taskIds.some((id) => id.startsWith('www:'));
   return [
     'projects',
     ...(groups.libraries.length ? ['libraries'] : []),
     ...(groups.atc.length ? ['atc'] : []),
-    ...(taskIds.some((id) => id.startsWith('www:')) ? ['website'] : []),
+    ...(website ? ['website'] : []),
+    // Site-only changes can run Workbench on the existing projects runner.
+    ...(website && selectCiSetup(taskIds).dotnet ? ['workbench'] : []),
     ...(taskIds.some((id) => id.startsWith('dotnet-starter:'))
       ? ['starter']
       : []),

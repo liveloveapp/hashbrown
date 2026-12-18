@@ -234,9 +234,7 @@ test('candidate cold recovery uses existing affected selection in an independent
   expect(job.env.PG_CONTAINER).toBe('hashbrown-postgres-cold');
   expect(scripts).toContain('npx playwright install chromium');
   expect(scripts).toContain('candidate-consumer/ci.mjs');
-  expect(scripts).toContain(
-    '--shard=${{ matrix.shard }}/8 --parallel-preparation',
-  );
+  expect(scripts).toContain('--shard="$shard/8" --parallel-preparation');
   expect(scripts).toContain('--evidence=');
   expect(scripts).not.toMatch(
     /--pilot|--smoke|--regressions|live-provider|credentials|nx affected/,
@@ -246,8 +244,8 @@ test('candidate cold recovery uses existing affected selection in an independent
   );
   expect(upload?.if).toBe('always()');
   expect(upload?.with).toEqual({
-    name: 'dotnet-candidate-cold-recovery-${{ matrix.shard }}',
-    path: 'test-results/dotnet-candidate-recovery',
+    name: 'dotnet-candidate-cold-recovery-${{ matrix.first }}',
+    path: 'test-results/dotnet-candidate-recovery-${{ matrix.first }}',
     'retention-days': 7,
     'if-no-files-found': 'error',
     'include-hidden-files': true,
@@ -471,6 +469,10 @@ test('feature dispatch retains full affected graph selection without weakening t
     'npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e,example-e2e,package-pr-acceptance --graph=',
   );
   expect(selection.run).toContain('select-ci-setup.ts');
+  // Keep this check in the planner even when conformance itself isn't affected.
+  expect(selection.run).toContain(
+    `jq -e '.targets.e2e == {"executor":"nx:noop","dependsOn":["site-reports","workbench-check"]}' www/project.json`,
+  );
   expect(workflow.jobs.targets.if).toContain("github.ref == 'refs/heads/main'");
   expect(workflow.jobs.production.if).toContain(
     "github.ref == 'refs/heads/main'",
@@ -688,15 +690,18 @@ test('cold artifact upload preserves hidden allowlisted receipts without broaden
     'utf8',
   );
 
-  expect(uploads).toHaveLength(1);
-  expect(uploads[0].if).toBe('always()');
-  expect(uploads[0].with).toEqual({
-    name: 'dotnet-candidate-cold-recovery-${{ matrix.shard }}',
-    path: 'test-results/dotnet-candidate-recovery',
-    'retention-days': 7,
-    'if-no-files-found': 'error',
-    'include-hidden-files': true,
-  });
+  expect(uploads).toHaveLength(2);
+  for (const [index, key] of ['first', 'second'].entries()) {
+    const suffix = '${{ matrix.' + key + ' }}';
+    expect(uploads[index].if).toBe('always()');
+    expect(uploads[index].with).toEqual({
+      name: 'dotnet-candidate-cold-recovery-' + suffix,
+      path: 'test-results/dotnet-candidate-recovery-' + suffix,
+      'retention-days': 7,
+      'if-no-files-found': 'error',
+      'include-hidden-files': true,
+    });
+  }
   expect(exporter).toContain('\\.last-run\\.json');
   for (const [id, other] of Object.entries(workflow.jobs)) {
     if (id === 'candidate-cold-recovery') continue;
@@ -859,20 +864,26 @@ test('every independent browser shard and the full inventory check are mandatory
   const { jobs } = readWorkflow('pr-main');
   const groups = ['candidate-cold-recovery', 'dotnet-source-browser'];
 
-  for (const id of groups) {
-    const shards =
-      id === 'candidate-cold-recovery'
-        ? [1, 2, 3, 4, 5, 6, 7, 8]
-        : [1, 2, 3, 4];
-    expect(jobs[id].strategy).toEqual({
-      'fail-fast': false,
-      matrix: { shard: shards },
-    });
-    expect(JSON.stringify(jobs[id].steps)).toContain(
-      '--shard=${{ matrix.shard }}/' + shards.length,
-    );
+  const cold = jobs[groups[0]];
+  const source = jobs[groups[1]];
+  expect(cold.name).toBe(
+    '.NET candidate cold recovery (${{ matrix.first }} + ${{ matrix.second }})',
+  );
+  expect(cold.strategy).toEqual({
+    'fail-fast': false,
+    matrix: {
+      include: [1, 2, 3, 4].map((first) => ({ first, second: first + 4 })),
+    },
+  });
+  expect(source.strategy).toEqual({
+    'fail-fast': false,
+    matrix: { shard: [1, 2, 3, 4] },
+  });
+  expect(JSON.stringify(source.steps)).toContain(
+    '--shard=${{ matrix.shard }}/4',
+  );
+  for (const id of groups)
     expect(jobs[id]['continue-on-error']).toBeUndefined();
-  }
   expect(jobs['browser-inventory'].needs).toEqual(['plan', ...groups]);
   expect(jobs['pr-gate'].needs).toContain('browser-inventory');
   expect(jobs['pr-gate'].steps[0].env.INVENTORY_RESULT).toBe(
@@ -952,7 +963,32 @@ test('website and starter runners preserve the entire affected target set and br
     steps.find((s) => s.name === 'Install and check Playwright Chromium')?.if,
   ).toContain('"atc"');
   expect(website?.if).toBe("matrix.lane == 'website'");
-  expect(website?.run).toContain('npx nx run-many -t ' + targets + ' -p www');
+  // The local e2e target has no work beyond these two dependencies.
+  const { targets: site } = JSON.parse(
+    readFileSync('www/project.json', 'utf8'),
+  );
+  expect(site.e2e).toEqual({
+    executor: 'nx:noop',
+    dependsOn: ['site-reports', 'workbench-check'],
+  });
+  expect(website?.run).toContain(
+    'npx nx run-many -t ' +
+      targets.replace(',e2e,', ',site-reports,') +
+      ' -p www',
+  );
+  const workbench = steps.find((step) => step.name === 'Validate Workbench');
+  expect(workbench?.run).toBe('npx nx workbench-check www');
+  expect(workbench?.if).toBe(
+    "matrix.lane == 'workbench' || (matrix.lane == 'projects' && steps.setup.outputs.dotnet == 'false' && contains(fromJSON(needs.plan.outputs.lanes), 'website'))",
+  );
+  for (const name of [
+    'Cache Playwright browsers',
+    'Install and check Playwright Chromium',
+  ]) {
+    expect(steps.find((step) => step.name === name)?.if).toContain(
+      '"workbench"',
+    );
+  }
   expect(projects?.run).toContain(
     'npx nx affected -t ' + targets + ' --exclude="$EXCLUDE"',
   );
@@ -1195,4 +1231,98 @@ test('production reuses only compatible Next compiler state and prefers the exac
   expect(deploy.indexOf(reader)).toBeLessThan(
     deploy.findIndex((s: { name: string }) => s.name === 'Build with Vercel'),
   );
+});
+
+test('isolated database runners keep sync enabled and use a bounded in-memory volume for disposable data', () => {
+  const { jobs } = readWorkflow('pr-main');
+
+  for (const job of [
+    jobs.validation,
+    jobs['candidate-cold-recovery'],
+    jobs['dotnet-source-browser'],
+    jobs['dotnet-package'],
+  ]) {
+    const install = job.steps.find(
+      (step: { name: string }) => step.name === 'Install dependencies',
+    );
+
+    expect(install.run).toContain('--tmpfs /var/lib/postgresql:rw,size=2g');
+    expect(install.run).not.toMatch(
+      /fsync|synchronous_commit|full_page_writes|--no-sync/,
+    );
+  }
+});
+
+test('cold pairs keep independent workspaces, databases and receipts and drain both failures', () => {
+  const job = readWorkflow('pr-main').jobs['candidate-cold-recovery'];
+  const step = job.steps.find((s: { run?: string }) =>
+    s.run?.includes('candidate-consumer/ci.mjs'),
+  );
+  const root = mkdtempSync(join(tmpdir(), 'cold-pair-'));
+  try {
+    const script = `
+      set -euo pipefail
+      mkdir -p "$GITHUB_WORKSPACE"
+      cd "$GITHUB_WORKSPACE"
+      docker() { echo "db $*"; }
+      node() {
+        echo "start $PWD $DOTNET_TEST_POSTGRES $*"
+        [[ "$*" == *"--shard=$FAIL/8"* ]] && return 1
+        sleep 0.02
+        echo "done $PWD"
+      }
+      ${step.run}
+    `;
+    const attempts = ['0', '1', '5'].map((fail) =>
+      spawnSync('bash', ['-c', script], {
+        encoding: 'utf8',
+        env: {
+          PATH: process.env.PATH,
+          PG_CONTAINER: 'pg',
+          GITHUB_WORKSPACE: join(root, 'repo'),
+          RUNNER_TEMP: root,
+          DOTNET_TEST_POSTGRES: 'Database=postgres',
+          FIRST: '1',
+          SECOND: '5',
+          FAIL: fail,
+        },
+      }),
+    );
+
+    expect(step.env).toEqual({
+      FIRST: '${{ matrix.first }}',
+      SECOND: '${{ matrix.second }}',
+    });
+    expect(attempts.map((r) => r.status)).toEqual([0, 1, 1]);
+    for (const [i, result] of attempts.entries()) {
+      const rows = result.stdout
+        .split('\n')
+        .filter((row) => row.startsWith('start '));
+      expect(new Set(rows.map((row) => row.split(' ')[1])).size).toBe(2);
+      expect(result.stdout.match(/^done /gm)).toHaveLength(i === 0 ? 2 : 1);
+      for (const shard of [1, 5]) {
+        expect(result.stdout).toContain(
+          'db exec pg createdb -U postgres cold_' + shard,
+        );
+        expect(rows).toContainEqual(
+          expect.stringContaining(
+            'Database=cold_' +
+              shard +
+              ' --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence=' +
+              join(
+                root,
+                'repo',
+                'test-results',
+                'dotnet-candidate-recovery-' + shard,
+              ) +
+              ' --shard=' +
+              shard +
+              '/8 --parallel-preparation',
+          ),
+        );
+      }
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

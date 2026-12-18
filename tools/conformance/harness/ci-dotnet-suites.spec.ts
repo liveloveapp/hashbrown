@@ -159,11 +159,11 @@ test('PR and full acceptance require the published wrapper within the unchanged 
 
 test('the longest runtime fixtures have dedicated capacity before package checks', () => {
   const groups = {
-    approval: ['live-approval-journal'],
+    approval: ['native-approval-durability'],
+    projects: ['live-approval-journal', 'recovery-observer', 'live-fixture'],
     recovery: [
       'native-browser-recovery-held-results',
       'native-browser-recovery-results',
-      'live-fixture',
       'responses-recovery-native',
     ],
     sessions: [

@@ -585,12 +585,14 @@ the 54-case published-package live record above.
 
 ### PR and main CI timing
 
-The full local targets keep their original scope. CI runs six source browser
-shards and eight independent cold recovery shards. Each cold runner builds fresh
+The full local targets keep their original scope. CI runs four source browser
+shards and eight independent cold recovery shards. Each cold shard builds fresh
 npm and NuGet archives concurrently. Both must pass before isolation checks
-and the observer control. Each runner owns one
-framework, provider and model API combination. Each runner has its own
-database and one Playwright worker with zero retries.
+and the observer control. Four runners each host two shards in separate
+checkout copies with separate databases, consumer roots, reports and uploads.
+Each shard owns one framework, provider and model API combination and
+uses one Playwright worker with zero retries. Both shards must finish
+successfully. A retry must provide both uploads from the new job window.
 
 The inventory job checks the uploaded results against an unfiltered Playwright
 listing and the complete candidate manifest. Its summary shows preparation and
@@ -607,7 +609,7 @@ sync when moving a slow fixture.
 
 The CI performance workflow compares the latest run with recent runs for the
 same event. It tracks up to 20 full runs among the latest 50, including the
-number green under 15 minutes and successful median and p90 elapsed times.
+number green under 12 minutes and successful median and p90 elapsed times.
 It includes queueing, the longest wait for a runner after planning,
 deployments, the range of cold recovery durations,
 aggregate runner time, dependency installation and cache restores. Check both elapsed time and runner minutes
