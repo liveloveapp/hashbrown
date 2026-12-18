@@ -1,10 +1,57 @@
 import { createDotnetProbeDirectory } from '../harness/dotnet-probe-directory';
 import { execFile } from 'node:child_process';
-import { readFile, rm, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { nativeStats } from '../harness/live-browser-fixture';
 import { publicChildEnvironment } from '../harness/live-configuration';
+
+const dotnet = process.env['DOTNET_HOST_PATH'] ?? 'dotnet';
+const execute = promisify(execFile);
+const options = {
+  timeout: 150_000,
+  env: {
+    ...publicChildEnvironment(process.env),
+    DOTNET_TEST_POSTGRES: process.env['DOTNET_TEST_POSTGRES'],
+  },
+};
+
+/** Compile the common probe once per suite. Only its output bytes are shared across cases. */
+async function compileProbe(directory: string) {
+  const source = await readFile(
+    resolve(
+      'tools/conformance/dotnet/tests/fixtures/live-approval-journal.cs.txt',
+    ),
+    'utf8',
+  );
+  const project = resolve(
+    'tools/conformance/dotnet/Hashbrown.Conformance.csproj',
+  );
+
+  await writeFile(
+    join(directory, 'Probe.csproj'),
+    `<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><ProjectReference Include="${project}" /></ItemGroup></Project>`,
+  );
+  await writeFile(join(directory, 'Program.cs'), source);
+
+  const output = join(directory, 'bin', 'Debug', 'net10.0');
+  await execute(
+    dotnet,
+    ['build', join(directory, 'Probe.csproj'), '--verbosity', 'quiet'],
+    options,
+  );
+  const files = await readdir(output, { recursive: true, withFileTypes: true });
+  return Promise.all(
+    files
+      .filter((file) => file.isFile())
+      .map(async (file) => {
+        const path = join(file.parentPath, file.name);
+        return { name: relative(output, path), bytes: await readFile(path) };
+      }),
+  );
+}
+
+let probe: ReturnType<typeof compileProbe> | undefined;
 
 for (const fault of [
   'none',
@@ -16,41 +63,15 @@ for (const fault of [
 ])
   test(`public genuine MAF live proof covers real journal, SDK and ${fault}`, async () => {
     const directory = await createDotnetProbeDirectory('hashbrown-live-proof-');
-    const source = await readFile(
-      resolve(
-        'tools/conformance/dotnet/tests/fixtures/live-approval-journal.cs.txt',
-      ),
-      'utf8',
-    );
-    const project = resolve(
-      'tools/conformance/dotnet/Hashbrown.Conformance.csproj',
-    );
-
     try {
-      await writeFile(
-        join(directory, 'Probe.csproj'),
-        `<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><ProjectReference Include="${project}" /></ItemGroup></Project>`,
-      );
-      await writeFile(join(directory, 'Program.cs'), source);
-      const result = await promisify(execFile)(
-        process.env['DOTNET_HOST_PATH'] ?? 'dotnet',
-        [
-          'run',
-          '--project',
-          join(directory, 'Probe.csproj'),
-          '--verbosity',
-          'quiet',
-          '--',
-          fault,
-        ],
-        {
-          timeout: 150_000,
-          env: {
-            ...publicChildEnvironment(process.env),
-            DOTNET_TEST_POSTGRES: process.env['DOTNET_TEST_POSTGRES'],
-          },
-        },
-      );
+      probe ??= compileProbe(directory);
+      const executable = join(directory, 'run', 'Probe.dll');
+      for (const { name, bytes } of await probe) {
+        const path = join(directory, 'run', name);
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, bytes);
+      }
+      const result = await execute(dotnet, [executable, fault], options);
 
       if (fault === 'none') {
         const containers = result.stdout

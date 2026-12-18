@@ -102,12 +102,12 @@ export function diagramNavigationIssue(
   return `Diagram navigation left audited origin ${origin}; received ${url.origin}${url.pathname}`;
 }
 
-/** Audit both widths in order. Use an extra context per width to overlap network waits on deployed docs. */
+/** Audit both widths in order. Use additional contexts per width to overlap network waits on deployed docs. */
 export function diagramAuditGroups<T>(
   pages: readonly T[],
   mode: 'local' | 'deployed' = 'local',
 ) {
-  const count = mode === 'deployed' ? 3 : 2;
+  const count = mode === 'deployed' ? 5 : 2;
   const size = Math.ceil(pages.length / count);
   const batches = Array.from({ length: count }, (_, i) =>
     pages.slice(i * size, (i + 1) * size),

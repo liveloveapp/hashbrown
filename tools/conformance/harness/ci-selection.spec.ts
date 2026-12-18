@@ -205,7 +205,7 @@ test('website gets an isolated runner exactly when the graph includes its target
 
   const lanes = validationLanes(tasks);
 
-  expect(lanes).toEqual(['projects', 'website', 'runtime']);
+  expect(lanes).toEqual(['projects', 'website', 'workbench', 'runtime']);
   expect(validationLanes(['www:lint'])).toEqual(['projects', 'website']);
   expect(validationLanes(['www-other:test'])).toEqual(['projects']);
 });
@@ -258,4 +258,16 @@ test('dependency-only builds never schedule additional library suites', () => {
   const lanes = validationLanes(tasks);
 
   expect(lanes).toEqual(['projects', 'website']);
+});
+
+test('Workbench uses spare project capacity unless the same runner has .NET work', () => {
+  const site = ['www:build', 'www:workbench-check', 'www:e2e'];
+
+  const website = validationLanes(site);
+  const full = validationLanes([...site, 'dotnet-conformance:test-runtime']);
+  const backend = validationLanes(['dotnet-conformance:test-runtime']);
+
+  expect(website).toEqual(['projects', 'website']);
+  expect(full).toEqual(['projects', 'website', 'workbench', 'runtime']);
+  expect(backend).toEqual(['projects', 'runtime']);
 });
