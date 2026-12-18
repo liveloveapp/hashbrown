@@ -143,7 +143,7 @@ jobs:
 
       - name: Test NuGet release proof validation and CI metrics
         if: matrix.lane == 'projects'
-        run: node --test scripts/nuget-release.spec.mjs scripts/ci-performance.spec.mjs scripts/download-artifacts.spec.mjs
+        run: node --test scripts/nuget-release.spec.mjs scripts/ci-performance.spec.mjs scripts/download-artifacts.spec.mjs scripts/browser-inventory-install.spec.mjs
 
       # Regenerate the full runner-local task graph for run-browser-suites.ts.
       - *select-fixtures
@@ -641,9 +641,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - *snapshot
-      - *node
-      - *npm-hit
-      - *install
+      - name: Setup Node.js for discovery
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+      - name: Install locked discovery dependencies
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d "$RUNNER_TEMP/inventory.XXXXXX")
+          node scripts/browser-inventory-install.mjs "$scratch"
+          (cd "$scratch" && npm ci --ignore-scripts --no-audit --no-fund)
+          test ! -e node_modules
+          mv "$scratch/node_modules" .
       - name: Download current run evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -651,7 +661,7 @@ jobs:
       - name: Compare actual passes with unfiltered discovery
         run: |
           set -euo pipefail
-          npx playwright test --config tools/conformance/dotnet/dotnet.playwright.config.ts --list --reporter=json > "$RUNNER_TEMP/inventories/expected.json"
+          ./node_modules/.bin/playwright test --config tools/conformance/dotnet/dotnet.playwright.config.ts --list --reporter=json > "$RUNNER_TEMP/inventories/expected.json"
           node --import tsx tools/conformance/dotnet/candidate-consumer/inventory.mjs "$RUNNER_TEMP/inventories"
 
   targets:
