@@ -1299,3 +1299,30 @@ try {
 
   expect(result.trim()).toBe('passed');
 });
+
+test('shared SDK inputs require matching role hashes and a fresh read on every verification', () => {
+  const body = `
+const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(),'role-inputs-')));
+try {
+ const file = path.join(root,'input.dll');
+ await fs.writeFile(file,'sdk');
+ const digest = await v.hashFile(file);
+ const fixture = {inputs:{[file]:digest},runtimeInputs:{}};
+ const probe = {inputs:{},runtimeInputs:{[file]:digest}};
+ const original = fs.readFile;
+ let reads=0;
+ fs.readFile=async (...args)=>{ reads++; return original(...args); };
+ await v.verifyRoleInputs([fixture,probe]);
+ assert.equal(reads,1);
+ await assert.rejects(v.verifyRoleInputs([fixture,{...probe,runtimeInputs:{[file]:'0'.repeat(64)}}]),/conflicting/i);
+ await fs.writeFile(file,'modified');
+ await assert.rejects(v.verifyRoleInputs([fixture,probe]),/input changed/i);
+ const alias = path.join(root,'alias');
+ await fs.symlink(file,alias);
+ await assert.rejects(v.verifyRoleInputs([{inputs:{[alias]:await v.hashFile(file)},runtimeInputs:{}}]),/symlink/i);
+} finally {await fs.rm(root,{recursive:true,force:true});}`;
+
+  const result = probe(body);
+
+  expect(result.trim()).toBe('passed');
+});

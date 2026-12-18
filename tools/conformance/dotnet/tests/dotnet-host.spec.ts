@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
 import { ownedDescriptor } from './fixtures/owned-package-host';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -116,6 +117,25 @@ for (const key of [
 
     expect(() => validateHostOverrides(environment)).toThrow(/injection/);
   });
+
+test('checks each package ancestor once per launch and detects newly inherited imports', () => {
+  const owned = ownedDescriptor();
+  const reads = jest.spyOn(fs, 'readdirSync');
+
+  try {
+    resolveDotnetHost(owned.selection);
+    const scans = reads.mock.calls.filter(([file]) => file === owned.root);
+    writeFileSync(join(owned.root, 'roles', 'dIrectory.bUILD.props'), '');
+
+    expect(scans).toHaveLength(1);
+    expect(() => resolveDotnetHost(owned.selection)).toThrow(
+      /inherited import/,
+    );
+  } finally {
+    reads.mockRestore();
+    rmSync(owned.root, { recursive: true, force: true });
+  }
+});
 
 test('rejects an added discovered appsettings file before a second launch', () => {
   const owned = ownedDescriptor();
