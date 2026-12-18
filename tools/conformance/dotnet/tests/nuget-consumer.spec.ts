@@ -1237,3 +1237,65 @@ for(const change of [
 
   expect(result.trim()).toBe('passed');
 });
+
+test('PR runs all independent checks together, drains failures and withholds final qualification', () => {
+  const result = probe(`
+const {executePhases}=await import(${JSON.stringify(`file://${resolve('tools/conformance/dotnet/nuget-consumer/run.mjs')}`)});
+const root=await fs.mkdtemp(path.join(os.tmpdir(),'acceptance-independent-'));
+try {
+ const names=['docs','upgrade','smoke','regressions'];
+ const report={profile:'pr',phases:[]};
+ const argv=['-e',\`
+ const fs=require('node:fs'), path=require('node:path');
+ const [root,name,...names]=process.argv.slice(1);
+ fs.writeFileSync(path.join(root,name),'ready');
+ const timer=setInterval(()=>{
+   if(!names.every(n=>fs.existsSync(path.join(root,n))))return;
+   clearInterval(timer);
+   process.exit(name==='smoke'?7:0);
+ },10);
+ \`];
+ const phases=[...names,'final-qualification'].map(name=>({name,timeout:4000,argv:[...argv,root,name,...names]}));
+ await assert.rejects(()=>executePhases(phases,root,report),/smoke failed/);
+ assert.deepEqual(report.phases.map(p=>p.name),names);
+ assert.deepEqual(report.phases.map(p=>p.status),[0,0,7,0]);
+ assert.deepEqual(JSON.parse(await fs.readFile(path.join(root,'phases.json'),'utf8')),report);
+} finally {await fs.rm(root,{recursive:true,force:true});}
+`);
+
+  expect(result.trim().split('\n').at(-1)).toBe('passed');
+});
+
+test('manifest checks overlap bounded reads, drain failed batches and recheck every hash', () => {
+  const body = `
+const root=await fs.mkdtemp(path.join(os.tmpdir(),'nuget-reads-'));
+try {
+ const files=Array.from({length:19},(_,i)=>String(i).padStart(2,'0')+'.dll');
+ for(const file of files) await fs.writeFile(path.join(root,file),file);
+ const manifest=Object.freeze(await v.fingerprintFiles(root,files));
+ const original=fs.readFile;
+ const reads=[];
+ let active=0, peak=0;
+ fs.readFile=async(file,...args)=>{
+   reads.push(path.basename(file));
+   peak=Math.max(peak,++active);
+   try {
+     await new Promise(resolve=>setTimeout(resolve,10));
+     return await original(file,...args);
+   } finally { active--; }
+ };
+ await v.verifyFiles(root,manifest);
+ assert.ok(peak>1 && peak<=8,'Bounded parallel file verification required');
+ assert.deepEqual(reads.sort(),files);
+ for (const file of ['18.dll','08.dll','00.dll']) {
+   await fs.writeFile(path.join(root,file),'changed');
+   await assert.rejects(v.verifyFiles(root,manifest),err=>err.message.includes('File hash changed: '+file));
+   assert.equal(active,0);
+   await fs.writeFile(path.join(root,file),file);
+ }
+} finally {await fs.rm(root,{recursive:true,force:true});}`;
+
+  const result = probe(body);
+
+  expect(result.trim()).toBe('passed');
+});

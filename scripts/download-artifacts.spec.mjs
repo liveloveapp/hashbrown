@@ -60,6 +60,7 @@ function fixture(t, file = 'nested/proof.json') {
 set -eu
 test "$1" = api
 case "$2" in
+  repos/sample/repo/actions/runs/42/jobs*) cat "$RUNNER_TEMP/jobs.json" ;;
   repos/sample/repo/actions/runs/42/artifacts*) cat "$RUNNER_TEMP/list.json" ;;
   repos/sample/repo/actions/artifacts/7/zip) cat "$RUNNER_TEMP/data.zip" ;;
   *) exit 8 ;;
@@ -67,7 +68,12 @@ esac
 `,
     { mode: 0o755 },
   );
-  const run = (artifacts, mode = 'nuget') => {
+  const run = (artifacts, mode = 'nuget', jobs) => {
+    if (jobs)
+      writeFileSync(
+        join(dir, 'jobs.json'),
+        JSON.stringify({ total_count: jobs.length, jobs }),
+      );
     writeFileSync(
       join(dir, 'list.json'),
       JSON.stringify({ total_count: artifacts.length, artifacts }),
@@ -80,6 +86,7 @@ esac
         RUNNER_TEMP: dir,
         GITHUB_REPOSITORY: 'sample/repo',
         GITHUB_RUN_ID: '42',
+        GITHUB_RUN_ATTEMPT: jobs ? '2' : '1',
       },
     });
   };
@@ -116,16 +123,15 @@ test('download rejects paths outside the evidence directory', (t) => {
   assert.throws(() => run([artifact]), /unsafe/i);
 });
 
-test('browser evidence requires all fourteen named archives in separate directories', (t) => {
+test('browser evidence requires all twelve named archives in separate directories', (t) => {
   const { dir, run, artifact } = fixture(t);
   const shards = ['candidate-cold-recovery', 'source-browser'].flatMap((kind) =>
-    (kind === 'source-browser'
-      ? [1, 2, 3, 4, 5, 6]
-      : [1, 2, 3, 4, 5, 6, 7, 8]
-    ).map((index) => ({
-      ...artifact,
-      name: `dotnet-${kind}-${index}`,
-    })),
+    (kind === 'source-browser' ? [1, 2, 3, 4] : [1, 2, 3, 4, 5, 6, 7, 8]).map(
+      (index) => ({
+        ...artifact,
+        name: `dotnet-${kind}-${index}`,
+      }),
+    ),
   );
 
   assert.throws(() => run(shards.slice(1), 'browser'));
@@ -137,4 +143,82 @@ test('browser evidence requires all fourteen named archives in separate director
       readFileSync(join(dir, 'inventories', name, 'nested/proof.json'), 'utf8'),
       'ok',
     );
+});
+
+test('retry requires the exact successful producer window for each original or rerun shard', (t) => {
+  const { run, artifact } = fixture(t);
+  const at = (minute) => '2026-12-18T02:' + minute + ':00Z';
+  const jobs = [];
+  const artifacts = [];
+  for (const [prefix, name, count] of [
+    ['candidate-cold-recovery', '.NET candidate cold recovery', 8],
+    ['source-browser', '.NET full source browser qualification', 4],
+  ]) {
+    for (let index = 1; index <= count; index++) {
+      const retried = jobs.length === 0;
+      jobs.push({
+        name: name + ' (' + index + ')',
+        conclusion: 'success',
+        started_at: at(retried ? '14' : '01'),
+        completed_at: at(retried ? '22' : '07'),
+      });
+      artifacts.push({
+        ...artifact,
+        name: 'dotnet-' + prefix + '-' + index,
+        created_at: at(retried ? '20' : '06'),
+      });
+    }
+  }
+  const old = { ...artifacts[0], id: 8, created_at: at('06') };
+  const all = [old, ...artifacts];
+
+  assert.throws(
+    () => run([old, ...artifacts.slice(1)], 'browser', jobs),
+    /exactly one/,
+  );
+  assert.throws(
+    () => run([...all, artifacts[0]], 'browser', jobs),
+    /exactly one/,
+  );
+  assert.throws(() => run(all, 'browser', jobs.slice(1)), /producer/);
+  assert.throws(() => run(all, 'browser', [...jobs, jobs[0]]), /producer/);
+  assert.throws(
+    () =>
+      run(all, 'browser', [
+        { ...jobs[0], conclusion: 'failure' },
+        ...jobs.slice(1),
+      ]),
+    /producer/,
+  );
+  assert.throws(
+    () =>
+      run(
+        [{ ...artifacts[0], expired: true }, old, ...artifacts.slice(1)],
+        'browser',
+        jobs,
+      ),
+    /exactly one/,
+  );
+  run(all, 'browser', jobs);
+});
+
+test('a retried NuGet qualification cannot reuse stale archives or fall back on digest failure', (t) => {
+  const { run, artifact } = fixture(t);
+  const jobs = [
+    {
+      name: 'Qualify exact release archives',
+      conclusion: 'success',
+      started_at: '2026-12-18T02:14:00Z',
+      completed_at: '2026-12-18T02:22:00Z',
+    },
+  ];
+  const old = { ...artifact, id: 8, created_at: '2026-12-18T02:07:00Z' };
+  const current = { ...artifact, created_at: '2026-12-18T02:21:00Z' };
+
+  assert.throws(() => run([old], 'nuget', jobs), /exactly one/);
+  assert.throws(
+    () => run([old, { ...current, digest: null }], 'nuget', jobs),
+    /SHA-256/,
+  );
+  run([current, old], 'nuget', jobs);
 });

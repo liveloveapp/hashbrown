@@ -363,14 +363,29 @@ export async function fingerprintFiles(root, files) {
   );
 }
 
+/** Bound concurrent reads and drain the entire batch before reporting the first failure. */
+async function verifyEntries(manifest, check) {
+  const entries = Object.entries(manifest);
+  const batchSize = 8;
+  for (let start = 0; start < entries.length; start += batchSize) {
+    const batch = entries.slice(start, start + batchSize);
+    const results = await Promise.allSettled(
+      batch.map(async ([file, digest]) => check(file, digest)),
+    );
+    for (const result of results)
+      if (result.status === 'rejected') throw result.reason;
+  }
+}
+
 /** Recomputes hashes without modifying the trusted baseline. */
 export async function verifyFiles(root, manifest) {
-  for (const [file, digest] of Object.entries(manifest))
+  await verifyEntries(manifest, async (file, digest) => {
     assert.equal(
       await hashFile(await safeFile(root, file)),
       digest,
       `File hash changed: ${file}`,
     );
+  });
 }
 
 /** Reads metadata only after checking its separately anchored pointer digest. */
@@ -630,17 +645,17 @@ async function verifyConsumerProfile(pointer, effect, profile) {
         role,
       );
       await verifyFiles(metadata.root, role.files);
-      for (const [file, digest] of Object.entries({
-        ...role.inputs,
-        ...role.runtimeInputs,
-      })) {
-        assert.equal(await fs.realpath(file), file, 'Role input symlink');
-        assert.equal(
-          await hashFile(file),
-          digest,
-          'Role evaluated input changed',
-        );
-      }
+      await verifyEntries(
+        { ...role.inputs, ...role.runtimeInputs },
+        async (file, digest) => {
+          assert.equal(await fs.realpath(file), file, 'Role input symlink');
+          assert.equal(
+            await hashFile(file),
+            digest,
+            'Role evaluated input changed',
+          );
+        },
+      );
     }
   if (effect) await effect(metadata);
   return metadata;

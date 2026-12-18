@@ -1,6 +1,7 @@
 """Fetch the current workflow's evidence by ID and verify each ZIP before unpacking."""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -46,11 +47,17 @@ def download(mode):
     root = Path(os.environ["RUNNER_TEMP"])
     if mode == "browser":
         output = root / "inventories"
-        names = [f"dotnet-candidate-cold-recovery-{i}" for i in range(1, 9)]
-        names.extend(f"dotnet-source-browser-{i}" for i in range(1, 7))
+        producers = {
+            f"dotnet-{key}-{i}": f".NET {job} ({i})"
+            for key, job, count in [
+                ("candidate-cold-recovery", "candidate cold recovery", 8),
+                ("source-browser", "full source browser qualification", 4),
+            ]
+            for i in range(1, count + 1)
+        }
     elif mode == "nuget":
         output = root / "qualified"
-        names = ["dotnet-package-release"]
+        producers = {"dotnet-package-release": "Qualify exact release archives"}
     else:
         raise ValueError("Unknown artifact selection")
 
@@ -59,9 +66,28 @@ def download(mode):
     artifacts = response["artifacts"]
     if len(artifacts) != response["total_count"]:
         raise ValueError("Incomplete artifact listing")
+    # A partial rerun retains both old artifacts and unchanged successful jobs.
+    # Bind each upload to its own producer, never just the newest ZIP by name.
+    jobs = None
+    if int(os.environ.get("GITHUB_RUN_ATTEMPT", "1")) > 1:
+        url = f"{api}/runs/{run}/jobs?per_page=100&filter=latest"
+        response = json.loads(subprocess.check_output(["gh", "api", url]))
+        jobs = response["jobs"]
+        if len(jobs) != response["total_count"]:
+            raise ValueError("Incomplete producer listing")
+
     selected = []
-    for name in names:
+    for name, producer in producers.items():
         matches = [a for a in artifacts if a["name"] == name]
+        if jobs is not None:
+            owners = [job for job in jobs if job["name"] == producer]
+            if len(owners) != 1 or owners[0]["conclusion"] != "success":
+                raise ValueError(f"Expected exactly one successful producer for {name}")
+            start = datetime.fromisoformat(owners[0]["started_at"])
+            end = datetime.fromisoformat(owners[0]["completed_at"])
+            matches = [
+                a for a in matches if start <= datetime.fromisoformat(a["created_at"]) <= end
+            ]
         if len(matches) != 1 or matches[0]["expired"]:
             raise ValueError(f"Expected exactly one current {name} artifact")
         selected.append(matches[0])
