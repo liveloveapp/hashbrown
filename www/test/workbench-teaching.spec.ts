@@ -20,7 +20,7 @@ const evidence = {
   'first-plan': ['Renderer', 'render', /message\.ui|hb-render-message/],
   'generative-ui': ['Model', 'component', /SummaryCard/],
   tools: ['Browser', 'handler', /readPlan\(|this\.plan\(/],
-  'structured-output': ['Model', 'response', /message\.content/],
+  'structured-output': ['Model', 'response', /message\.preview/],
   streaming: ['Hashbrown', 'firstStep', /steps.*\[0\]/],
   schemas: ['Hashbrown', 'schema', /streaming\.array/],
   'system-instructions': [

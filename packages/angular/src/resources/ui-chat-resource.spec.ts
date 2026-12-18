@@ -91,7 +91,7 @@ test('uiChatResource accepts UiKit inputs and decorates assistant messages', () 
   messagesSignal.set([
     {
       role: 'assistant',
-      content: {
+      preview: {
         ui: [
           {
             Card: {
@@ -137,7 +137,7 @@ test('uiChatResource provides empty tag registry when assistant has no content',
   messagesSignal.set([
     {
       role: 'assistant',
-      content: undefined,
+      preview: undefined,
       toolCalls: [],
     },
   ]);
@@ -227,7 +227,7 @@ test('uiChatResource snapshot uses the exposed decorated messages', () => {
   const messages = signal<any[]>([
     {
       role: 'assistant',
-      content: { ui: [] },
+      preview: { ui: [] },
       toolCalls: [],
     },
   ]);
@@ -265,7 +265,7 @@ test('uiChatResource propagates terminal errors through value', () => {
   const messages = signal<any[]>([
     {
       role: 'assistant',
-      content: { ui: [] },
+      preview: { ui: [] },
       toolCalls: [],
     },
   ]);
@@ -311,7 +311,7 @@ test('uiChatResource passes activity messages through without throwing', () => {
     {
       id: 'assistant-1',
       role: 'assistant',
-      content: { ui: [] },
+      preview: { ui: [] },
       toolCalls: [],
     },
     activity,

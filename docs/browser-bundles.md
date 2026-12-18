@@ -13,6 +13,20 @@ links the partial declarations before tree-shaking. Measuring the unlinked
 library can count Prose even when no renderer is used. The tests inspect the
 esbuild input graph to catch accidental Markdown parser inclusion in plain chat.
 
+## Skillet development measurements on December 16, 2026
+
+These numbers compare 0.9.0 with local development builds for 0.10.0. Each row is a separate, minified ESM browser bundle, in gzip bytes. We used the same esbuild settings for each pair, with React and React DOM external and splitting off. The first two entries use the [renderer fixtures](../packages/react/e2e/bundle-size.e2e.spec.ts). The other entries re-export one symbol. These standalone measurements differ from the split initial chunks in the budget tests.
+
+| React entry               |   0.9.0 | Development | Change |
+| ------------------------- | ------: | ----------: | -----: |
+| UI renderer               |  13,266 |      15,189 | +1,923 |
+| UI renderer with Markdown |  29,365 |      31,393 | +2,028 |
+| `ProseRenderer`           |  23,792 |      16,337 | −7,455 |
+| `useChat`                 | 172,967 |     174,215 | +1,248 |
+| `useStructuredChat`       | 173,069 |     179,539 | +6,470 |
+
+Building a fallback schema when a decision hook needs it lets bundlers omit Skillet from a standalone Prose renderer. The [budget test](../scripts/browser-budgets.spec.mjs) checks the input graph. The two UI renderer fixtures have 171 and 351 gzip bytes left under their existing limits. Watch these entries when adding shared schema logic.
+
 ## Optional esbuild optimization
 
 AG-UI 1.0.5 imports the named `z` object from `zod/v4`. With esbuild 0.28.2

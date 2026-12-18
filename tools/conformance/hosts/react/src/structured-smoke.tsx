@@ -10,6 +10,11 @@ const answerSchema = s.object('Runtime smoke answer', {
   count: s.number('Result count'),
 });
 
+/** The published 0.8.3 fixture streams content. The 0.10 SDK streams preview. */
+function structuredValue<T>(message?: { preview: T } | { content?: T }) {
+  return message && 'preview' in message ? message.preview : message?.content;
+}
+
 function readRetries(): number {
   const value = Number.parseInt(
     new URL(globalThis.location.href).searchParams.get('retries') ?? '0',
@@ -51,8 +56,9 @@ export function StructuredSmoke() {
     sendingError,
     stop,
   } = chat;
-  const answer = lastAssistantMessage?.content?.answer ?? '';
-  const count = lastAssistantMessage?.content?.count ?? '';
+  const value = structuredValue(lastAssistantMessage);
+  const answer = value?.answer ?? '';
+  const count = value?.count ?? '';
 
   function send() {
     rememberThread(threadId);

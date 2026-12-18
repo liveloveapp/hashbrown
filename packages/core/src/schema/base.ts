@@ -16,6 +16,8 @@
 
 import type { AstNode, StreamError } from '@cacheplane/json-stream';
 import { internal } from './constants';
+import type { CustomType } from './custom';
+import type { StandardJSONSchemaV1 } from './standard-json-schema';
 import {
   emptyCache,
   ensureCache,
@@ -103,73 +105,53 @@ export const HashbrownTypeCtor = <
   validateImpl,
 }: {
   name: string;
-  initializer: (instance: T, definition: D) => void;
-  toJsonSchemaImpl: (schema: HashbrownTypeCtor<T, D>) => any;
-  toTypeScriptImpl: (
-    schema: HashbrownTypeCtor<T, D>,
-    pathSeen: Set<HashbrownType>,
-  ) => string;
-  fromJsonAstImpl: (schema: HashbrownTypeCtor<T, D>) => FromJsonAstImpl<T>;
+  initializer?: (instance: T, definition: D) => void;
+  toJsonSchemaImpl: (schema: T) => any;
+  toTypeScriptImpl: (schema: T, pathSeen: Set<HashbrownType>) => string;
+  fromJsonAstImpl: (schema: T) => FromJsonAstImpl<T>;
   validateImpl: (
-    schema: HashbrownTypeCtor<T, D>,
+    schema: T,
     definition: D,
     object: unknown,
     path: string[],
   ) => void;
 }): HashbrownTypeCtor<T, D> => {
   class Class implements Omit<HashbrownType, internal> {
-    private toJsonSchemaImpl: (schema: HashbrownTypeCtor<T, D>) => any;
-    private toTypeScriptImpl: (
-      schema: HashbrownTypeCtor<T, D>,
-      pathSeen: Set<HashbrownType>,
-    ) => string;
     private fromJsonAstImpl: (
       input: FromJsonAstInput,
     ) => FromJsonAstOutput<any>;
-    private validateImpl: (
-      schema: HashbrownTypeCtor<T, D>,
-      definition: D,
-      object: unknown,
-      path: string[],
-    ) => void;
-
     constructor(definition: D) {
       Class.init(this as any, definition);
-      this.toJsonSchemaImpl = toJsonSchemaImpl;
-      this.toTypeScriptImpl = toTypeScriptImpl;
       this.fromJsonAstImpl = fromJsonAstImpl(this as any) as (
         input: FromJsonAstInput,
       ) => FromJsonAstOutput<any>;
-      this.validateImpl = validateImpl;
     }
 
     static init(instance: T, definition: D) {
-      instance[internal] ??= {
-        definition: {
-          description: '',
-          streaming: false,
-        },
-      } as any;
-
-      initializer(instance, definition);
-
+      instance[internal] ??= { definition } as unknown as T[internal];
+      initializer?.(instance, definition);
       instance[internal].definition = definition;
     }
 
     toJsonSchema() {
-      return this.toJsonSchemaImpl(this as any);
+      return toJsonSchemaImpl(this as any);
     }
 
     toTypeScript(pathSeen: Set<HashbrownType> = new Set()) {
-      return this.toTypeScriptImpl(this as any, pathSeen);
+      return toTypeScriptImpl(this as any, pathSeen);
     }
 
     fromJsonAst(input: FromJsonAstInput) {
+      if (input.error)
+        return {
+          result: { state: 'invalid' as const },
+          cache: ensureCache(input.cache),
+        };
       return this.fromJsonAstImpl(input);
     }
 
     validate(object: unknown, path: string[] = []) {
-      return this.validateImpl(
+      return validateImpl(
         this as any,
         (this as any)[internal].definition,
         object,
@@ -226,10 +208,6 @@ export interface HashbrownTypeInternals<
 export const HashbrownType: HashbrownTypeCtor<HashbrownType> =
   HashbrownTypeCtor({
     name: 'HashbrownType',
-    initializer: (inst, def) => {
-      inst ??= {} as any;
-      inst[internal].definition = def;
-    },
     toJsonSchemaImpl: () => {
       return;
     },
@@ -294,8 +272,52 @@ const FORBIDDEN_OBJECT_KEYS = new Set([
   'prototype',
 ]);
 
-function isForbiddenObjectKey(key: string) {
+/** The initial value of a child that can preview before its key arrives. */
+export function initialStreamingValue(
+  childSchema: HashbrownType,
+): JsonResolvedValue | undefined {
+  if (!isStreaming(childSchema)) {
+    return undefined;
+  }
+
+  if (isStringType(childSchema)) {
+    return '';
+  }
+
+  if (isArrayType(childSchema)) {
+    return [];
+  }
+
+  if (isObjectType(childSchema)) {
+    const childShape = childSchema[internal].definition.shape as Record<
+      string,
+      HashbrownType
+    >;
+    const hasNonStreamingChild = Object.values(childShape).some(
+      (child) => !isStreaming(child),
+    );
+    if (hasNonStreamingChild) {
+      return undefined;
+    }
+
+    return {};
+  }
+
+  return undefined;
+}
+
+/** Keys that cannot safely appear in a structured object. */
+export function isForbiddenObjectKey(key: string) {
   return FORBIDDEN_OBJECT_KEYS.has(key);
+}
+
+/** Guard recursive TypeScript formatting along the current branch. */
+function visitType(schema: HashbrownType, pathSeen: Set<HashbrownType>) {
+  if (pathSeen.has(schema)) {
+    const desc = schema[internal].definition.description || '<anonymous>';
+    throw new Error(`Cycle detected in schema at "${desc}"`);
+  }
+  pathSeen.add(schema);
 }
 
 function formatPath(path: string[]) {
@@ -428,81 +450,122 @@ type NumberConstraints = {
   exclusiveMinimum?: number;
 };
 
+type Scalar =
+  | StringType
+  | BooleanType
+  | NullType
+  | NumberType
+  | IntegerType
+  | LiteralType
+  | EnumType;
+
+/** Read one scalar, retaining the incomplete string buffer only for streaming strings. */
+function scalarParser<T extends Scalar>(schema: T): FromJsonAstImpl<T> {
+  return (input) => {
+    const def = schema[internal].definition;
+    const cache = ensureCache(input.cache);
+    const node = getNode(input.nodes, input.rootId);
+    if (
+      node?.kind === 'string' &&
+      def.type === 'string' &&
+      def.streaming &&
+      node.status !== 'complete' &&
+      node.buffer !== undefined
+    )
+      return {
+        result: { state: 'match', value: node.buffer as T[internal]['result'] },
+        cache,
+      };
+    if (node?.status === 'complete' && node.value !== undefined) {
+      const value = node.value;
+      const matches =
+        def.type === 'literal'
+          ? node.kind === typeof def.value && value === def.value
+          : def.type === 'integer'
+            ? node.kind === 'number' && Number.isInteger(value)
+            : def.type === 'enum'
+              ? node.kind === 'string' && def.entries.includes(node.value)
+              : node.kind === def.type;
+      if (matches)
+        return {
+          result: { state: 'match', value: value as T[internal]['result'] },
+          cache,
+        };
+    }
+    return { result: { state: 'no-match' }, cache };
+  };
+}
+
+/** Emit only defined constraints, excluding the local streaming flag. */
+function scalarJsonSchema(schema: Scalar) {
+  const def = schema[internal].definition;
+  const result: Record<string, unknown> = {
+    type: def.type,
+    description: def.description,
+  };
+  const keys =
+    def.type === 'string'
+      ? ['pattern', 'format']
+      : def.type === 'number' || def.type === 'integer'
+        ? numberConstraintKeys
+        : [];
+  for (const key of keys) {
+    const value = Reflect.get(def, key);
+    if (value !== undefined) result[key] = value;
+  }
+  return result;
+}
+
+/** Constraint names shared by JSON Schema import and export. */
+export const numberConstraintKeys = [
+  'multipleOf',
+  'maximum',
+  'exclusiveMaximum',
+  'minimum',
+  'exclusiveMinimum',
+] as const;
+
+/** Print the same scalar name and description used by the wire schema. */
+function scalarTypeScript(schema: Scalar) {
+  const { description, type } = schema[internal].definition;
+  return `/* ${description} */ ${type}`;
+}
+
 /**
  * @public
  */
-export const StringType: HashbrownTypeCtor<StringType> = HashbrownTypeCtor({
-  name: 'String',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
-  toJsonSchemaImpl: (schema: any) => {
-    const definition = schema[internal].definition as StringTypeDefinition;
-    const result: Record<string, unknown> = {
-      type: 'string',
-      description: definition.description,
-    };
-    if (definition.pattern !== undefined) {
-      result['pattern'] = definition.pattern;
-    }
-    if (definition.format !== undefined) {
-      result['format'] = definition.format;
-    }
-    return result;
-  },
-  toTypeScriptImpl: (schema: any) => {
-    return `/* ${schema[internal].definition.description} */ string`;
-  },
-  fromJsonAstImpl: (schema: any) => {
-    return (input) => {
-      const cache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache };
-      }
-
-      const node = getNode(input.nodes, input.rootId);
-      if (!node || node.kind !== 'string') {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      const stringNode = node as Extract<AstNode, { kind: 'string' }>;
-      if (schema[internal].definition.streaming) {
-        const value =
-          node.status === 'complete' ? node.value : stringNode.buffer;
-        if (value === undefined) {
-          return { result: { state: 'no-match' }, cache };
-        }
-        return { result: { state: 'match', value }, cache };
-      }
-
-      if (node.status !== 'complete' || node.value === undefined) {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      return { result: { state: 'match', value: node.value }, cache };
-    };
-  },
-  validateImpl: (schema: any, definition, object: unknown, path: string[]) => {
-    const formattedPath = formatPath(path);
-    if (typeof object !== 'string') {
-      throw new Error(
-        `Expected a string at: ${formattedPath}, got ${typeof object}`,
-      );
-    }
-    if (definition.pattern !== undefined) {
-      const regex = getPatternRegex(definition);
-      if (!regex) {
-        throw new Error(`Invalid string pattern at: ${formattedPath}`);
-      }
-      if (!regex.test(object)) {
+export const StringType: HashbrownTypeCtor<StringType> =
+  HashbrownTypeCtor<StringType>({
+    name: 'String',
+    toJsonSchemaImpl: scalarJsonSchema,
+    toTypeScriptImpl: scalarTypeScript,
+    fromJsonAstImpl: scalarParser,
+    validateImpl: (
+      schema: any,
+      definition,
+      object: unknown,
+      path: string[],
+    ) => {
+      const formattedPath = formatPath(path);
+      if (typeof object !== 'string') {
         throw new Error(
-          `Expected a string matching pattern at: ${formattedPath}`,
+          `Expected a string at: ${formattedPath}, got ${typeof object}`,
         );
       }
-    }
-    return;
-  },
-});
+      if (definition.pattern !== undefined) {
+        const regex = getPatternRegex(definition);
+        if (!regex) {
+          throw new Error(`Invalid string pattern at: ${formattedPath}`);
+        }
+        if (!regex.test(object)) {
+          throw new Error(
+            `Expected a string matching pattern at: ${formattedPath}`,
+          );
+        }
+      }
+      return;
+    },
+  });
 
 /**
  * @public
@@ -563,65 +626,28 @@ export interface LiteralType<
 /**
  * @public
  */
-export const LiteralType: HashbrownTypeCtor<LiteralType> = HashbrownTypeCtor({
-  name: 'Literal',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
-  toJsonSchemaImpl: (schema: any) => {
-    const isString = typeof schema[internal].definition.value === 'string';
-    const isNumber = typeof schema[internal].definition.value === 'number';
-    const isBoolean = typeof schema[internal].definition.value === 'boolean';
-
-    return {
-      type: isString ? 'string' : isNumber ? 'number' : 'boolean',
-      const: schema[internal].definition.value,
-      description: schema[internal].definition.description,
-    };
-  },
-  toTypeScriptImpl: (schema: any) => {
-    return JSON.stringify(schema[internal].definition.value);
-  },
-  fromJsonAstImpl: (schema: any) => {
-    return (input) => {
-      const cache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache };
+export const LiteralType: HashbrownTypeCtor<LiteralType> =
+  HashbrownTypeCtor<LiteralType>({
+    name: 'Literal',
+    toJsonSchemaImpl: (schema: any) => {
+      return {
+        type: typeof schema[internal].definition.value,
+        const: schema[internal].definition.value,
+        description: schema[internal].definition.description,
+      };
+    },
+    toTypeScriptImpl: (schema: any) => {
+      return JSON.stringify(schema[internal].definition.value);
+    },
+    fromJsonAstImpl: scalarParser,
+    validateImpl: (schema, definition, object, path) => {
+      if (definition.value !== object) {
+        throw new Error(
+          `Expected the literal value ${JSON.stringify(definition.value)} at: ${path.join('.')}, but got ${JSON.stringify(object)}`,
+        );
       }
-
-      const node = getNode(input.nodes, input.rootId);
-      if (!node || node.status !== 'complete' || node.value === undefined) {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      const expected = schema[internal].definition.value;
-      if (node.value !== expected) {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      if (typeof expected === 'string' && node.kind !== 'string') {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      if (typeof expected === 'number' && node.kind !== 'number') {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      if (typeof expected === 'boolean' && node.kind !== 'boolean') {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      return { result: { state: 'match', value: expected }, cache };
-    };
-  },
-  validateImpl: (schema, definition, object, path) => {
-    if (definition.value !== object) {
-      throw new Error(
-        `Expected the literal value ${JSON.stringify(definition.value)} at: ${path.join('.')}, but got ${JSON.stringify(object)}`,
-      );
-    }
-  },
-});
+    },
+  });
 
 /**
  * @public
@@ -675,63 +701,19 @@ export interface NumberType extends HashbrownType<number> {
 /**
  * @public
  */
-export const NumberType: HashbrownTypeCtor<NumberType> = HashbrownTypeCtor({
-  name: 'Number',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
-  toJsonSchemaImpl: (schema: any) => {
-    const definition = schema[internal].definition as NumberTypeDefinition;
-    const result: Record<string, unknown> = {
-      type: 'number',
-      description: definition.description,
-    };
-    if (definition.multipleOf !== undefined) {
-      result['multipleOf'] = definition.multipleOf;
-    }
-    if (definition.maximum !== undefined) {
-      result['maximum'] = definition.maximum;
-    }
-    if (definition.exclusiveMaximum !== undefined) {
-      result['exclusiveMaximum'] = definition.exclusiveMaximum;
-    }
-    if (definition.minimum !== undefined) {
-      result['minimum'] = definition.minimum;
-    }
-    if (definition.exclusiveMinimum !== undefined) {
-      result['exclusiveMinimum'] = definition.exclusiveMinimum;
-    }
-    return result;
-  },
-  toTypeScriptImpl: (schema: any) => {
-    return `/* ${schema[internal].definition.description} */ number`;
-  },
-  fromJsonAstImpl: () => {
-    return (input) => {
-      const cache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache };
+export const NumberType: HashbrownTypeCtor<NumberType> =
+  HashbrownTypeCtor<NumberType>({
+    name: 'Number',
+    toJsonSchemaImpl: scalarJsonSchema,
+    toTypeScriptImpl: scalarTypeScript,
+    fromJsonAstImpl: scalarParser,
+    validateImpl: (schema, definition, object, path) => {
+      if (typeof object !== 'number') {
+        throw new Error(`Expected a number at: ${path.join('.')}`);
       }
-
-      const node = getNode(input.nodes, input.rootId);
-      if (!node || node.kind !== 'number') {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      if (node.status !== 'complete' || node.value === undefined) {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      return { result: { state: 'match', value: node.value }, cache };
-    };
-  },
-  validateImpl: (schema, definition, object, path) => {
-    if (typeof object !== 'number') {
-      throw new Error(`Expected a number at: ${path.join('.')}`);
-    }
-    validateNumberConstraints(definition, object, path);
-  },
-});
+      validateNumberConstraints(definition, object, path);
+    },
+  });
 
 /**
  * @public
@@ -781,44 +763,17 @@ export interface BooleanType extends HashbrownType<boolean> {
 /**
  * @public
  */
-export const BooleanType: HashbrownTypeCtor<BooleanType> = HashbrownTypeCtor({
-  name: 'Boolean',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
-  toJsonSchemaImpl: (schema: any) => {
-    return {
-      type: 'boolean',
-      description: schema[internal].definition.description,
-    };
-  },
-  toTypeScriptImpl: (schema: any) => {
-    return `/* ${schema[internal].definition.description} */ boolean`;
-  },
-  fromJsonAstImpl: () => {
-    return (input) => {
-      const cache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache };
-      }
-
-      const node = getNode(input.nodes, input.rootId);
-      if (!node || node.kind !== 'boolean') {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      if (node.status !== 'complete' || node.value === undefined) {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      return { result: { state: 'match', value: node.value }, cache };
-    };
-  },
-  validateImpl: (schema, definition, object, path) => {
-    if (typeof object !== 'boolean')
-      throw new Error(`Expected a boolean at: ${path.join('.')}`);
-  },
-});
+export const BooleanType: HashbrownTypeCtor<BooleanType> =
+  HashbrownTypeCtor<BooleanType>({
+    name: 'Boolean',
+    toJsonSchemaImpl: scalarJsonSchema,
+    toTypeScriptImpl: scalarTypeScript,
+    fromJsonAstImpl: scalarParser,
+    validateImpl: (schema, definition, object, path) => {
+      if (typeof object !== 'boolean')
+        throw new Error(`Expected a boolean at: ${path.join('.')}`);
+    },
+  });
 
 /**
  * @public
@@ -868,68 +823,20 @@ export interface IntegerType extends HashbrownType<number> {
 /**
  * @public
  */
-export const IntegerType: HashbrownTypeCtor<IntegerType> = HashbrownTypeCtor({
-  name: 'Integer',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
-  toJsonSchemaImpl: (schema: any) => {
-    const definition = schema[internal].definition as IntegerTypeDefinition;
-    const result: Record<string, unknown> = {
-      type: 'integer',
-      description: definition.description,
-    };
-    if (definition.multipleOf !== undefined) {
-      result['multipleOf'] = definition.multipleOf;
-    }
-    if (definition.maximum !== undefined) {
-      result['maximum'] = definition.maximum;
-    }
-    if (definition.exclusiveMaximum !== undefined) {
-      result['exclusiveMaximum'] = definition.exclusiveMaximum;
-    }
-    if (definition.minimum !== undefined) {
-      result['minimum'] = definition.minimum;
-    }
-    if (definition.exclusiveMinimum !== undefined) {
-      result['exclusiveMinimum'] = definition.exclusiveMinimum;
-    }
-    return result;
-  },
-  toTypeScriptImpl: (schema: any) => {
-    return `/* ${schema[internal].definition.description} */ integer`;
-  },
-  fromJsonAstImpl: () => {
-    return (input) => {
-      const cache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache };
-      }
-
-      const node = getNode(input.nodes, input.rootId);
-      if (!node || node.kind !== 'number') {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      if (node.status !== 'complete' || node.value === undefined) {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      if (!Number.isInteger(node.value)) {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      return { result: { state: 'match', value: node.value }, cache };
-    };
-  },
-  validateImpl: (schema, definition, object, path) => {
-    if (typeof object !== 'number')
-      throw new Error(`Expected a number at: ${path.join('.')}`);
-    if (!Number.isInteger(object))
-      throw new Error(`Expected an integer at: ${path.join('.')}`);
-    validateNumberConstraints(definition, object, path);
-  },
-});
+export const IntegerType: HashbrownTypeCtor<IntegerType> =
+  HashbrownTypeCtor<IntegerType>({
+    name: 'Integer',
+    toJsonSchemaImpl: scalarJsonSchema,
+    toTypeScriptImpl: scalarTypeScript,
+    fromJsonAstImpl: scalarParser,
+    validateImpl: (schema, definition, object, path) => {
+      if (typeof object !== 'number')
+        throw new Error(`Expected a number at: ${path.join('.')}`);
+      if (!Number.isInteger(object))
+        throw new Error(`Expected an integer at: ${path.join('.')}`);
+      validateNumberConstraints(definition, object, path);
+    },
+  });
 
 /**
  * @public
@@ -950,7 +857,8 @@ export function integer(description: string, constraints?: NumberConstraints) {
   });
 }
 
-function normalizeStringConstraints(
+/** Convert a RegExp to its JSON Schema source. */
+export function normalizeStringConstraints(
   constraints?: StringConstraintsInput,
 ): StringConstraints {
   if (!constraints) {
@@ -1014,9 +922,6 @@ export interface ObjectType<
  */
 export const ObjectType: HashbrownTypeCtor<ObjectType> = HashbrownTypeCtor({
   name: 'Object',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
   toJsonSchemaImpl: (schema: any) => {
     return {
       type: 'object',
@@ -1028,11 +933,7 @@ export const ObjectType: HashbrownTypeCtor<ObjectType> = HashbrownTypeCtor({
     };
   },
   toTypeScriptImpl: (schema: any, pathSeen: Set<HashbrownType>) => {
-    if (pathSeen.has(schema)) {
-      const desc = schema[internal].definition.description || '<anonymous>';
-      throw new Error(`Cycle detected in schema at "${desc}"`);
-    }
-    pathSeen.add(schema);
+    visitType(schema, pathSeen);
 
     const depth = pathSeen.size - 1;
 
@@ -1049,10 +950,6 @@ ${' '.repeat(depth)}}`;
   fromJsonAstImpl: (schema: any) => {
     return (input) => {
       const cache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache };
-      }
-
       const node = getNode(input.nodes, input.rootId);
       if (!node || node.kind !== 'object') {
         return { result: { state: 'no-match' }, cache };
@@ -1095,39 +992,6 @@ ${' '.repeat(depth)}}`;
           : undefined;
       let nextCache = cache;
 
-      const getInitializedValue = (
-        childSchema: HashbrownType,
-      ): JsonResolvedValue | undefined => {
-        if (!isStreaming(childSchema)) {
-          return undefined;
-        }
-
-        if (isStringType(childSchema)) {
-          return '';
-        }
-
-        if (isArrayType(childSchema)) {
-          return [];
-        }
-
-        if (isObjectType(childSchema)) {
-          const childShape = childSchema[internal].definition.shape as Record<
-            string,
-            HashbrownType
-          >;
-          const hasNonStreamingChild = Object.values(childShape).some(
-            (child) => !isStreaming(child),
-          );
-          if (hasNonStreamingChild) {
-            return undefined;
-          }
-
-          return {};
-        }
-
-        return undefined;
-      };
-
       const getCachedValueForKey = (key: string) => {
         if (cachedRecord && key in cachedRecord) {
           return cachedRecord[key];
@@ -1141,7 +1005,7 @@ ${' '.repeat(depth)}}`;
       for (const [key, childSchema] of Object.entries(shape)) {
         const childId = childMap[key];
         if (childId === undefined) {
-          const initialized = getInitializedValue(childSchema);
+          const initialized = initialStreamingValue(childSchema);
           if (initialized !== undefined) {
             const cachedValue = getCachedValueForKey(key);
             resultValue[key] = cachedValue ?? initialized;
@@ -1291,9 +1155,6 @@ export interface ArrayType<
  */
 export const ArrayType: HashbrownTypeCtor<ArrayType> = HashbrownTypeCtor({
   name: 'Array',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
   toJsonSchemaImpl: (schema: any) => {
     const definition = schema[internal].definition as ArrayTypeDefinition;
     const result: Record<string, unknown> = {
@@ -1312,11 +1173,7 @@ export const ArrayType: HashbrownTypeCtor<ArrayType> = HashbrownTypeCtor({
     return result;
   },
   toTypeScriptImpl: (schema: any, pathSeen: Set<HashbrownType>) => {
-    if (pathSeen.has(schema)) {
-      const desc = schema[internal].definition.description || '<anonymous>';
-      throw new Error(`Cycle detected in schema at "${desc}"`);
-    }
-    pathSeen.add(schema);
+    visitType(schema, pathSeen);
 
     return `/* ${schema[internal].definition.description} */ Array<${schema[
       internal
@@ -1325,10 +1182,6 @@ export const ArrayType: HashbrownTypeCtor<ArrayType> = HashbrownTypeCtor({
   fromJsonAstImpl: (schema: any) => {
     return (input) => {
       const cache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache };
-      }
-
       const node = getNode(input.nodes, input.rootId);
       if (!node || node.kind !== 'array') {
         return { result: { state: 'no-match' }, cache };
@@ -1448,6 +1301,91 @@ export function array<Item extends HashbrownType>(
  * --------------------------------------
  */
 
+/** A single required wire key with a unique string literal per object. */
+type Discriminator = {
+  readonly key: string;
+  readonly index: ReadonlyMap<string, number>;
+};
+
+const discriminators = new WeakMap<
+  readonly HashbrownType[],
+  Discriminator | null
+>();
+
+/** A node adds local completion metadata without changing its wire shape. */
+function wireShape(schema: HashbrownType): HashbrownType {
+  return isNodeType(schema)
+    ? wireShape(schema[internal].definition.inner)
+    : schema;
+}
+
+/** Find a shared literal key in declaration order, once per union. */
+export function discriminator(options: readonly HashbrownType[]) {
+  const cached = discriminators.get(options);
+  if (cached !== undefined) return cached;
+  const objects = options.map(wireShape);
+  if (objects.length && objects.every(isObjectType)) {
+    for (const key of Object.keys(objects[0][internal].definition.shape)) {
+      const index = new Map<string, number>();
+      for (const object of objects) {
+        const shape = object[internal].definition.shape;
+        if (!Object.hasOwn(shape, key)) break;
+        const field = wireShape(shape[key]);
+        if (!isLiteralType(field)) break;
+        const value = field[internal].definition.value;
+        if (typeof value !== 'string' || index.has(value)) break;
+        index.set(value, index.size);
+      }
+      if (index.size === options.length) {
+        const selector = { key, index };
+        discriminators.set(options, selector);
+        return selector;
+      }
+    }
+  }
+  discriminators.set(options, null);
+  return null;
+}
+
+/** A number selects a branch, null rules out the union and undefined leaves it open. */
+export function streamingBranch(
+  options: readonly HashbrownType[],
+  nodes: AstNode[],
+  id: number | null,
+) {
+  const selector = discriminator(options);
+  if (!selector) return undefined;
+  const node = getNode(nodes, id);
+  if (!node || node.kind !== 'object') return undefined;
+  const tag = nodes[node.children[node.keys.lastIndexOf(selector.key)]];
+  if (tag?.status !== 'complete')
+    return node.status === 'complete' ? null : undefined;
+  return typeof tag.value === 'string'
+    ? (selector.index.get(tag.value) ?? null)
+    : null;
+}
+
+/** An object with a complete conflicting literal cannot be a provisional union member. */
+export function conflictsWithLiteral(
+  option: HashbrownType,
+  nodes: AstNode[],
+  id: number | null,
+): boolean {
+  const node = getNode(nodes, id);
+  const object = wireShape(option);
+  if (node?.kind !== 'object' || !isObjectType(object)) return false;
+  const fields = object[internal].definition.shape;
+  return node.keys.some((key, i) => {
+    const child = nodes[node.children[i]];
+    if (child?.status !== 'complete' || !Object.hasOwn(fields, key))
+      return false;
+    const field = wireShape(fields[key]);
+    return (
+      isLiteralType(field) && field[internal].definition.value !== child.value
+    );
+  });
+}
+
 interface AnyOfTypeDefinition<
   Options extends readonly HashbrownType[] = readonly HashbrownType[],
 > extends HashbrownTypeDefinition {
@@ -1478,20 +1416,13 @@ export interface AnyOfType<
  */
 export const AnyOfType: HashbrownTypeCtor<AnyOfType> = HashbrownTypeCtor({
   name: 'AnyOfType',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
   toJsonSchemaImpl: (schema: any) => {
     return {
       anyOf: [],
     };
   },
   toTypeScriptImpl: (schema: any, pathSeen: Set<HashbrownType>) => {
-    if (pathSeen.has(schema)) {
-      const desc = schema[internal].definition.description || '<anonymous>';
-      throw new Error(`Cycle detected in schema at "${desc}"`);
-    }
-    pathSeen.add(schema);
+    visitType(schema, pathSeen);
 
     return `/* ${schema[internal].definition.description} */ (${schema[
       internal
@@ -1502,14 +1433,22 @@ export const AnyOfType: HashbrownTypeCtor<AnyOfType> = HashbrownTypeCtor({
   fromJsonAstImpl: (schema: any) => {
     return (input) => {
       let nextCache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache: nextCache };
-      }
-
       let invalidCount = 0;
-      const options = schema[internal].definition.options;
+      const options: readonly HashbrownType[] =
+        schema[internal].definition.options;
+      const index = streamingBranch(options, input.nodes, input.rootId);
+      if (index === null)
+        return { result: { state: 'no-match' }, cache: nextCache };
+      if (index !== undefined)
+        return resolveSchemaAtNode(
+          options[index],
+          input,
+          nextCache,
+          input.rootId,
+        );
 
       for (const option of options) {
+        if (conflictsWithLiteral(option, input.nodes, input.rootId)) continue;
         const output = resolveSchemaAtNode(
           option,
           input,
@@ -1538,28 +1477,34 @@ export const AnyOfType: HashbrownTypeCtor<AnyOfType> = HashbrownTypeCtor({
   validateImpl: (schema, definition, object, path) => {
     const { options } = definition;
 
-    let foundMatch = false;
-
-    for (let i = 0; i < options.length; i++) {
+    const selector = discriminator(options);
+    if (
+      selector &&
+      object &&
+      typeof object === 'object' &&
+      Object.hasOwn(object, selector.key)
+    ) {
+      const tag = Reflect.get(object, selector.key);
+      const index =
+        typeof tag === 'string' ? selector.index.get(tag) : undefined;
+      if (index === undefined)
+        throw new Error(
+          'Expected a known discriminator at: ' +
+            formatPath([...path, selector.key]),
+        );
+      return options[index].validate(object, path);
+    }
+    for (const option of options) {
       try {
-        options[i].validate(object);
-
-        foundMatch = true;
-
-        break;
-      } catch (e) {
-        // console.log(e);
-        // Parsing failed, but that is not unexpected due to the looping.
-        // Just try the next option.
-        continue;
+        option.validate(object, path);
+        return;
+      } catch {
+        // A different option may accept the same JSON.
       }
     }
-
-    if (!foundMatch) {
-      throw new Error(
-        `All options in anyOf failed parsing at: ${path.join('.')}`,
-      );
-    }
+    throw new Error(
+      'All options in anyOf failed parsing at: ' + path.join('.'),
+    );
   },
 });
 
@@ -1578,17 +1523,21 @@ export function isNodeType(type: HashbrownType): type is NodeType {
 }
 
 /**
+ * Try matching shapes in order. A distinct string literal on every object
+ * selects its branch as soon as that field closes. Use parseAsync to apply
+ * custom validators and transforms to the completed value.
+ *
  * @public
  */
 export function anyOf<const Options extends readonly HashbrownType[]>(
   options: Options,
-): SchemaForUnion<Options[number][internal]['result']> {
+): AnyOfType<Options> {
   return new AnyOfType({
     type: 'any-of',
     description: 'any-of',
     options,
     streaming: false,
-  }) as SchemaForUnion<Options[number][internal]['result']>;
+  }) as AnyOfType<Options>;
 }
 
 /**
@@ -1635,9 +1584,6 @@ export interface NodeType<
  */
 export const NodeType: HashbrownTypeCtor<NodeType> = HashbrownTypeCtor({
   name: 'Node',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
   toJsonSchemaImpl: (schema: any) => {
     return schema[internal].definition.inner.toJsonSchema();
   },
@@ -1647,10 +1593,6 @@ export const NodeType: HashbrownTypeCtor<NodeType> = HashbrownTypeCtor({
   fromJsonAstImpl: (schema: any) => {
     return (input) => {
       const cache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache };
-      }
-
       const node = getNode(input.nodes, input.rootId);
       if (!node) {
         return { result: { state: 'no-match' }, cache };
@@ -1779,65 +1721,41 @@ export interface EnumType<
 /**
  * @public
  */
-export const EnumType: HashbrownTypeCtor<EnumType> = HashbrownTypeCtor({
-  name: 'Enum',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
-  toJsonSchemaImpl: (schema: any) => {
-    const { entries, entryDescriptions, description } =
-      schema[internal].definition;
-    if (entryDescriptions) {
-      const lines = entries.map(
-        (entry: string) => `- ${entry}: ${entryDescriptions[entry]}`,
-      );
+export const EnumType: HashbrownTypeCtor<EnumType> =
+  HashbrownTypeCtor<EnumType>({
+    name: 'Enum',
+    toJsonSchemaImpl: (schema: any) => {
+      const { entries, entryDescriptions, description } =
+        schema[internal].definition;
+      if (entryDescriptions) {
+        const lines = entries.map(
+          (entry: string) => `- ${entry}: ${entryDescriptions[entry]}`,
+        );
+        return {
+          type: 'string',
+          enum: entries,
+          description: `${description}\n\n${lines.join('\n')}`,
+        };
+      }
       return {
         type: 'string',
         enum: entries,
-        description: `${description}\n\n${lines.join('\n')}`,
+        description,
       };
-    }
-    return {
-      type: 'string',
-      enum: entries,
-      description,
-    };
-  },
-  toTypeScriptImpl: (schema: any) => {
-    return schema[internal].definition.entries
-      .map((e: any) => `"${e}"`)
-      .join(' | ');
-  },
-  fromJsonAstImpl: (schema: any) => {
-    return (input) => {
-      const cache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache };
-      }
-
-      const node = getNode(input.nodes, input.rootId);
-      if (!node || node.kind !== 'string') {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      if (node.status !== 'complete' || node.value === undefined) {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      if (!schema[internal].definition.entries.includes(node.value)) {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      return { result: { state: 'match', value: node.value }, cache };
-    };
-  },
-  validateImpl: (schema, definition, object, path) => {
-    if (typeof object !== 'string')
-      throw new Error(`Expected a string at: ${path.join('.')}`);
-    if (!definition.entries.includes(object))
-      throw new Error(`Expected an enum value at: ${path.join('.')}`);
-  },
-});
+    },
+    toTypeScriptImpl: (schema: any) => {
+      return schema[internal].definition.entries
+        .map((e: any) => `"${e}"`)
+        .join(' | ');
+    },
+    fromJsonAstImpl: scalarParser,
+    validateImpl: (schema, definition, object, path) => {
+      if (typeof object !== 'string')
+        throw new Error(`Expected a string at: ${path.join('.')}`);
+      if (!definition.entries.includes(object))
+        throw new Error(`Expected an enum value at: ${path.join('.')}`);
+    },
+  });
 
 /**
  * @public
@@ -1935,44 +1853,17 @@ export interface NullType extends HashbrownType<null> {
 /**
  * @public
  */
-export const NullType: HashbrownTypeCtor<NullType> = HashbrownTypeCtor({
-  name: 'Null',
-  initializer: (inst, def) => {
-    HashbrownType.init(inst, def);
-  },
-  toJsonSchemaImpl: (schema: any) => {
-    return {
-      type: 'null',
-      description: schema[internal].definition.description,
-    };
-  },
-  toTypeScriptImpl: (schema: any) => {
-    return `/* ${schema[internal].definition.description} */ null`;
-  },
-  fromJsonAstImpl: () => {
-    return (input) => {
-      const cache = ensureCache(input.cache);
-      if (input.error) {
-        return { result: { state: 'invalid' }, cache };
-      }
-
-      const node = getNode(input.nodes, input.rootId);
-      if (!node || node.kind !== 'null') {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      if (node.status !== 'complete' || node.value === undefined) {
-        return { result: { state: 'no-match' }, cache };
-      }
-
-      return { result: { state: 'match', value: null }, cache };
-    };
-  },
-  validateImpl: (schema, definition, object, path) => {
-    if (object !== null)
-      throw new Error(`Expected a null at: ${path.join('.')}`);
-  },
-});
+export const NullType: HashbrownTypeCtor<NullType> =
+  HashbrownTypeCtor<NullType>({
+    name: 'Null',
+    toJsonSchemaImpl: scalarJsonSchema,
+    toTypeScriptImpl: scalarTypeScript,
+    fromJsonAstImpl: scalarParser,
+    validateImpl: (schema, definition, object, path) => {
+      if (object !== null)
+        throw new Error(`Expected a null at: ${path.join('.')}`);
+    },
+  });
 
 /**
  * @public
@@ -2003,7 +1894,7 @@ export function isStreaming(schema: HashbrownType): boolean {
  * @public
  */
 export function isHashbrownType(type: any): type is HashbrownType {
-  return type[internal] !== undefined;
+  return type?.[internal] !== undefined;
 }
 
 /**
@@ -2017,7 +1908,56 @@ export function isHashbrownType(type: any): type is HashbrownType {
 /**
  * @public
  */
-export type Infer<T extends HashbrownType> = T[internal]['result'];
+export type Infer<T extends HashbrownType> =
+  T extends CustomType<unknown, unknown, infer Result>
+    ? Result
+    : T extends NodeType<infer Inner>
+      ? {
+          complete: boolean;
+          partialValue: JsonResolvedValue;
+          value?: Infer<Inner>;
+        }
+      : T extends ObjectType<infer Shape>
+        ? [keyof Shape] extends [never]
+          ? object
+          : string extends keyof Shape
+            ? object
+            : { -readonly [K in keyof Shape]: Infer<Shape[K]> }
+        : T extends ArrayType<infer Item>
+          ? Infer<Item>[]
+          : T extends AnyOfType<infer Options>
+            ? Infer<Options[number]>
+            : T[internal]['result'];
+
+/** The value a schema can display while a response is still streaming.
+ * @public
+ */
+export type InferPreview<T extends HashbrownType | StandardJSONSchemaV1> =
+  T extends StandardJSONSchemaV1
+    ? StandardJSONSchemaV1.InferInput<T>
+    : T extends CustomType<unknown, infer Preview, unknown>
+      ? Preview
+      : T extends NodeType<infer Inner>
+        ? {
+            complete: boolean;
+            partialValue: JsonResolvedValue;
+            value?: InferPreview<Inner>;
+          }
+        : T extends ObjectType<infer Shape>
+          ? [keyof Shape] extends [never]
+            ? object
+            : string extends keyof Shape
+              ? object
+              : T[internal]['definition']['streaming'] extends true
+                ? { -readonly [K in keyof Shape]?: InferPreview<Shape[K]> }
+                : { -readonly [K in keyof Shape]: InferPreview<Shape[K]> }
+          : T extends ArrayType<infer Item>
+            ? InferPreview<Item>[]
+            : T extends AnyOfType<infer Options>
+              ? InferPreview<Options[number]>
+              : T extends HashbrownType
+                ? T[internal]['result']
+                : never;
 
 /**
  * @internal

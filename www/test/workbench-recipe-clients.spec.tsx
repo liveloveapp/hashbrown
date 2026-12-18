@@ -79,7 +79,7 @@ async function send(host: HTMLElement) {
 test('predictions start idle and explicit completed context enables review, dismissal and one acceptance', async () => {
   window.history.replaceState(null, '', '?lesson=predictions');
   const idle = {
-    output: null,
+    result: null,
     error: undefined,
     isLoading: true,
     lastRunFinishReason: undefined,
@@ -105,7 +105,7 @@ test('predictions start idle and explicit completed context enables review, dism
     ...idle,
     isLoading: false,
     lastRunFinishReason: 'stop',
-    output: {
+    result: {
       contextId: input.contextId,
       suggestions: [
         { actionId: 'record', reason: 'Ready to record' },
@@ -136,7 +136,7 @@ test('predictions start idle and explicit completed context enables review, dism
     ...idle,
     isLoading: false,
     lastRunFinishReason: 'stop',
-    output: {
+    result: {
       contextId: followup.contextId,
       suggestions: [
         { actionId: 'review', reason: 'The demo is recorded' },
@@ -240,7 +240,7 @@ test('Prose retains captured SDK Markdown and citation selection is inert in his
 test('stale completion context, empty success, cancellation and explicit retry preserve application state', async () => {
   window.history.replaceState(null, '', '?lesson=predictions&mode=debug');
   const idle = {
-    output: null,
+    result: null,
     error: undefined,
     isLoading: true,
     lastRunFinishReason: undefined,
@@ -261,7 +261,7 @@ test('stale completion context, empty success, cancellation and explicit retry p
     ...idle,
     isLoading: false,
     lastRunFinishReason: 'stop',
-    output: {
+    result: {
       contextId: 'stale-context',
       suggestions: [{ actionId: 'record', reason: 'Ready' }],
     },
@@ -288,7 +288,7 @@ test('stale completion context, empty success, cancellation and explicit retry p
     ...idle,
     isLoading: false,
     lastRunFinishReason: 'stop',
-    output: {
+    result: {
       contextId: secondInput.contextId,
       suggestions: [{ actionId: 'record', reason: 'Late result' }],
     },
@@ -309,7 +309,7 @@ test('stale completion context, empty success, cancellation and explicit retry p
     ...idle,
     isLoading: false,
     lastRunFinishReason: 'stop',
-    output: { contextId: thirdInput.contextId, suggestions: [] },
+    result: { contextId: thirdInput.contextId, suggestions: [] },
   });
   await act(() =>
     root.render(
@@ -504,7 +504,7 @@ test('Prose preserves parser completion at a partial historical frame while hidi
 test('historical prediction notices follow the captured outcome across healthy retries and new errors', async () => {
   window.history.replaceState(null, '', '?lesson=predictions');
   const pending = {
-    output: null,
+    result: null,
     error: undefined,
     isLoading: true,
     lastRunFinishReason: undefined,
@@ -532,7 +532,7 @@ test('historical prediction notices follow the captured outcome across healthy r
     ...pending,
     isLoading: false,
     lastRunFinishReason: 'stop',
-    output: { contextId: input.contextId, suggestions: [] },
+    result: { contextId: input.contextId, suggestions: [] },
   });
   await act(() =>
     root.render(
@@ -572,7 +572,7 @@ test('historical prediction notices follow the captured outcome across healthy r
 test('prediction acceptance labels belong to the used proposal and previously accepted actions stay disabled', async () => {
   window.history.replaceState(null, '', '?lesson=predictions');
   const pending = {
-    output: null,
+    result: null,
     error: undefined,
     isLoading: true,
     lastRunFinishReason: undefined,
@@ -602,7 +602,7 @@ test('prediction acceptance labels belong to the used proposal and previously ac
       ...pending,
       isLoading: false,
       lastRunFinishReason: 'stop',
-      output: {
+      result: {
         contextId: input.contextId,
         suggestions: [{ actionId: 'record', reason }],
       },
@@ -630,7 +630,7 @@ test('prediction acceptance labels belong to the used proposal and previously ac
     ...pending,
     isLoading: false,
     lastRunFinishReason: 'stop',
-    output: {
+    result: {
       contextId: latest.contextId,
       suggestions: [{ actionId: 'record', reason: 'Already accepted action' }],
     },

@@ -1,0 +1,22 @@
+{
+  "fixtures": [
+    {
+      "match": { "userMessage": "U01 find booking 42" },
+      "response": {
+        "content": "{\"request\":{\"id\":\"42\",\"kind\":\"booking\"}}"
+      }
+    },
+    {
+      "match": { "userMessage": "U06 look up book 42" },
+      "response": {
+        "toolCalls": [
+          {
+            "id": "call_lookup_union",
+            "name": "lookup",
+            "arguments": { "request": { "kind": "book", "id": "42" } }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { Chat } from '../models';
 import { s } from '../schema';
+import { decodeToolArguments } from '../models/tool-arguments';
 
 /**
  * Describes one tool call that is ready for execution.
@@ -36,22 +37,29 @@ async function executeToolCall(
         throw new Error(`Tool ${toolCall.name} not found`);
       }
 
-      let args: unknown = toolCall.arguments;
-      if (typeof args === 'string') {
-        args = JSON.parse(args);
-        if (typeof args === 'string') {
-          try {
-            args = JSON.parse(args);
-          } catch {
-            // Keep the original string if it isn't valid JSON.
-          }
-        }
+      const schema = s.isHashbrownType(tool.schema) ? tool.schema : undefined;
+      let args: unknown = decodeToolArguments(toolCall.arguments, tool.schema);
+      if (schema) {
+        const validator =
+          tool.sourceSchema && 'validate' in tool.sourceSchema['~standard']
+            ? tool.sourceSchema
+            : schema;
+        const parsed = await s
+          .parseAsync(validator, args, { signal })
+          .catch((cause: unknown) => {
+            if (signal.aborted) throw createCancellationError();
+            throw new Chat.ToolValidationError([
+              {
+                path: [],
+                message:
+                  cause instanceof Error ? cause.message : 'Validation failed.',
+              },
+            ]);
+          });
+        if (!parsed.success) throw new Chat.ToolValidationError(parsed.issues);
+        args = parsed.value;
       }
-
-      if (s.isHashbrownType(tool.schema)) {
-        tool.schema.validate(args);
-      }
-
+      if (signal.aborted) throw createCancellationError();
       const value = await tool.handler(args, signal);
       return { status: 'fulfilled', value } as const;
     } catch (reason) {

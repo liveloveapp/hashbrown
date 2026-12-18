@@ -1,6 +1,10 @@
 import { type AGUIEvent, EventType, type RunAgentInput } from '@ag-ui/core';
 import { EventSchemas } from '@ag-ui/core/schemas';
-import { createHttpTransport, type TransportRequest } from '@hashbrownai/core';
+import {
+  createHttpTransport,
+  s,
+  type TransportRequest,
+} from '@hashbrownai/core';
 import { startAimock } from '@hashbrownai/testing/aimock';
 import { once } from 'node:events';
 import type { Server } from 'node:http';
@@ -252,5 +256,99 @@ test('OpenAI Express route serves AG-UI through its native provider without proc
     } finally {
       await aimock.stop();
     }
+  }
+});
+
+test('U01 and U06 keep anyOf unchanged through the OpenAI adapter, aimock and SSE', async () => {
+  const schema = s.object('Lookup', {
+    request: s.anyOf(
+      ['book', 'booking'].map((kind) =>
+        s.object(kind, {
+          kind: s.literal(kind),
+          id: s.custom({
+            schema: s.string('Identifier'),
+            transform: (value) => Number(value),
+          }),
+        }),
+      ),
+    ),
+  });
+  const parameters = s.toJsonSchema(schema);
+  const aimock = await startAimock({
+    fixturePath: fixturePath('tagged-union.json'),
+  });
+  const outbound: unknown[] = [];
+  const original = globalThis.fetch;
+  const spy = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation((url, init) => {
+      if (String(url).endsWith('/responses') && typeof init?.body === 'string')
+        outbound.push(JSON.parse(init.body));
+      return original(url, init);
+    });
+  const transport = createHttpTransport({
+    baseUrl: 'https://worker.example/api/chat',
+    fetchImpl: async (input, init) =>
+      handleWorkerRequest({
+        request: new Request(input, init),
+        options: {
+          apiKey: 'test-not-used',
+          baseURL: aimock.openAiBaseUrl,
+          model: 'gpt-6-luna',
+        },
+      }),
+  });
+
+  try {
+    for (const tool of [false, true]) {
+      const input = createInput();
+      input.messages = [
+        {
+          id: 'user',
+          role: 'user',
+          content: tool ? 'U06 look up book 42' : 'U01 find booking 42',
+        },
+      ];
+      if (tool)
+        input.tools = [
+          { name: 'lookup', description: 'Look up a record', parameters },
+        ];
+      else input.forwardedProps = { hashbrown: { responseSchema: parameters } };
+
+      const response = await transport.send({
+        input,
+        signal: new AbortController().signal,
+        attempt: 1,
+        maxAttempts: 1,
+        requestId: 'union',
+      });
+      const events = await collectEvents(response.events);
+      await response.dispose?.();
+      const text = events
+        .flatMap((e) =>
+          (e.type === EventType.TOOL_CALL_ARGS && tool) ||
+          (e.type === EventType.TEXT_MESSAGE_CONTENT && !tool)
+            ? [e.delta]
+            : [],
+        )
+        .join('');
+      const json = JSON.parse(text);
+      const parsed = await s.parseAsync(schema, json);
+
+      expect(events.at(-1)?.type).toBe(EventType.RUN_FINISHED);
+      expect(json.request.id).toBe('42');
+      expect(parsed).toEqual({
+        success: true,
+        value: { request: { kind: tool ? 'book' : 'booking', id: 42 } },
+      });
+    }
+    expect(outbound).toMatchObject([
+      { text: { format: { strict: true, schema: parameters } } },
+      { tools: [{ strict: true, parameters }] },
+    ]);
+    expect(JSON.stringify(outbound)).not.toContain('discriminator');
+  } finally {
+    spy.mockRestore();
+    await aimock.stop();
   }
 });

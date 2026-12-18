@@ -1,7 +1,7 @@
 # Hashbrown.AspNetCore
 
 One maintained ASP.NET Core library for Hashbrown generative UI, targeting .NET 10
-(SDK 10.0.402), with namespace `Hashbrown.AspNetCore`.
+(SDK 10.0.405), with namespace `Hashbrown.AspNetCore`.
 
 ## Install the coordinated release
 

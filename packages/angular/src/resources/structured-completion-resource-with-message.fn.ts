@@ -3,8 +3,11 @@ import { computed, Signal } from '@angular/core';
 import { Chat, s } from '@hashbrownai/core';
 import { connectCompletionInput } from './completion-input.fn';
 import { structuredChatResource } from './structured-chat-resource.fn';
-import { toDeepSignal } from '../utils/deep-signal';
-import { createResourceSnapshot } from './create-resource-snapshot.fn';
+
+import {
+  createResourceSnapshot,
+  createResourceValue,
+} from './create-resource-snapshot.fn';
 import type {
   StructuredCompletionResourceOptions,
   StructuredCompletionResourceRef,
@@ -23,62 +26,61 @@ import type {
 export function structuredCompletionResourceWithMessage<
   Input,
   Schema extends s.SchemaOutput,
-  Output extends s.InferSchemaOutput<Schema> = s.InferSchemaOutput<Schema>,
   State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
+  ValidatorInput = unknown,
 >(
-  options: StructuredCompletionResourceOptions<Input, Schema, State>,
+  options: StructuredCompletionResourceOptions<
+    Input,
+    Schema,
+    State,
+    Result,
+    ValidatorInput
+  >,
 ): {
-  readonly ref: StructuredCompletionResourceRef<Output, State>;
-  readonly message: Signal<Chat.AssistantMessage<Output, Chat.AnyTool> | null>;
+  readonly ref: StructuredCompletionResourceRef<Schema, State, Result>;
+  readonly message: Signal<Chat.StructuredAssistantMessage<
+    s.InferSchemaInput<Schema>,
+    s.InferPreview<Schema>,
+    Result,
+    Chat.AnyTool
+  > | null>;
 } {
-  const { input, schema, system, tools, debugName, apiUrl, retries, debounce } =
-    options;
-
-  const resource = structuredChatResource<Schema, Chat.AnyTool, Output, State>({
-    system,
-    state: options.state,
-    schema,
-    tools,
-    debugName,
-    apiUrl,
-    retries,
-    debounce,
-    transport: options.transport,
-    ui: options.ui ?? false,
-    ...(Object.hasOwn(options, 'threadId')
-      ? { threadId: options.threadId }
-      : {}),
-  });
-
+  const { input, debugName, ...chatOptions } = options;
+  const resource = structuredChatResource<
+    Schema,
+    Chat.AnyTool,
+    State,
+    Result,
+    ValidatorInput
+  >({ ...chatOptions, debugName });
   connectCompletionInput(input, resource);
 
-  const message = computed(
-    (): Chat.AssistantMessage<Output, Chat.AnyTool> | null => {
-      const lastMessage = resource
-        .value()
-        .findLast((message) => message.role !== 'activity');
-      if (
-        lastMessage &&
-        lastMessage.role === 'assistant' &&
-        lastMessage.content !== undefined &&
-        lastMessage.content !== null
-      ) {
-        return lastMessage;
-      }
-      return null;
-    },
-    { debugName: debugName && `${debugName}.message` },
-  );
-  const valueSignal = computed(() => message()?.content ?? null, {
-    debugName: debugName && `${debugName}.value`,
+  const message = computed(() => {
+    const last = resource
+      .value()
+      .findLast(
+        (m) =>
+          m.role !== 'activity' &&
+          m.role !== 'error' &&
+          !m.subagentRunId &&
+          (m.role === 'user' ||
+            (!m.toolCalls.length &&
+              !(m.serverToolCalls?.length && m.preview === undefined))),
+      );
+    return last?.role === 'assistant' ? last : null;
   });
-  const value = toDeepSignal(valueSignal);
-
   const status = resource.status;
   const error = resource.error;
   const isLoading = resource.isLoading;
   const reload = resource.reload;
   const stop = resource.stop;
+  const value = createResourceValue(
+    computed(() => resource.result() ?? null),
+    status,
+    error,
+    debugName && debugName + '.value',
+  );
   const snapshot = createResourceSnapshot(
     value,
     status,
@@ -86,11 +88,14 @@ export function structuredCompletionResourceWithMessage<
     debugName && `${debugName}.snapshot`,
   );
 
-  function hasValue(this: StructuredCompletionResourceRef<Output, State>) {
-    return status() !== 'error' && valueSignal() !== null;
+  function hasValue() {
+    return status() !== 'error' && resource.validation().status === 'valid';
   }
-
-  const ref: StructuredCompletionResourceRef<Output, State> = {
+  const ref: StructuredCompletionResourceRef<Schema, State, Result> = {
+    json: resource.json,
+    preview: resource.preview,
+    result: resource.result,
+    validation: resource.validation,
     pendingInterrupts: resource.pendingInterrupts,
     isResuming: resource.isResuming,
     resume: resource.resume,

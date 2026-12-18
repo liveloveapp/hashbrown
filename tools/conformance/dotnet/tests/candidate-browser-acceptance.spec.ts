@@ -677,6 +677,11 @@ function ordinaryThreadFacts(facade='completion', api='chat-completions') {
  const accepted={request:run,receipt:{requestId:'accepted-proxy',upstreamStatus:200,deliveredStatus:200,requestSeq:30,headersSeq:31,completeSeq:37,monotonicMs:30,sourceEvents:events,deliveredEvents:structuredClone(events)},publicState:{threadId:freshThread,pending:null,isLoading:false,isResuming:false,error:null,recovery:{required:false},events:[{type:'RUN_STARTED',runId:newInput.runId,requestId:newInput.runId},{type:'RUN_FINISHED',runId:newInput.runId,requestId:newInput.runId}],transport:[{kind:'started',requestId:newInput.runId},{kind:'disposed',requestId:newInput.runId},{kind:'complete',requestId:newInput.runId}],output:facade.startsWith('structured-')?{answer:'Ordinary complete'}:facade.startsWith('ui-')?{ui:[{CandidateCard:{props:{text:'Ordinary complete'}}}]}:'Ordinary complete'},provider,newState:state(freshThread,saved),newWitnesses:[],after:{...structuredClone(baseline),runs:completion?structuredClone(rejected.after.runs):[...structuredClone(oldRuns),run],providerCount:3}};
  if(completion){accepted.newRuns=[structuredClone(run)];accepted.currentProviderCount=accepted.after.providerCount;accepted.after.counts=structuredClone(rejected.after.counts);for(const stage of ['Create.Forward','Create.Completed','Run.Forward','Serialize.Forward','Serialize.Completed','save-success'])accepted.after.counts[stage]=(accepted.after.counts[stage]??0)+1;}
  if(!completion){accepted.publicState.messages=[...structuredClone(newInput.messages),{id:'ordinary-answer',role:'assistant',content:facade.startsWith('structured-')||facade.startsWith('ui-')?JSON.parse(answer):answer}];delete accepted.publicState.output;}
+ if(facade==='structured-chat'){
+   const message=accepted.publicState.messages.at(-1);
+   delete message.content;
+   Object.assign(message,{json:JSON.parse(answer),preview:JSON.parse(answer),result:JSON.parse(answer),validation:{status:'valid',value:JSON.parse(answer)}});
+ }
  const publicUiAnswer={ui:[{CandidateCard:{props:{complete:true,partialValue:{text:'Ordinary complete'},value:{text:'Ordinary complete'}}}}]};
  if(facade==='ui-completion'){accepted.publicState.output={id:'ordinary-answer',role:'assistant',content:structuredClone(publicUiAnswer)};accepted.publicState.rawOutput=structuredClone(publicUiAnswer);accepted.renderedText=['Ordinary complete'];}
  if(facade==='ui-chat'){accepted.publicState.messages.at(-1).content=structuredClone(publicUiAnswer);accepted.renderedText=['Ordinary complete'];}
@@ -792,6 +797,29 @@ const mutations=[
 ];
 for(const mutate of mutations){const value=ordinaryThreadFacts();mutate(value);assert.throws(()=>subject.assertCandidateOrdinaryThreadQualification(value));}
 for(const facade of ['structured-completion','ui-completion']){const value=ordinaryThreadFacts(facade);subject.assertCandidateOrdinaryThreadQualification(value);delete value.accepted.provider.response_format;assert.throws(()=>subject.assertCandidateOrdinaryThreadQualification(value));}
+`);
+
+  expect(output.trim()).toBe('passed');
+});
+
+test('structured chat requires a validated result after recovery even when the preview has the final text', () => {
+  const output = probe(`
+${ordinaryThreadFixture}
+const value=ordinaryThreadFacts('structured-chat');
+value.accepted.after.state=structuredClone(value.accepted.newState);
+
+subject.assertCandidateOrdinaryThreadQualification(value);
+
+for(const mutate of [
+ message=>{message.content=message.result;delete message.result;},
+ message=>message.validation.status='pending',
+ message=>message.result.answer='wrong',
+ message=>message.validation.value.answer='wrong',
+]){
+ const changed=structuredClone(value);
+ mutate(changed.accepted.publicState.messages.at(-1));
+ assert.throws(()=>subject.assertCandidateOrdinaryThreadQualification(changed));
+}
 `);
 
   expect(output.trim()).toBe('passed');
@@ -1108,13 +1136,25 @@ const changed=Buffer.from(post);changed[6]=33;
 const record=(seq,kind,extra={})=>({...scope,seq,kind,bytes:Buffer.alloc(0),incomingBody:Buffer.alloc(0),forwardedBody:Buffer.alloc(0),...extra});
 const stageReasons={'before-write':'Downstream closed',write:'Downstream closed during write'};
 function facts(stage='before-write'){
- return {scenario:'failure.malformed-ack',requestId,runId,threadId,error:{name:'SyntaxError',message:'Unexpected token ! in actual source JSON'},recoveryRequired:true,records:[record(31,'request'),record(32,'upstream-headers',{status:200}),record(33,'upstream-body',{bytes:Buffer.from(ack)}),record(34,'upstream-ack'),record(35,'delivered-headers',{status:200}),record(36,'delivered-body',{bytes:Buffer.from(ack)}),record(37,'downstream-ack-write'),record(38,'upstream-body',{bytes:Buffer.from(post)}),record(39,'mutation',{reason:'malform-after-upstream-ack'}),record(40,'delivered-body',{bytes:Buffer.from(changed)}),record(41,'downstream-closed'),record(42,'fault',{reason:stageReasons[stage],faultCause:'downstream-closed',faultStage:stage,downstreamCloseSeq:41})],events:[{type:'RUN_STARTED',runId,requestId:runId,monotonicMs:10}],transport:[{kind:'started',requestId:runId,monotonicMs:1},{kind:'error',requestId:runId,monotonicMs:20},{kind:'disposed',requestId:runId,monotonicMs:21}]};
+ return {scenario:'failure.malformed-ack',requestId,runId,threadId,error:{name:'SyntaxError',message:'Unexpected token ! in actual source JSON'},recoveryRequired:true,records:[record(31,'request'),record(32,'upstream-headers',{status:200}),record(33,'upstream-body',{bytes:Buffer.from(ack)}),record(34,'upstream-ack'),record(35,'delivered-headers',{status:200}),record(36,'delivered-body',{bytes:Buffer.from(ack)}),record(37,'downstream-ack-write'),record(38,'upstream-body',{bytes:Buffer.from(post)}),record(39,'mutation',{reason:'malform-after-upstream-ack'}),record(40,'delivered-body',{bytes:Buffer.from(changed)}),record(41,'downstream-closed'),record(42,'fault',{reason:stageReasons[stage],faultCause:'downstream-closed',faultStage:stage,...(stage==='write'?{pendingWriteSeq:40}:{}),downstreamCloseSeq:41})],events:[{type:'RUN_STARTED',runId,requestId:runId,monotonicMs:10}],transport:[{kind:'started',requestId:runId,monotonicMs:1},{kind:'error',requestId:runId,monotonicMs:20},{kind:'disposed',requestId:runId,monotonicMs:21}]};
 }
 const fault=value=>value.records.find(r=>r.kind==='fault');
 const close=value=>value.records.find(r=>r.kind==='downstream-closed');
 const request=value=>value.records.find(r=>r.kind==='request');
 
 for(const stage of Object.keys(stageReasons)) check(facts(stage));
+for(const mutate of [
+ v=>delete fault(v).pendingWriteSeq,
+ v=>fault(v).pendingWriteSeq=36,
+ v=>fault(v).pendingWriteSeq=39,
+ v=>fault(v).pendingWriteSeq=41,
+ v=>fault(v).pendingWriteSeq='40',
+ v=>v.records.find(r=>r.seq===40).workerId='other',
+ v=>fault(v).reason='Downstream closed',
+ v=>fault(v).faultStage='before-write',
+ v=>{delete fault(v).faultStage;delete fault(v).faultCause;delete fault(v).downstreamCloseSeq;fault(v).reason='aborted';},
+]){const v=facts('write');mutate(v);assert.throws(()=>check(v));}
+const stale=facts();fault(stale).pendingWriteSeq=40;assert.throws(()=>check(stale));
 const epochZero=facts();for(const r of epochZero.records)r.routeEpoch=0;check(epochZero);
 const nativeAborted=facts();fault(nativeAborted).reason='aborted';for(const key of ['faultCause','faultStage','downstreamCloseSeq'])delete fault(nativeAborted)[key];check(nativeAborted);
 const mutations=[

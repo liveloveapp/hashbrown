@@ -128,7 +128,7 @@
     "collect-docs": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsx www/src/tools/extract-docs-content.ts"
+        "command": "tsx --tsconfig www/tsconfig.json www/src/tools/extract-docs-content.ts"
       },
       "dependsOn": [
         {
@@ -142,6 +142,7 @@
         "^production",
         "ciTooling",
         "{workspaceRoot}/tsconfig.docs.json",
+        "{workspaceRoot}/tools/api/core-diagnostics.mts",
         "{workspaceRoot}/packages/dotnet/api/reference-docs.json"
       ],
       "outputs": [

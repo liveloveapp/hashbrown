@@ -6,6 +6,7 @@ import {
   ɵreadAnswerAnnotations as readAnswerAnnotations,
   readResultFailure,
   ɵreadToolStep as readToolStep,
+  reopenCancelledStep,
   seedFrameResultStep,
   stampStepMetadataStart,
   stampStepStart,
@@ -625,6 +626,30 @@ test('every merge strips error from a step that is not failed', () => {
   expect(first).not.toHaveProperty('error');
   expect(settled).not.toHaveProperty('error');
   expect(kept).not.toHaveProperty('error');
+});
+
+test('resuming a cancelled step preserves the original metadata for replay', () => {
+  const cancelled = Object.freeze(
+    step({
+      status: 'cancelled',
+      label: 'Waiting',
+      startedAt: 10,
+      settledAt: 20,
+    }),
+  );
+  const metadata = Object.freeze({ 'b4.step': cancelled, trace: 'request-1' });
+
+  const resumed = reopenCancelledStep(metadata);
+
+  expect(resumed).toEqual({
+    'b4.step': step({ startedAt: 10 }),
+    trace: 'request-1',
+  });
+  expect(metadata['b4.step']).toMatchObject({
+    status: 'cancelled',
+    label: 'Waiting',
+    settledAt: 20,
+  });
 });
 
 test('a RESULT completes a running step from its normalized form', () => {

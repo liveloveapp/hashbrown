@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isPrivateCoreDiagnostic } from '../src/tools/doc-diagnostics';
+import { isPrivateCoreDiagnostic } from '@hashbrownai-internal/core-diagnostics';
 
 test('the website recognizes the core internal prefix without accepting unmarked names', () => {
   const rule = 'ae-internal-missing-underscore';

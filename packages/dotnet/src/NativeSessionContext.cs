@@ -1,4 +1,4 @@
-#pragma warning disable MAAI001, MEAI001 // Pinned MAF 1.26.0 public native-session boundary is experimental.
+#pragma warning disable MAAI001, MEAI001 // Pinned MAF public native-session boundary is experimental.
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;

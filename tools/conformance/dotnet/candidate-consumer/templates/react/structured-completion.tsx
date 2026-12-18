@@ -30,7 +30,7 @@ export function StructuredCompletionLeaf({
       pending={result.pendingConversationRecovery}
       recovery={result.recovery}
       data={{
-        output: result.output,
+        output: result.result ?? null,
         state: result.state,
         isLoading: result.isLoading,
         isResuming: result.isResuming,
@@ -60,7 +60,7 @@ export function StructuredCompletionLeaf({
         },
       }}
     >
-      <pre data-testid="output">{JSON.stringify(result.output)}</pre>
+      <pre data-testid="output">{JSON.stringify(result.result ?? null)}</pre>
     </CandidatePanel>
   );
 }

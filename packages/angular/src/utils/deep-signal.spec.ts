@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { isSignal, signal } from '@angular/core';
 import { toDeepSignal } from './deep-signal';
 
@@ -77,26 +76,33 @@ test('allows lazy initialization', () => {
   expect(deepSig.m.s()).toBe('t');
 });
 
+/** Read a dynamic property and verify the proxy exposes it as a signal. */
+function childSignal(parent: object, key: string) {
+  const child: unknown = Reflect.get(parent, key);
+  if (!isSignal(child)) throw new Error(`Expected a signal for ${key}`);
+  return child;
+}
+
 test('creates a deep signal when value is a union of objects', () => {
   const sig = signal({ m: { s: 't' } } as { s: 'asdf' } | { m: { s: string } });
   const deepSig = toDeepSignal(sig);
 
   expect('m' in deepSig).toBe(true);
-  expect('m' in deepSig && deepSig.m()).toEqual({ s: 't' });
-  expect('m' in deepSig && deepSig.m.s()).toBe('t');
+  expect(childSignal(deepSig, 'm')()).toEqual({ s: 't' });
+  expect(childSignal(childSignal(deepSig, 'm'), 's')()).toBe('t');
 
   sig.set({ s: 'asdf' });
 
   expect('m' in deepSig).toBe(false);
   expect('s' in deepSig).toBe(true);
-  expect('s' in deepSig && deepSig.s()).toBe('asdf');
+  expect(childSignal(deepSig, 's')()).toBe('asdf');
 
   sig.set({ m: { s: 'ngrx' } });
 
   expect('s' in deepSig).toBe(false);
   expect('m' in deepSig).toBe(true);
-  expect('m' in deepSig && deepSig.m()).toEqual({ s: 'ngrx' });
-  expect('m' in deepSig && deepSig.m.s()).toBe('ngrx');
+  expect(childSignal(deepSig, 'm')()).toEqual({ s: 'ngrx' });
+  expect(childSignal(childSignal(deepSig, 'm'), 's')()).toBe('ngrx');
 });
 
 test('does not affect signals with primitives as values', () => {
@@ -267,7 +273,10 @@ test('does not affect signals with custom class instances that extend built-in o
 // Additional tests for Hashbrown streaming scenarios
 test('works with streaming data scenarios', () => {
   // Simulate streaming data where properties are gradually populated
-  const state = signal<any>({});
+  const state = signal<{
+    user?: { name?: string; age?: number };
+    messages?: string[];
+  }>({});
 
   const deepState = toDeepSignal(state);
 
@@ -279,8 +288,8 @@ test('works with streaming data scenarios', () => {
     user: { name: 'John' },
   }));
 
-  expect(deepState.user()).toEqual({ name: 'John' });
-  expect(deepState.user.name()).toBe('John');
+  expect(deepState.user?.()).toEqual({ name: 'John' });
+  expect(childSignal(childSignal(deepState, 'user'), 'name')()).toBe('John');
 
   // More data arrives
   state.update((s) => ({
@@ -291,8 +300,8 @@ test('works with streaming data scenarios', () => {
     },
   }));
 
-  expect(deepState.user()).toEqual({ name: 'John', age: 30 });
-  expect(deepState.user.age()).toBe(30);
+  expect(deepState.user?.()).toEqual({ name: 'John', age: 30 });
+  expect(childSignal(childSignal(deepState, 'user'), 'age')()).toBe(30);
 
   // Additional property added
   state.update((s) => ({
@@ -300,7 +309,7 @@ test('works with streaming data scenarios', () => {
     messages: ['Hello', 'World'],
   }));
 
-  expect(deepState.messages()).toEqual(['Hello', 'World']);
+  expect(deepState.messages?.()).toEqual(['Hello', 'World']);
 });
 
 test('reuses unchanged nested object references across updates', () => {

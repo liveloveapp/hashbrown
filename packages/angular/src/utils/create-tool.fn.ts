@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Chat, s } from '@hashbrownai/core';
+import { Chat, s, ɵstructuredSchema } from '@hashbrownai/core';
 import { Injector, runInInjectionContext, untracked } from '@angular/core';
 
 /**
- * Creates a tool with a schema.
+ * Creates a tool with a Skillet schema. The handler receives finalized fields
+ * or the output of an explicit validator. Recorded calls keep the original JSON.
  *
  * @public
  * @param input - The input for the tool containing:
@@ -20,18 +21,23 @@ export function createTool<
   const Name extends string,
   Schema extends s.HashbrownType,
   Result,
+  HandlerArgs = s.Infer<Schema>,
+  ValidatorInput = unknown,
 >(input: {
   name: Name;
   description: string;
   schema: Schema;
+  /** Validate finalized Skillet arguments before invoking the handler. */
+  validator?: s.ValidatorFor<Schema, HandlerArgs, ValidatorInput>;
   handler: (
-    input: s.Infer<Schema>,
+    input: NoInfer<HandlerArgs>,
     abortSignal: AbortSignal,
   ) => Promise<Result>;
-}): Chat.Tool<Name, s.Infer<Schema>, Result>;
+}): Chat.Tool<Name, s.InferSchemaInput<Schema>, Result, HandlerArgs>;
 
 /**
- * Creates a tool with a Standard JSON Schema.
+ * Creates a tool from a Standard JSON Schema. When the schema also implements
+ * Standard Schema, the handler receives its validated output.
  *
  * @public
  * @param input - The input for the tool containing:
@@ -51,15 +57,22 @@ export function createTool<
 >(input: {
   name: Name;
   description: string;
+  /** A library schema already determines how to validate its input. */
+  validator?: never;
   schema: Schema;
   handler: (
-    input: s.StandardJSONSchemaV1.InferInput<Schema>,
+    input: s.InferToolInput<Schema>,
     abortSignal: AbortSignal,
   ) => Promise<Result>;
-}): Chat.Tool<Name, s.StandardJSONSchemaV1.InferInput<Schema>, Result>;
+}): Chat.Tool<
+  Name,
+  s.InferSchemaInput<Schema>,
+  Result,
+  s.InferToolInput<Schema>
+>;
 
 /**
- * Creates a tool with a unknown JSON schema.
+ * Creates a tool with a raw JSON schema. Validate its arguments in the handler.
  *
  * @public
  * @param input - The input for the tool containing:
@@ -72,10 +85,15 @@ export function createTool<
  * @param Result - The result of the tool.
  * @returns The tool.
  */
-export function createTool<const Name extends string, Result>(input: {
+export function createTool<
+  const Name extends string,
+  Result,
+  Schema extends object = object,
+>(input: {
   name: Name;
   description: string;
-  schema: object;
+  schema: Schema & { readonly '~standard'?: never; readonly '~schema'?: never };
+  validator?: never;
   handler: (input: any, abortSignal: AbortSignal) => Promise<Result>;
 }): Chat.Tool<Name, any, Result>;
 
@@ -94,6 +112,9 @@ export function createTool<const Name extends string, Result>(input: {
 export function createTool<const Name extends string, Result>(input: {
   name: Name;
   description: string;
+  /** No arguments are expected for this overload. */
+  schema?: never;
+  validator?: never;
   handler: (abortSignal: AbortSignal) => Promise<Result>;
 }): Chat.Tool<Name, void, Result>;
 
@@ -105,29 +126,25 @@ export function createTool(
     | {
         name: string;
         description: string;
-        schema: s.HashbrownType;
+        schema: object;
+        validator?: s.StandardSchemaV1;
         handler: (a: unknown, s: AbortSignal) => Promise<unknown>;
       }
     | {
         name: string;
         description: string;
         handler: (s: AbortSignal) => Promise<unknown>;
-      }
-    | {
-        name: string;
-        description: string;
-        schema: object;
-        handler: (a: unknown, s: AbortSignal) => Promise<unknown>;
       },
 ): unknown {
   if ('schema' in input) {
-    const { name, description, schema, handler } = input;
+    const { name, description, schema, handler, validator } = input;
     return {
       name,
       description,
-      schema,
-      handler: (args: unknown, abortSignal: AbortSignal) =>
-        handler(args, abortSignal),
+      schema: validator
+        ? ɵstructuredSchema(schema as s.HashbrownType, validator)
+        : schema,
+      handler,
     };
   } else {
     const { name, description, handler } = input;

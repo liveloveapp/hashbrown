@@ -79,9 +79,7 @@ export class StructuredList {
   protected readonly busy = computed(
     () => this.chat.isSending() || this.chat.isLoading(),
   );
-  protected readonly draft = computed(
-    () => this.chat.lastAssistantMessage()?.content,
-  );
+  protected readonly draft = computed(() => this.chat.preview());
   protected readonly candidate = computed(() =>
     getApplicableShoppingList(this.run()),
   );

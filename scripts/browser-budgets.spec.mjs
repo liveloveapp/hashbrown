@@ -95,6 +95,16 @@ for (const [pkg, symbol, limit, optimized = false] of [
         bytes,
         'gzip bytes',
       );
+      if (symbol === 'ProseRenderer') {
+        for (const key of visited)
+          assert.ok(
+            !Object.entries(outputs[key].inputs).some(
+              ([path, input]) =>
+                input.bytesInOutput > 0 && path.includes('/core/schema/'),
+            ),
+            'Rendering Prose should not load the Skillet parser',
+          );
+      }
       assert.ok(bytes <= limit * 1024, symbol + ' exceeds ' + limit + ' KiB');
       if (symbol === 'chatResource' || symbol === 'useChat') {
         for (const key of visited)

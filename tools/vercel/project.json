@@ -4,6 +4,7 @@
   "sourceRoot": "tools/vercel",
   "projectType": "application",
   "tags": [],
+  "implicitDependencies": ["hashbrown-vercel-cli"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

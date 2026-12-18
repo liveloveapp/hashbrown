@@ -80,7 +80,7 @@ export class TripDraft {
     system: 'Extract a trip draft. Never submit or book anything.',
   });
   preview() {
-    return JSON.stringify(this.result.value(), null, 2);
+    return JSON.stringify(this.result.preview(), null, 2);
   }
   canReview() {
     return (
@@ -96,7 +96,7 @@ export class TripDraft {
   }
   review() {
     if (!this.canReview()) return;
-    const draft = reviewTrip(this.result.value());
+    const draft = reviewTrip(this.result.result());
     const source = this.input();
     if (this.canReview() && draft && source)
       this.reviewed.set({ ...draft, sourceId: source.id });

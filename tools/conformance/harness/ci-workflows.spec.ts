@@ -178,6 +178,10 @@ test('ordinary previews and production still await validation and PR Gate requir
   );
   expect(jobs['dotnet-package'].steps).toContainEqual({
     name: 'Run required .NET package acceptance',
+    env: {
+      HASHBROWN_HISTORICAL_DOTNET_ROOT:
+        '${{ runner.temp }}/hashbrown-historical-sdk',
+    },
     run: 'npx nx package-pr-acceptance dotnet-conformance',
   });
 });
@@ -218,7 +222,7 @@ test('candidate cold recovery uses existing affected selection in an independent
     steps.find((step) => step.uses === 'actions/setup-dotnet@v6')?.with?.[
       'dotnet-version'
     ],
-  ).toBe('10.0.402');
+  ).toBe('10.0.405');
   expect(steps.some((step) => step.run === 'npm ci')).toBe(true);
   const scripts = steps.map((step) => step.run ?? '').join('\n');
   expect(scripts).toContain('postgres:18');
@@ -350,7 +354,7 @@ test('full source .NET browser qualification has its own selected pinned uncache
     steps.find((step) => step.uses === 'actions/setup-dotnet@v6')?.with?.[
       'dotnet-version'
     ],
-  ).toBe('10.0.402');
+  ).toBe('10.0.405');
   expect(steps.some((step) => step.run === 'npm ci')).toBe(true);
   const scripts = steps.map((step) => step.run ?? '').join('\n');
   expect(scripts).toContain('postgres:18');
@@ -574,7 +578,7 @@ test('npm preview, latest and manual runs select the intended distribution tag',
   }
 });
 
-test('CI and npm validation jobs install only the exact historical SDK into an isolated root', () => {
+test('CI and npm jobs isolate the current SDK from the exact historical SDK', () => {
   const validation = readWorkflow('pr-main');
   const nightly = readWorkflow('nightly');
   const currentSdk = JSON.parse(
@@ -588,36 +592,27 @@ test('CI and npm validation jobs install only the exact historical SDK into an i
     validation.jobs.validation,
     validation.jobs['candidate-cold-recovery'],
     validation.jobs['dotnet-source-browser'],
+    validation.jobs['dotnet-package'],
     nightly.jobs.dotnet,
     readWorkflow('npm-publish').jobs.publish,
   ];
+  const fullCachePaths = [
+    'tools/conformance/dotnet/packages.lock.json',
+    'packages/dotnet/packages.lock.json',
+    'tools/conformance/dotnet/global.json',
+    'packages/dotnet/global.json',
+    'tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json',
+  ];
   const dependencyPaths = [
-    [
-      'tools/conformance/dotnet/packages.lock.json',
-      'packages/dotnet/packages.lock.json',
-      'tools/conformance/dotnet/global.json',
-      'packages/dotnet/global.json',
-      'tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json',
-    ],
-    [
-      'tools/conformance/dotnet/packages.lock.json',
-      'packages/dotnet/packages.lock.json',
-      'tools/conformance/dotnet/global.json',
-      'packages/dotnet/global.json',
-      'tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json',
-    ],
-    [
-      'tools/conformance/dotnet/packages.lock.json',
-      'packages/dotnet/packages.lock.json',
-      'tools/conformance/dotnet/global.json',
-      'packages/dotnet/global.json',
-      'tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json',
-    ],
+    fullCachePaths,
+    fullCachePaths,
+    fullCachePaths,
+    fullCachePaths,
     ['tools/conformance/dotnet/packages.lock.json'],
     ['tools/conformance/dotnet/packages.lock.json'],
   ];
 
-  expect(currentSdk.version).toBe('10.0.402');
+  expect(currentSdk.version).toBe('10.0.405');
   expect(currentSdk.rollForward).toBe('latestPatch');
   expect(historical).toContain("'10.0.402'");
   expect(historical).toContain(
@@ -627,8 +622,21 @@ test('CI and npm validation jobs install only the exact historical SDK into an i
     const setupSteps = job.steps.filter((step: { uses?: string }) =>
       step.uses?.startsWith('actions/setup-dotnet@'),
     );
-    expect(setupSteps).toHaveLength(1);
-    const setup = setupSteps[0];
+    const needsBaseline =
+      job === validation.jobs['dotnet-package'] || job === nightly.jobs.dotnet;
+    expect(setupSteps).toHaveLength(needsBaseline ? 2 : 1);
+    const setup = setupSteps.at(-1);
+    if (needsBaseline) {
+      expect(setupSteps[0].with['dotnet-version']).toBe('10.0.402');
+      expect(setupSteps[0].env.DOTNET_INSTALL_DIR).toBe(
+        '${{ runner.temp }}/hashbrown-historical-sdk',
+      );
+      expect(
+        job.steps.find((step: { run?: string }) =>
+          step.run?.includes('nx package-'),
+        )?.env?.HASHBROWN_HISTORICAL_DOTNET_ROOT,
+      ).toBe(setupSteps[0].env.DOTNET_INSTALL_DIR);
+    }
 
     expect(setup.uses).toBe('actions/setup-dotnet@v6');
     expect(setup.env).toEqual({
@@ -693,6 +701,28 @@ test('cold artifact upload preserves hidden allowlisted receipts without broaden
         expect(step.with?.['include-hidden-files']).toBeUndefined();
     }
   }
+});
+
+test('NuGet qualification runs the historical helper with an isolated original SDK', () => {
+  const steps = readWorkflow('nuget-publish').jobs.qualify.steps;
+  const setups = steps.filter(
+    (s: { uses?: string }) => s.uses === 'actions/setup-dotnet@v6',
+  );
+
+  expect(
+    setups.map(
+      (s: { with: Record<string, string> }) =>
+        s.with['dotnet-version'] ?? s.with['global-json-file'],
+    ),
+  ).toEqual(['10.0.402', 'tools/conformance/dotnet/global.json']);
+  expect(setups[0].env.DOTNET_INSTALL_DIR).toBe(
+    '${{ runner.temp }}/hashbrown-historical-sdk',
+  );
+  expect(
+    steps.find((s: { run?: string }) =>
+      s.run?.includes('nx package-acceptance'),
+    )?.env?.HASHBROWN_HISTORICAL_DOTNET_ROOT,
+  ).toBe(setups[0].env.DOTNET_INSTALL_DIR);
 });
 
 test('the same affected revisions and graph select every parallel validation job', () => {

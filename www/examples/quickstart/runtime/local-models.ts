@@ -43,6 +43,7 @@ export interface TripBriefRun {
     readonly id?: string;
     readonly role: string;
     readonly content?: unknown;
+    readonly result?: unknown;
   }[];
   readonly isSending: boolean;
   readonly isReceiving: boolean;
@@ -206,5 +207,5 @@ export function getReadyTripBrief(run: TripBriefRun): TripBrief | undefined {
   const answer = reversed
     .slice(0, userIndex)
     .find((message) => message.role === 'assistant');
-  return validateTripBrief(answer?.content);
+  return validateTripBrief(answer?.result);
 }

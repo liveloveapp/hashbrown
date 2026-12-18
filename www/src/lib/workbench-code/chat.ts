@@ -140,8 +140,8 @@ const response = await transport.send(request);`)
   transport,
 });`;
       const fields = `if (message.role === 'assistant') {
-  const title = message.content?.title ?? '';
-  const steps = message.content?.steps ?? [];
+  const title = message.preview?.title ?? '';
+  const steps = message.preview?.steps ?? [];
 }`;
       return {
         ...common,
@@ -152,16 +152,16 @@ const response = await transport.send(request);`)
         request: example(structured),
         response: example(
           `if (message.role === 'assistant') {
-  const json = JSON.stringify(message.content);
+  const json = JSON.stringify(message.preview);
 }`,
-          'message.content',
+          'message.preview',
         ),
         partialTitle: example(fields, 'const title'),
         ...(lesson === 'streaming'
           ? {
               firstStep: example(
                 `if (message.role === 'assistant') {
-  const firstStep = message.content?.steps?.[0];
+  const firstStep = message.preview?.steps?.[0];
 }`,
                 'firstStep',
               ),
@@ -171,8 +171,8 @@ const response = await transport.send(request);`)
         render: template(
           react,
           `<PlanCard
-  title={message.content?.title ?? ''}
-  steps={message.content?.steps ?? []}
+  title={message.preview?.title ?? ''}
+  steps={message.preview?.steps ?? []}
 />`,
           `<app-plan-card
   [title]="plan.title ?? ''"

@@ -97,7 +97,11 @@ export async function prepareCandidate(selection) {
     );
     archives[name] = { ...archive, archive: target };
   }
-  const manifest = createArchiveManifest(baseline, archives);
+  const manifest = createArchiveManifest(
+    baseline,
+    archives,
+    npm.archives['@hashbrownai/core'].version,
+  );
   const lock = createCandidateLock(baselineLock, archives, manifest);
   validateLockGraph(lock, baselineLock, archives, manifest);
   await fs.writeFile(

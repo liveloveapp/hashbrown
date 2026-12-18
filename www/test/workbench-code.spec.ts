@@ -190,3 +190,29 @@ test('teaching code type-checks against the current SDKs', () => {
 
   expect(ts.formatDiagnostics(diagnostics, host)).toBe('');
 }, 30000);
+
+for (const react of [true, false]) {
+  test(`${react ? 'React' : 'Angular'} structured teaching snippets read the streamed preview`, () => {
+    const lessons = [
+      'structured-output',
+      'schemas',
+      'streaming',
+      'local-models',
+    ] as const;
+
+    for (const lesson of lessons) {
+      const { response, partialTitle, firstStep, parse, render } =
+        teachingExamples(lesson, react);
+
+      if (lesson !== 'local-models') {
+        expect(response?.code).toContain('message.preview');
+        expect(partialTitle?.code).toContain('message.preview');
+      }
+      if (lesson === 'streaming') {
+        expect(firstStep?.code).toContain('message.preview');
+      }
+      expect(parse?.code).toContain('message.preview');
+      expect(render?.code).not.toContain('message.content');
+    }
+  });
+}

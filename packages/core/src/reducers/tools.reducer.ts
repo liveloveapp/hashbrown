@@ -29,7 +29,11 @@ export const reducer = createReducer(
         (acc, tool) => {
           let schema: s.SchemaInput;
           try {
-            schema = s.normalizeSchemaInput(tool.schema);
+            // Skillet's parser and JSON Schema printer use only the wire shape.
+            // Keep custom callbacks on the original schema for the executor.
+            schema = s.isHashbrownType(tool.schema)
+              ? tool.schema
+              : s.normalizeSchemaInput(tool.schema);
           } catch (error) {
             const message =
               error instanceof Error ? error.message : String(error);
@@ -40,8 +44,13 @@ export const reducer = createReducer(
           }
 
           acc[tool.name] = {
-            ...tool,
+            name: tool.name,
+            description: tool.description,
+            handler: tool.handler,
             schema,
+            ...(s.isStandardJsonSchema(tool.schema)
+              ? { sourceSchema: tool.schema }
+              : {}),
           };
           return acc;
         },

@@ -1363,7 +1363,7 @@ test('candidate proxy aborts a genuinely backpressured socket without stranding 
 /** Exercises the same real persisted-byte race with or without an already-started parent shutdown. */
 async function exerciseDisposal(
   shutdownFirst: boolean,
-  stage: 'before-write' | 'write' = 'before-write',
+  pendingWrite = false,
 ): Promise<void> {
   let upstreamRequests = 0;
   let allowFrame: () => void = () => undefined;
@@ -1400,7 +1400,6 @@ async function exerciseDisposal(
       let ownedResponse: ServerResponse | undefined;
       let releaseAppend: () => void = () => undefined;
       let appendPersisted: () => void = () => undefined;
-      const terminalWritten = Promise.withResolvers<void>();
       let responseClosed: () => void = () => undefined;
       const appendReleased = new Promise<void>((resolve) => {
         releaseAppend = resolve;
@@ -1490,12 +1489,8 @@ async function exerciseDisposal(
               if (typeof args[0] !== 'string') return;
               const record = JSON.parse(args[0]);
               if (
-                record.kind === 'delivered-body' &&
-                record.bytesBase64 === terminal.toString('base64')
-              )
-                terminalWritten.resolve();
-              if (
-                record.kind === 'upstream-body' &&
+                record.kind ===
+                  (pendingWrite ? 'delivered-body' : 'upstream-body') &&
                 record.bytesBase64 === terminal.toString('base64')
               ) {
                 targetedAppends++;
@@ -1580,17 +1575,16 @@ async function exerciseDisposal(
         expect(parsedEvents).toEqual([
           { type: 'RUN_STARTED', threadId, runId: 'primitive-run' },
         ]);
+        if (!ownedResponse) throw new Error('Owned response required');
+        // Keep the real terminal write pending until the client disposes the stream.
+        if (pendingWrite) ownedResponse.cork();
         allowLater();
         await bounded(persisted);
+        if (pendingWrite)
+          expect(ownedResponse.writableLength).toBeGreaterThan(0);
         if (!client || !ownedResponse)
           throw new Error('Actual client and owned response required');
 
-        if (stage === 'write') {
-          // Keep the real terminal write pending until the client closes its socket.
-          ownedResponse.cork();
-          releaseAppend();
-          await bounded(terminalWritten.promise);
-        }
         const stopping = shutdownFirst ? proxy.close() : undefined;
         client.destroy();
         await bounded(closed);
@@ -1638,13 +1632,15 @@ async function exerciseDisposal(
             .filter((record) => record.kind === 'delivered-body')
             .map((record) => record.bytes),
         );
-        const actualSourcePrefix = Buffer.concat([acknowledgement, frame]);
+        const actualSourcePrefix = Buffer.concat(
+          pendingWrite
+            ? [acknowledgement, frame, terminal]
+            : [acknowledgement, frame],
+        );
         const offset = acknowledgement.length + frame.indexOf('{');
         const corrupted = Buffer.from(actualSourcePrefix);
         corrupted[offset] = 33;
-        expect(delivered).toEqual(
-          stage === 'write' ? Buffer.concat([corrupted, terminal]) : corrupted,
-        );
+        expect(delivered).toEqual(corrupted);
         expect(mutation.seq).toBeGreaterThan(ack.seq);
         expect(late.seq).toBeGreaterThan(mutation.seq);
         expect(closeRecords[0].seq).toBeGreaterThan(late.seq);
@@ -1660,10 +1656,15 @@ async function exerciseDisposal(
           [],
         );
         expect(faults[0].reason).toBe(
-          stage === 'write'
-            ? 'Downstream closed during write'
-            : 'Downstream closed',
+          pendingWrite ? 'Downstream closed during write' : 'Downstream closed',
         );
+        const pending = records.find(
+          (record) =>
+            record.kind === 'delivered-body' && record.bytes.equals(terminal),
+        );
+        if (pendingWrite) expect(pending).toBeDefined();
+        if (shutdownFirst || !pendingWrite)
+          expect(faults[0]).not.toHaveProperty('pendingWriteSeq');
         if (shutdownFirst) {
           const stop = proxy
             .records()
@@ -1676,7 +1677,8 @@ async function exerciseDisposal(
         } else {
           expect(faults[0]).toMatchObject({
             faultCause: 'downstream-closed',
-            faultStage: stage,
+            faultStage: pendingWrite ? 'write' : 'before-write',
+            ...(pendingWrite ? { pendingWriteSeq: pending?.seq } : {}),
             downstreamCloseSeq: closeRecords[0].seq,
           });
         }
@@ -1746,8 +1748,12 @@ test('candidate proxy brands actual downstream disposal before a later write aft
   await exerciseDisposal(false);
 });
 
-test('candidate proxy identifies client disposal during a pending post-mutation write', async () => {
-  await exerciseDisposal(false, 'write');
+test('candidate proxy identifies client disposal during a pending post-corruption write', async () => {
+  await exerciseDisposal(false, true);
+});
+
+test('candidate proxy never certifies shutdown during a pending write', async () => {
+  await exerciseDisposal(true, true);
 });
 
 test('candidate proxy does not brand disposal after shutdown has begun', async () => {

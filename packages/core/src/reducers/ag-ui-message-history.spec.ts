@@ -1515,3 +1515,30 @@ test('source indexing respects schema-invalid diagnostic reasoning barriers like
     expect(unfilteredSources['a'].reasoning).toEqual([history[0]]);
   }
 });
+
+test('replays string tool arguments as JSON strings, including numeric-looking text', () => {
+  const messages: Chat.AnyMessageInput[] = [
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: [
+        {
+          role: 'tool',
+          status: 'done',
+          name: 'code',
+          toolCallId: 'tool',
+          args: '0042',
+          result: { status: 'fulfilled', value: true },
+        },
+      ],
+    },
+  ];
+
+  const [assistant] = lowerViewMessagesToAgUi(messages, {
+    createId: () => 'id',
+  });
+
+  expect(assistant).toMatchObject({
+    toolCalls: [{ function: { arguments: JSON.stringify('0042') } }],
+  });
+});

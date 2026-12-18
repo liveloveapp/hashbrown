@@ -44,9 +44,9 @@ const readingSchema = s.object('A reading list', {
     }
     @for (message of chat.value(); track $index) {
       @if (message.role === 'assistant') {
-        <p>{{ message.content?.introduction }}</p>
+        <p>{{ message.preview?.introduction }}</p>
         <ul>
-          @for (title of message.content?.titles ?? []; track $index) {
+          @for (title of message.preview?.titles ?? []; track $index) {
             <li>{{ title }}</li>
           }
         </ul>
@@ -71,6 +71,29 @@ export class ReadingRequest {
 The introduction can grow before its closing quote. The array publishes resolved title strings as they become available. The UI renders a preview directly from typed messages, without parsing individual network chunks.
 
 Provider chunk sizes vary. Several fields may resolve together. Use ordinary strings when incomplete text is unhelpful, and avoid triggering effects or writes simply because a field appeared. See [Skillet schemas](/docs/angular/concept/schema) for other streaming boundaries.
+
+## Count lines as they arrive
+
+Let's say I'm displaying a line count while the model writes a note. I could split the entire note every time a character arrives. All I really need to do is count the new line breaks.
+
+```ts
+import { s } from '@hashbrownai/core';
+
+export const note = s.custom({
+  schema: s.streaming.string('A note with one thought per line'),
+  stream: {
+    initial: () => 0,
+    update: (breaks, { delta }) => breaks + delta.split('\n').length - 1,
+    preview: (breaks) => breaks + 1,
+  },
+  transform: (text) => text.trim(),
+  restore: 'automatic',
+});
+```
+
+Suppose I receive `First`, followed by a newline and `Second`. My preview goes from `1` to `2`. I'm counting lines in an editor, so a trailing newline starts an empty line. The JSON is still a string. The transform receives the complete text, including any whitespace.
+
+Use `stream` with `s.streaming.string()`. Each occurrence gets its own state. `update` receives only the new, decoded text in `delta`. An optional `finish` can flush any remaining state when the string closes. Keep these callbacks synchronous and pure. For a preview you can compute from the current value alone, use [`preview` on the schema](/docs/angular/concept/schema#customize-a-field) in place of `stream`.
 
 ## Explore it in the workbench
 

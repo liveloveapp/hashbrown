@@ -211,7 +211,7 @@ export class LocalModelsPlanCard {
         @if (message.role === 'user') {
           <p class="wb-user">{{ message.content }}</p>
         } @else if (message.role === 'assistant') {
-          @if (planProps(message.content); as plan) {
+          @if (planProps(message.preview); as plan) {
             <app-local-models-workbench-plan
               [title]="plan.title ?? ''"
               [steps]="plan.steps ?? []"

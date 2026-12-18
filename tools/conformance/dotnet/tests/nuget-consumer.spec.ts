@@ -313,14 +313,32 @@ test('diagnostic probe caps phase record count and rejects oversized diagnostic 
   expect(oversized.status).toBe(5);
 });
 
+test('the immutable host stages its own locked dependency versions and content hashes', () => {
+  const helper = resolve(__dirname, '../nuget-consumer/prepare.mjs');
+  const body = `
+const { lockedDependencies } = await import(${JSON.stringify('file://' + helper)});
+const old = {dependencies: {'net10.0': {OpenAI: {resolved:'2.14.0', contentHash:'original'}}}};
+const current = {dependencies: {'net10.0': {OpenAI: {resolved:'2.15.0', contentHash:'updated'}}}};
+const baseline = lockedDependencies(old);
+assert.deepEqual(baseline, [{id:'OpenAI', version:'2.14.0', contentHash:'original'}]);
+assert.notDeepEqual(baseline, lockedDependencies(current));
+assert.throws(() => lockedDependencies({dependencies: {'net10.0': {OpenAI: {resolved:'2.14.0'}}}}));
+assert.throws(() => lockedDependencies({dependencies: {'net10.0': {'Hashbrown.AspNetCore': {resolved:'1.0.0',contentHash:'untrusted'}}}}));
+`;
+
+  const result = probe(body);
+
+  expect(result).toContain('passed');
+});
+
 test('accepts the pinned SDK and later patches in its feature band only', () => {
   const body = `
-for (const version of ['10.0.402', '10.0.403', '10.0.499'])
-  assert.equal(v.acceptsSdk(version, '10.0.402'), true, version);
-for (const version of ['10.0.401', '10.0.500', '10.1.402', '11.0.402', '10.0.403-preview.1', '10.0.4030', ''])
-  assert.equal(v.acceptsSdk(version, '10.0.402'), false, version);
-assert.deepEqual(JSON.parse(v.sdkPolicy('10.0.402')), {
-  sdk: { version: '10.0.402', rollForward: 'latestPatch', allowPrerelease: false },
+for (const version of ['10.0.405', '10.0.406', '10.0.499'])
+  assert.equal(v.acceptsSdk(version, v.IDENTITY.sdk), true, version);
+for (const version of ['10.0.402', '10.0.404', '10.0.500', '10.1.402', '11.0.402', '10.0.403-preview.1', '10.0.4030', ''])
+  assert.equal(v.acceptsSdk(version, v.IDENTITY.sdk), false, version);
+assert.deepEqual(JSON.parse(v.sdkPolicy(v.IDENTITY.sdk)), {
+  sdk: { version: '10.0.405', rollForward: 'latestPatch', allowPrerelease: false },
 });
 `;
 

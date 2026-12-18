@@ -20,6 +20,7 @@ import {
   finalizeCandidateAcceptance,
   isCandidateMalformedBoundaryReady,
   isCandidateNativeCleanupComplete,
+  isCandidateStructuredAnswer,
   readCandidatePendingBrowserCalls,
   reconcileCandidateBusyReader,
   refreshCandidateFaultObservation,
@@ -1461,11 +1462,10 @@ class Journey {
           if (this.record.facade === 'structured-completion')
             return object(status.output) && status.output.answer === text;
           return (
-            status.messages?.some(
-              (message) =>
-                message.role === 'assistant' &&
-                (message.content === text ||
-                  (object(message.content) && message.content.answer === text)),
+            status.messages?.some((message) =>
+              this.record.facade === 'structured-chat'
+                ? isCandidateStructuredAnswer(message, text)
+                : message.role === 'assistant' && message.content === text,
             ) ?? false
           );
         },

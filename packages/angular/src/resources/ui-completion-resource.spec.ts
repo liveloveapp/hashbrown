@@ -1,7 +1,16 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { computed, ResourceStatus, signal, type Signal } from '@angular/core';
+import {
+  computed,
+  type Resource,
+  ResourceStatus,
+  signal,
+  type Signal,
+} from '@angular/core';
 import { s } from '@hashbrownai/core';
 import { vi } from 'vitest';
+import {
+  createResourceSnapshot,
+  createResourceValue,
+} from './create-resource-snapshot.fn';
 import { uiCompletionResource } from './ui-completion-resource.fn';
 import type { structuredCompletionResource } from './structured-completion-resource.fn';
 import { structuredCompletionResourceWithMessage } from './structured-completion-resource-with-message.fn';
@@ -17,18 +26,34 @@ const structuredCompletionResourceMock = vi.mocked(
 );
 
 const assistantMessage = (id: string) =>
-  signal({ id, role: 'assistant' as const, toolCalls: [] });
+  signal({
+    id,
+    role: 'assistant' as const,
+    toolCalls: [],
+    json: undefined,
+    result: undefined,
+    preview: undefined,
+    validation: { status: 'idle' as const },
+  });
 
 const withMessage = (
   ref: ReturnType<typeof structuredCompletionResource>,
-  message: Signal<any | null> = assistantMessage('assistant-1'),
+  message = assistantMessage('assistant-1'),
 ) => ({ ref, message });
 
 const createCompletionStub = (
-  valueSignal: Signal<any | null>,
+  preview: Signal<unknown>,
   status = signal<ResourceStatus>('idle'),
   error = signal<Error | undefined>(undefined),
-) => {
+): ReturnType<typeof structuredCompletionResource> => {
+  const result = computed(() =>
+    status() === 'resolved' ? preview() : undefined,
+  );
+  const value = createResourceValue(
+    computed(() => result() ?? null),
+    status,
+    error,
+  );
   return {
     pendingConversationRecovery: signal(undefined),
     resumeConversationRecovery: vi.fn(),
@@ -40,7 +65,20 @@ const createCompletionStub = (
     resume: vi.fn(),
     state: signal<unknown>(undefined),
     setState: vi.fn(),
-    value: valueSignal,
+    value,
+    preview,
+    json: result,
+    validation: computed(() =>
+      status() === 'resolved'
+        ? { status: 'valid' as const, value: result() }
+        : { status: 'idle' as const },
+    ),
+    result,
+    isGenerating: signal(false),
+    isRunningToolCalls: signal(false),
+    sendingError: signal(undefined),
+    generatingError: signal(undefined),
+    snapshot: createResourceSnapshot(value, status, error),
     status,
     error,
     isLoading: signal(false),
@@ -48,18 +86,20 @@ const createCompletionStub = (
     stop: vi.fn(),
     isSending: signal(false),
     isReceiving: signal(false),
-    lastRunResult: signal<unknown>(undefined),
-    lastRunUsage: signal<unknown>(undefined),
-    lastRunFinishReason: signal<unknown>(undefined),
-    hasValue: vi.fn(),
-  } as ReturnType<typeof structuredCompletionResource>;
+    lastRunResult: signal(undefined),
+    lastRunUsage: signal(undefined),
+    lastRunFinishReason: signal(undefined),
+    hasValue(): this is Resource<unknown> {
+      return status() === 'resolved';
+    },
+  };
 };
 
 test('uiCompletionResource preserves shared state signal and setter identity', () => {
   structuredCompletionResourceMock.mockReset();
   const state = signal<{ panelId: string } | undefined>({ panelId: 'main' });
   const setState = vi.fn();
-  const completion = createCompletionStub(signal<any | null>(null));
+  const completion = createCompletionStub(signal<unknown>(null));
   Object.assign(completion, { state, setState });
   structuredCompletionResourceMock.mockReturnValue(withMessage(completion));
   const initialState = { panelId: 'main' };
@@ -83,7 +123,7 @@ test('uiCompletionResource preserves shared state signal and setter identity', (
 
 test('uiCompletionResource forwards the last run result signal', () => {
   structuredCompletionResourceMock.mockReset();
-  const completion = createCompletionStub(signal<any | null>(null));
+  const completion = createCompletionStub(signal<unknown>(null));
   structuredCompletionResourceMock.mockReturnValue(withMessage(completion));
 
   const resource = uiCompletionResource({
@@ -97,14 +137,13 @@ test('uiCompletionResource forwards the last run result signal', () => {
   expect(resource.lastRunFinishReason).toBe(completion.lastRunFinishReason);
 });
 
-test('uiCompletionResource wraps structured completion output with UI metadata', () => {
+test('uiCompletionResource renders a preview before a validated result is available', () => {
   // Arrange
   structuredCompletionResourceMock.mockReset();
 
-  const completionValue = signal<any | null>(null);
-  structuredCompletionResourceMock.mockReturnValue(
-    withMessage(createCompletionStub(completionValue)),
-  );
+  const completionValue = signal<unknown>(null);
+  const completion = createCompletionStub(completionValue);
+  structuredCompletionResourceMock.mockReturnValue(withMessage(completion));
 
   class TestComponent {}
 
@@ -141,6 +180,8 @@ test('uiCompletionResource wraps structured completion output with UI metadata',
   const message = resource.value();
 
   // Assert
+  expect(completion.value()).toBeNull();
+  expect(completion.hasValue()).toBe(false);
   expect(message?.role).toBe('assistant');
   expect(message?.content).toEqual({
     ui: [
@@ -156,7 +197,7 @@ test('uiCompletionResource wraps structured completion output with UI metadata',
     ],
   });
   expect(message?.toolCalls).toEqual([]);
-  expect(message?.[TAG_NAME_REGISTRY]?.TestComponent?.component).toBe(
+  expect(message?.[TAG_NAME_REGISTRY]?.['TestComponent']?.component).toBe(
     TestComponent,
   );
 });
@@ -164,7 +205,7 @@ test('uiCompletionResource wraps structured completion output with UI metadata',
 test('uiCompletionResource output carries the id of the assistant message behind it', () => {
   // Arrange
   structuredCompletionResourceMock.mockReset();
-  const completionValue = signal<any | null>({ ui: [] });
+  const completionValue = signal<unknown>({ ui: [] });
   structuredCompletionResourceMock.mockReturnValue(
     withMessage(
       createCompletionStub(completionValue),
@@ -187,7 +228,7 @@ test('uiCompletionResource accepts UiKit inputs', () => {
   // Arrange
   structuredCompletionResourceMock.mockReset();
 
-  const completionValue = signal<any | null>(null);
+  const completionValue = signal<unknown>(null);
   structuredCompletionResourceMock.mockReturnValue(
     withMessage(createCompletionStub(completionValue)),
   );
@@ -228,14 +269,14 @@ test('uiCompletionResource accepts UiKit inputs', () => {
   const message = resource.value();
 
   // Assert
-  expect(message?.[TAG_NAME_REGISTRY]?.Tile?.component).toBe(TileComponent);
+  expect(message?.[TAG_NAME_REGISTRY]?.['Tile']?.component).toBe(TileComponent);
 });
 
 test('uiCompletionResource passes reactive options through to structuredCompletionResource', () => {
   // Arrange
   structuredCompletionResourceMock.mockReset();
   structuredCompletionResourceMock.mockReturnValue(
-    withMessage(createCompletionStub(signal<any | null>(null))),
+    withMessage(createCompletionStub(signal<unknown>(null))),
   );
   const apiUrl = signal('/ui-completion');
   const system = signal('System prompt');
@@ -311,7 +352,7 @@ test('uiCompletionResource propagates terminal errors through value', () => {
   const failure = new Error('UI completion failed');
   const status = signal<ResourceStatus>('resolved');
   const error = signal<Error | undefined>(undefined);
-  const completionValue = signal<any | null>({ ui: [] });
+  const completionValue = signal<unknown>({ ui: [] });
   const value = computed(() => {
     if (status() === 'error') {
       throw error();

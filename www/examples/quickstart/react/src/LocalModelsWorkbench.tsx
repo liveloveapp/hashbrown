@@ -237,14 +237,14 @@ export function LocalModelsWorkbenchConversation({
                   {String(message.content)}
                 </p>
               ) : message.role === 'assistant' &&
-                workbenchStructuredProps(message.content) ? (
+                workbenchStructuredProps(message.preview) ? (
                 <LocalPlanCard
                   key={message.id}
                   store={store}
                   origin={origins[message.id] ?? { turn: -1, revision: -1 }}
                   proposal={{
-                    title: message.content?.title ?? '',
-                    steps: message.content?.steps ?? [],
+                    title: message.preview?.title ?? '',
+                    steps: message.preview?.steps ?? [],
                   }}
                 />
               ) : message.role === 'error' ? (

@@ -13,7 +13,7 @@ Generative UI means the model selects a component you expose and supplies schema
 
 <hb-diagram diagram="request-boundary"> </hb-diagram>
 
-Upgrading an existing app? See [Upgrade to v0.9](/docs/angular/migrations/v0-9) for supported versions and breaking changes.
+Upgrading an existing app? See [Upgrade to v0.9](/docs/angular/migrations/v0-9) for supported versions and breaking changes. If you’re testing 0.10, see the [0.10 migration guide](/docs/angular/migrations/v0-10).
 
 ## Before we start
 

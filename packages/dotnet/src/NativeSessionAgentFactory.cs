@@ -1,4 +1,4 @@
-#pragma warning disable MAAI001 // Pinned MAF 1.26.0 native bypass and public session APIs require this narrow compatibility opt-in.
+#pragma warning disable MAAI001 // Pinned MAF native bypass and public session APIs require this narrow compatibility opt-in.
 using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;

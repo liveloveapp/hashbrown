@@ -56,9 +56,9 @@ export function ReadingRequest() {
         message.role === 'assistant' ? (
           <article key={index}>
             <p>
-              {message.content?.title} — {message.content?.author}
+              {message.preview?.title} — {message.preview?.author}
             </p>
-            <p>Requested copies: {message.content?.copies}</p>
+            <p>Requested copies: {message.preview?.copies}</p>
           </article>
         ) : null,
       )}
@@ -69,7 +69,87 @@ export function ReadingRequest() {
 
 This interface displays the extracted data for review. It does not reserve books. Before adding a reservation action, require successful completion, check the finish reason and current request, validate inventory and counts, and authorize the server write.
 
-For incomplete input, define an explicit clarification branch with `s.anyOf` rather than forcing the model to fill missing required fields. The [schema guide](/docs/react/concept/schema) shows tagged response alternatives.
+When information is missing, let the model ask a question. Use a required property with [two tagged alternatives](/docs/react/concept/schema#choose-a-branch-with-a-union) inside an object. A preview may change branches while the tag streams. Wait for a successful result before acting on the selected branch.
+
+## Which value should I use?
+
+Let's say I want to put a design review on my calendar. I'd like to see the agenda as soon as the first few words come in. My calendar needs a JavaScript `Date`. What should I save if I want to reopen this conversation tomorrow?
+
+- `preview` is what I'd render as the response streams. A field can be missing or only partially written.
+- `json` is the complete value before transforms. The start time is a string like `2026-12-17T09:00:00-08:00`. This is the value I'd keep for history.
+- `result` is the value I get after validation. With `s.dateTime()`, the start time is a `Date`. I can call `toISOString()` on it.
+
+Here's how I'd use a completion for a single request.
+
+```tsx
+import { s } from '@hashbrownai/core';
+import { useStructuredCompletion } from '@hashbrownai/react';
+
+const meeting = s.streaming.object('Proposed meeting', {
+  startsAt: s.dateTime('Start time with a UTC offset'),
+  agenda: s.streaming.string('Agenda'),
+});
+
+export function Meeting({ request }: { request: string }) {
+  const completion = useStructuredCompletion({
+    input: request,
+    system: 'Extract the meeting time and agenda.',
+    schema: meeting,
+  });
+
+  return (
+    <section>
+      <p>{completion.preview?.agenda}</p>
+      {completion.result && (
+        <time>{completion.result.startsAt.toISOString()}</time>
+      )}
+      {completion.validation.status === 'invalid' && (
+        <p>Check the meeting details.</p>
+      )}
+    </section>
+  );
+}
+```
+
+Read `chat.preview` while the model is responding and `chat.result` when you're ready to use the answer. Switching from 0.9? Replace `completion.output` with `completion.preview` for a draft and `completion.result` for the final value.
+
+Structured chat exposes the same three values on each assistant message. Replace reads of `message.content` on those messages with `message.preview`, `message.json` or `message.result`. User messages still have `content`. The chat's top-level values follow the latest answer in the current turn. Tool calls and subagent messages don't replace it.
+
+### What if validation fails?
+
+Read `completion.validation`. Its status starts at `idle`, moves to `validating` while checks run and ends at `valid` or `invalid`. Check `issues` on an invalid answer. You can still show the preview and inspect any complete JSON. A malformed response might never produce `json`. An unexpected exception goes to `error`. A stopped or truncated response can leave a preview on screen without a result. Check for `valid` before acting, especially when `false`, `0` or `null` is a good answer.
+
+### Reopen a conversation
+
+Yesterday, 9 a.m. was open. This morning someone else booked it. When I reopen the conversation, I want to see the time we discussed. I'll check the calendar again when I select the meeting.
+
+In a structured chat, save the assistant's `json` and ID. Here's a completed answer I can pass to the chat's initial `messages` or to `setMessages()`.
+
+```ts
+chat.setMessages([
+  {
+    role: 'assistant',
+    id: 'review',
+    toolCalls: [],
+    content: {
+      startsAt: '2026-12-17T09:00:00-08:00',
+      agenda: 'Design review',
+    },
+  },
+]);
+```
+
+With the `meeting` schema above, `s.dateTime()` rebuilds the `Date` locally. The saved timestamp keeps its original offset. If I add a custom calendar check, I still get `json` and `preview`. Validation stays `idle` and `result` stays `undefined` until I ask Hashbrown to check the meeting.
+
+```ts
+await chat.validateMessage('review');
+```
+
+Read the selected assistant's `validation` in `chat.messages` on the next update. An invalid answer has `issues`. If the calendar request throws, the promise rejects and I can offer a retry. Checking an older answer leaves the current answer in place. Two calls for the same message and schema share a pending check. In React, declare the schema outside the component or use `useMemo` when it depends on props. A new callback or validator instance can cancel a pending history check.
+
+For a [saved conversation](/docs/react/concept/message-history) from your server, capture `chat.recovery.revision` before the lookup. Pass it as `expectedRevision` to `chat.restoreConversation(snapshot, { expectedRevision })`. This method takes native AG-UI messages with serialized content. It rejects stale revisions before running custom checks. A pending browser call stays paused, even when you recheck an earlier answer.
+
+Only completed answers qualify. A cancelled turn, a diagnostic or a tool announcement can't be revalidated. Neither restoration nor `validateMessage()` sends a model request or runs a tool. Take care with `setMessages()`, which can start a request if the last message is a user or tool message. Use `reload()` when you want another model response.
 
 ## Explore it in the workbench
 
@@ -118,7 +198,7 @@ const chat = useStructuredChat({
 
 </hb-code-example>
 
-The latest assistant message exposes its parsed plan in `content`. The application renders that data into its plan card. There is no generated component tree in this lesson.
+The card renders `message.preview` from the latest assistant message. A step can appear while the model is still writing the plan. If you're [upgrading from 0.9](/docs/react/migrations/v0-10), check where you used to read `content`. Use `message.json` for history and `message.result` for the validated answer.
 
 [Read the checked React implementation](https://github.com/liveloveapp/hashbrown/blob/main/www/examples/quickstart/react/src/StructuredWorkbench.tsx). It includes the rendered card, captured origins, cancellation, and explicit acceptance.
 
@@ -130,11 +210,11 @@ A follow-up reads the accepted plan through `readContext`. The revised proposal 
 
 ### Check library-specific rules
 
-For a Standard JSON Schema response, Hashbrown reads the library’s output shape. A preview can still be incomplete. After successful completion, validate the entire value with your original library before saving it. See [Using Zod](/docs/react/recipes/using-zod) and [Using ArkType](/docs/react/recipes/using-arktype) for examples of checking application rules.
+If your library supports both Standard JSON Schema and Standard Schema, pass its schema directly. Hashbrown describes the input to the model and runs the library's validator on the completed answer. To control streaming, pass a Skillet `schema` and a separate `validator`. See [Using Zod](/docs/react/recipes/using-zod) and [Using ArkType](/docs/react/recipes/using-arktype).
 
 ### Keep the response schema intact
 
-Hashbrown sends the schema in `RunAgentInput.forwardedProps.hashbrown.responseSchema`. The [provider adapter](/docs/react/start/platforms) uses that schema, while the client parses streamed text into typed content. Hashbrown does not add an `output` tool to request structured output.
+Hashbrown sends the schema in `RunAgentInput.forwardedProps.hashbrown.responseSchema`. The [provider adapter](/docs/react/start/platforms) uses that schema, while the client parses the stream into a typed preview. Hashbrown does not add an `output` tool to request structured output.
 
 The local workbench endpoint pins its own schema for each lesson. If you customize your endpoint, preserve the schema your feature needs. The [secured text-only endpoint](/docs/react/recipes/public-endpoint) deliberately removes browser-supplied schemas as part of its different policy.
 

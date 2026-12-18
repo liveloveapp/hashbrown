@@ -11,8 +11,9 @@ The same command is available as the `www:check-docs-examples` Nx target.
 The checker extracts actual TypeScript/TSX fences before each page's
 `## Explore it in the workbench` section. It checks imported modules in both
 frameworks' concept pages, the model-selection and prompt-engineering guides,
-and `start/how-it-works`. The shared `supportInstructions` constant is extracted
-as `support-instructions.ts`; divergent copies fail.
+`start/how-it-works` and the 0.10 migration guides. The checker extracts the
+shared `supportInstructions` constant as `support-instructions.ts` and rejects
+divergent copies.
 
 The recipe manifest names the newly added ordinary application examples. Every
 TypeScript/TSX fence before the workbench section is included. A changed snippet

@@ -26,6 +26,8 @@ export interface Tool {
   name: string;
   description: string;
   schema: s.SchemaInput;
+  /** Original library schema, retained only for local execution. */
+  sourceSchema?: s.StandardJSONSchemaV1;
   handler: (input: any, abortSignal: AbortSignal) => Promise<any>;
 }
 

@@ -22,6 +22,7 @@ export interface ShoppingListRun {
     readonly id?: string;
     readonly role: string;
     readonly content?: unknown;
+    readonly result?: unknown;
   }[];
   readonly isSending: boolean;
   readonly isReceiving: boolean;
@@ -88,5 +89,5 @@ export function getApplicableShoppingList(
   const answer = reversedMessages
     .slice(0, userIndex)
     .find((message) => message.role === 'assistant');
-  return validateShoppingList(answer?.content);
+  return validateShoppingList(answer?.result);
 }

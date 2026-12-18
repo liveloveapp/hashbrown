@@ -86,6 +86,8 @@ export interface CandidateProxyRecord {
   readonly faultCause?: 'downstream-closed';
   /** Delivery boundary that directly observed the destroyed downstream response. */
   readonly faultStage?: 'before-write' | 'write';
+  /** Committed body receipt for the write whose callback lost to the client close. */
+  readonly pendingWriteSeq?: number;
   /** Sequence returned by persistence of the actual downstream-closed receipt. */
   readonly downstreamCloseSeq?: number;
 }
@@ -392,7 +394,8 @@ export async function startCandidateRecoveryProxy(
       workerId: '',
       routeEpoch: 0,
     };
-    const disposals = new WeakMap<Error, 'before-write' | 'write'>();
+    const beforeWriteDisposals = new WeakSet<Error>();
+    const pendingWriteDisposals = new WeakMap<Error, number>();
     let observeDownstreamClose!: (
       observation:
         | Readonly<{ record: CandidateProxyRecord; closing: boolean }>
@@ -407,7 +410,7 @@ export async function startCandidateRecoveryProxy(
     const requireWritableDownstream = () => {
       if (!response.destroyed) return;
       const error = new Error('Downstream closed');
-      disposals.set(error, 'before-write');
+      beforeWriteDisposals.add(error);
       throw error;
     };
     let cancellation: (() => void) | undefined;
@@ -755,6 +758,7 @@ export async function startCandidateRecoveryProxy(
           await sendHeaders(result.statusCode ?? 502, responseHeaders);
           requireWritableDownstream();
           let writable = true;
+          let writeClose: Error | undefined;
           const completed = new Promise<void>((resolve, reject) => {
             const cleanup = () => {
               response.off('close', closed);
@@ -762,9 +766,8 @@ export async function startCandidateRecoveryProxy(
             };
             const closed = () => {
               cleanup();
-              const reason = new Error('Downstream closed during write');
-              disposals.set(reason, 'write');
-              reject(reason);
+              writeClose = new Error('Downstream closed during write');
+              reject(writeClose);
             };
             const error = (reason: Error) => {
               cleanup();
@@ -784,9 +787,22 @@ export async function startCandidateRecoveryProxy(
           ]);
           void flushed.catch(() => undefined);
           deliveredBytes += bytes.length;
-          await append({ kind: 'delivered-body', ...context, bytes });
+          const delivery = await append({
+            kind: 'delivered-body',
+            ...context,
+            bytes,
+          });
           if (!writable) await append({ kind: 'backpressure', ...context });
-          await flushed;
+          try {
+            await flushed;
+          } catch (error) {
+            // Only the pending write's own close listener can supply this error.
+            // A failed callback, evidence append or drain must stay a failure.
+            if (writable && writeClose && error === writeClose) {
+              pendingWriteDisposals.set(writeClose, delivery.seq);
+            }
+            throw error;
+          }
           if (!writable) await append({ kind: 'drain', ...context });
           if (ackEnd !== undefined && deliveredBytes >= ackEnd && !ackWritten) {
             ackWritten = true;
@@ -903,9 +919,13 @@ export async function startCandidateRecoveryProxy(
     };
     const task = handle().catch(async (error: unknown) => {
       cancellation?.();
-      // Only locally observed closures qualify, never callback errors with matching text.
-      const stage = error instanceof Error ? disposals.get(error) : undefined;
-      const closed = stage ? await downstreamClose : undefined;
+      const pendingWriteSeq =
+        error instanceof Error ? pendingWriteDisposals.get(error) : undefined;
+      const closed =
+        error instanceof Error &&
+        (beforeWriteDisposals.has(error) || pendingWriteSeq !== undefined)
+          ? await downstreamClose
+          : undefined;
       try {
         await append({
           kind: 'fault',
@@ -913,7 +933,9 @@ export async function startCandidateRecoveryProxy(
           ...(closed && !closed.closing
             ? {
                 faultCause: 'downstream-closed' as const,
-                faultStage: stage,
+                ...(pendingWriteSeq === undefined
+                  ? { faultStage: 'before-write' as const }
+                  : { faultStage: 'write' as const, pendingWriteSeq }),
                 downstreamCloseSeq: closed.record.seq,
               }
             : {}),

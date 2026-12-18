@@ -13,6 +13,18 @@
   },
   "tags": [],
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "options": {
+        "command": "tsc --noEmit -p packages/react/tsconfig.spec.json"
+      }
+    },
     "lint": {
       "cache": true,
       "inputs": [

@@ -23,7 +23,10 @@ test('the new release selector accepts the actual current candidate pair and req
   const selected = await selectReleaseRecoveryPackages(inputs());
 
   expect(selected.provenance.kind).toBe('source-candidate');
-  expect(selected.provenance.npmVersion).toBe('0.9.0');
+  const core = await json(
+    join(__dirname, '../../../../packages/core/package.json'),
+  );
+  expect(selected.provenance.npmVersion).toBe(core.version);
   expect(selected.provenance.nugetVersion).toBe('0.1.0-preview.2');
   expect(selected.selection.HASHBROWN_DOTNET_HOST_MODE).toBe('package');
   expect(selected.provenance.loadedSha256).toMatch(/^[a-f0-9]{64}$/);

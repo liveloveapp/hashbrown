@@ -11,6 +11,8 @@ const sdkNames = [
   '@hashbrownai/angular',
 ];
 const exactVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const sdkVersion =
+  /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-rc\.(?:0|[1-9]\d*))?$/;
 
 /** Requires an ordinary JSON record without inherited policy fields. */
 function requireRecord(value, label) {
@@ -37,7 +39,7 @@ function validateArchiveRecords(records) {
     if (
       record.name !== name ||
       typeof record.version !== 'string' ||
-      !exactVersion.test(record.version)
+      !sdkVersion.test(record.version)
     )
       throw Error(`Invalid candidate archive identity: ${name}`);
     if (

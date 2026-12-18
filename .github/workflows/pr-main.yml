@@ -141,7 +141,7 @@ jobs:
         env:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
         with:
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.405'
           cache: true
           cache-dependency-path: |
             tools/conformance/dotnet/packages.lock.json
@@ -338,13 +338,20 @@ jobs:
       - *node
       - *npm-hit
       - *install
+      - name: Install the original preview.1 verifier SDK
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-historical-sdk'
+        with:
+          dotnet-version: '10.0.402'
+
       - &dotnet
         name: Setup .NET
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
         with:
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.405'
           cache: true
           cache-dependency-path: |
             tools/conformance/dotnet/packages.lock.json
@@ -386,6 +393,8 @@ jobs:
         run: *start-postgres
 
       - name: Run required .NET package acceptance
+        env:
+          HASHBROWN_HISTORICAL_DOTNET_ROOT: '${{ runner.temp }}/hashbrown-historical-sdk'
         run: npx nx package-pr-acceptance dotnet-conformance
 
       - name: Upload .NET package acceptance and bounded provenance

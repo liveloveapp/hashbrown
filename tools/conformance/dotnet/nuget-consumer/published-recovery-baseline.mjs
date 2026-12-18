@@ -145,7 +145,19 @@ export async function preparePublishedRecoveryBaseline(evidenceDirectory) {
     await fs.mkdtemp(path.join(os.tmpdir(), 'hashbrown-published-recovery-')),
   );
   const producer = path.join(root, 'producer');
-  const environment = buildEnvironment(process.env, path.join(root, 'builder'));
+  const historicalRoot = process.env.HASHBROWN_HISTORICAL_DOTNET_ROOT;
+  assert.ok(
+    historicalRoot && path.isAbsolute(historicalRoot),
+    'Absolute HASHBROWN_HISTORICAL_DOTNET_ROOT required for preview.1',
+  );
+  const environment = buildEnvironment(
+    {
+      ...process.env,
+      DOTNET_ROOT: historicalRoot,
+      PATH: historicalRoot + path.delimiter + process.env.PATH,
+    },
+    path.join(root, 'builder'),
+  );
   await fs.mkdir(evidenceDirectory, { recursive: true });
   await fs.mkdir(path.join(root, 'builder'), { recursive: true });
   const receipts = [];

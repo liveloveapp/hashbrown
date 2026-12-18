@@ -74,16 +74,25 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
+      - name: Install the original preview.1 verifier SDK
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-historical-sdk'
+        with:
+          dotnet-version: '10.0.402'
       - uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: '${{ runner.temp }}/hashbrown-dotnet-sdk'
         with:
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.405'
           cache: true
           cache-dependency-path: tools/conformance/dotnet/packages.lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx nx package-acceptance dotnet-conformance
+      - name: Run full package acceptance
+        env:
+          HASHBROWN_HISTORICAL_DOTNET_ROOT: '${{ runner.temp }}/hashbrown-historical-sdk'
+        run: npx nx package-acceptance dotnet-conformance
       - name: Upload .NET diagnostics
         if: always()
         uses: actions/upload-artifact@v7

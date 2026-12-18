@@ -56,6 +56,12 @@ export class ShoppingPreview {
 
 Pass a growing prefix such as `{"title":"Groceries","items":["ap` and then the full document. The title waits for its closing quote; the item can appear as a prefix. Replacing the string with a different document resets parsing. Before enabling a save action, require successful source completion and reparse the original JSON with the complete application contract. A closed root, a retained parser value, and a successful source are separate observations.
 
+## When do I get a Date?
+
+Imagine the model suggests a delivery time. You’ve declared the field with `s.dateTime()`. Both `injectJsonParser()` and `injectImperativeJsonParser()` read the timestamp as a string. They parse JSON synchronously. If you wrap a field in `s.node()`, you also get its completion metadata.
+
+In 0.10.0, once you have the complete document, pass the original JSON value to `await s.parseAsync(schema, json)`. Check `success` before you use the `Date`. If you’re already using structured chat or completion, render `preview` as the response streams and read the date from `result` when validation succeeds.
+
 ## Explore it in the workbench
 
 `injectJsonParser` receives the accumulated text from an OpenAI response for a [two-step plan](/docs/angular/start/workbench). The title resolves as a complete string, while each step can grow as tokens arrive. A follow-up starts a new JSON document.

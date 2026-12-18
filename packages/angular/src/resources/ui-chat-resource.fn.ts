@@ -1,3 +1,4 @@
+import { structuredUi } from './structured-ui';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   computed,
@@ -297,6 +298,7 @@ export function uiChatResource<Tools extends Chat.AnyTool, State = unknown>(
     debounce: args.debounce,
     apiUrl: args.apiUrl,
     transport: args.transport,
+    ...{ [structuredUi]: true },
     ui: true,
     ...(Object.hasOwn(args, 'threadId') ? { threadId: args.threadId } : {}),
   });
@@ -307,18 +309,24 @@ export function uiChatResource<Tools extends Chat.AnyTool, State = unknown>(
 
       return messages.map((message): UiChatMessage<Tools> => {
         if (message.role === 'assistant') {
-          const content = message.content as
+          const { json, preview, result, validation, ...metadata } = message;
+          void json;
+          void result;
+          void validation;
+          const content = preview as
             s.Infer<UiKit<ExposedComponent<any>>['schema']> | '' | undefined;
 
           if (!content) {
             return {
-              ...message,
+              ...metadata,
+              content: undefined,
               [TAG_NAME_REGISTRY]: {},
             };
           }
 
           return {
-            ...message,
+            ...metadata,
+            content,
             [TAG_NAME_REGISTRY]: uiKit().tagNameRegistry ?? {},
           };
         }

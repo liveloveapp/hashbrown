@@ -1,5 +1,6 @@
+import { structuredUi } from './structured-ui';
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Chat, type TransportOrFactory } from '@hashbrownai/core';
+import { Chat, type s, type TransportOrFactory } from '@hashbrownai/core';
 import {
   Dispatch,
   ReactElement,
@@ -87,7 +88,10 @@ export interface UiCompletionOptions<
 export interface UseUiCompletionResult<
   Tools extends Chat.AnyTool,
   State = unknown,
-> extends Omit<UseStructuredCompletionResult<UiChatSchema, State>, 'output'> {
+> extends Omit<
+  UseStructuredCompletionResult<s.HashbrownType<UiChatSchema>, State>,
+  'json' | 'result' | 'preview' | 'validation'
+> {
   /**
    * The assistant message that contains the rendered UI elements.
    */
@@ -138,10 +142,12 @@ export const useUiCompletion = <
       schema: uiSchema,
       system,
       tools,
+      ...{ [structuredUi]: true },
       ui: true,
     });
 
-  const rawOutput = structured.output as UiChatSchema | null;
+  const { json, preview, result, validation, ...shared } = structured;
+  const rawOutput = (preview ?? null) as UiChatSchema | null;
 
   const messageId = completionMessage?.id;
 
@@ -160,7 +166,7 @@ export const useUiCompletion = <
   }, [rawOutput, messageId, uiKit]);
 
   return {
-    ...structured,
+    ...shared,
     output: message,
     ui: message?.ui ?? null,
     rawOutput,

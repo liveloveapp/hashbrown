@@ -34,7 +34,7 @@ export function toJsonSchema(schema: HashbrownType) {
   // 1) Collect repeated nodes
   const seen = new Set<HashbrownType>();
   const repeats = new Set<HashbrownType>();
-  (function visit(n: HashbrownType, path: HashbrownType[]) {
+  (function visit(n: HashbrownType) {
     if (seen.has(n)) {
       repeats.add(n);
       return;
@@ -42,17 +42,17 @@ export function toJsonSchema(schema: HashbrownType) {
     seen.add(n);
 
     if (s.isNodeType(n)) {
-      visit(n[internal].definition.inner, [...path, n]);
+      visit(n[internal].definition.inner);
     } else if (s.isObjectType(n)) {
       Object.values(n[internal].definition.shape).forEach((child) =>
-        visit(child, [...path, n]),
+        visit(child),
       );
     } else if (s.isArrayType(n)) {
-      visit(n[internal].definition.element, [...path, n]);
+      visit(n[internal].definition.element);
     } else if (s.isAnyOfType(n)) {
-      n[internal].definition.options.forEach((opt) => visit(opt, [...path, n]));
+      n[internal].definition.options.forEach((opt) => visit(opt));
     }
-  })(rootNode, []);
+  })(rootNode);
 
   // never put the root itself into $defs
   repeats.delete(rootNode);
@@ -147,17 +147,6 @@ export function toJsonSchema(schema: HashbrownType) {
         inDef,
         pathSeen,
       );
-
-      if (isRoot) {
-        result = {
-          type: 'object',
-          additionalProperties: false,
-          required: [s.PRIMITIVE_WRAPPER_FIELD_NAME],
-          properties: {
-            [s.PRIMITIVE_WRAPPER_FIELD_NAME]: result,
-          },
-        };
-      }
     } else if (s.isAnyOfType(n)) {
       result = n.toJsonSchema();
 
@@ -167,17 +156,16 @@ export function toJsonSchema(schema: HashbrownType) {
       );
     } else {
       result = n.toJsonSchema();
-
-      if (isRoot) {
-        result = {
-          type: 'object',
-          additionalProperties: false,
-          required: [s.PRIMITIVE_WRAPPER_FIELD_NAME],
-          properties: {
-            [s.PRIMITIVE_WRAPPER_FIELD_NAME]: result,
-          },
-        };
-      }
+    }
+    if (isRoot && !s.isNodeType(n) && !s.isObjectType(n) && !s.isAnyOfType(n)) {
+      result = {
+        type: 'object',
+        additionalProperties: false,
+        required: [s.PRIMITIVE_WRAPPER_FIELD_NAME],
+        properties: {
+          [s.PRIMITIVE_WRAPPER_FIELD_NAME]: result,
+        },
+      };
     }
 
     pathSeen.delete(n);

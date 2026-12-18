@@ -193,7 +193,7 @@ test('external candidate manifest selects only copied owned archive paths withou
   const archives = Object.fromEntries(
     ['core', 'react', 'angular'].map((name) => [
       `@hashbrownai/${name}`,
-      { archive: `/private/tmp/owned/archives/${name}.tgz`, version: '0.9.0' },
+      { archive: `/private/tmp/owned/archives/${name}.tgz`, version: '0.10.0' },
     ]),
   );
 
@@ -202,7 +202,7 @@ test('external candidate manifest selects only copied owned archive paths withou
     'function',
     'External candidate manifest must explicitly select copied archives.',
   );
-  const manifest = helpers.createArchiveManifest(baseline, archives);
+  const manifest = helpers.createArchiveManifest(baseline, archives, '0.10.0');
 
   for (const [name, archive] of Object.entries(archives))
     assert.equal(manifest.dependencies[name], 'file:' + archive.archive);
@@ -211,6 +211,19 @@ test('external candidate manifest selects only copied owned archive paths withou
     helpers.createStarterManifest(baseline).dependencies['@hashbrownai/core'],
     '0.9.0',
   );
+});
+
+test('starter rejects mismatched and non-exact candidate archive versions', async () => {
+  const { createArchiveManifest } = await contract();
+  const archives = Object.fromEntries(
+    ['core', 'react', 'angular'].map((name) => [
+      `@hashbrownai/${name}`,
+      { archive: `/private/tmp/owned/archives/${name}.tgz`, version: '0.9.0' },
+    ]),
+  );
+
+  assert.throws(() => createArchiveManifest(baseline, archives, '0.10.0'));
+  assert.throws(() => createArchiveManifest(baseline, archives, '^0.9.0'));
 });
 
 async function smokeHelpers() {
@@ -868,5 +881,28 @@ test('cold recovery captures the first normal configuration without adopting res
   assert.equal(
     helpers.captureRecoveryConfiguration(undefined, resumed),
     undefined,
+  );
+});
+
+test('starter accepts matching RC archives and rejects a malformed RC number', async () => {
+  const { createArchiveManifest } = await contract();
+  const records = (version) =>
+    Object.fromEntries(
+      ['core', 'react', 'angular'].map((name) => [
+        `@hashbrownai/${name}`,
+        { archive: `/private/tmp/owned/archives/${name}.tgz`, version },
+      ]),
+    );
+  const rc = '0.10.0-rc.0';
+
+  const manifest = createArchiveManifest(baseline, records(rc), rc);
+
+  assert.equal(
+    manifest.dependencies['@hashbrownai/core'],
+    'file:/private/tmp/owned/archives/core.tgz',
+  );
+  const malformed = '0.10.0-rc.00';
+  assert.throws(() =>
+    createArchiveManifest(baseline, records(malformed), malformed),
   );
 });

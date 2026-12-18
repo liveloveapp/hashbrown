@@ -40,6 +40,7 @@ export {
   type FromJsonAstOutput,
   type FromJsonAstResult,
   type Infer,
+  type InferPreview,
   type JsonResolvedValue,
   type Schema,
 } from './base';
@@ -53,6 +54,7 @@ export {
   normalizeSchemaOutput,
   type InferSchemaInput,
   type InferSchemaOutput,
+  type InferToolInput,
   type SchemaInput,
   type SchemaOutput,
   type StandardJSONSchemaV1,
@@ -60,3 +62,16 @@ export {
 } from './standard-json-schema';
 export { toJsonSchema } from './to-json-schema';
 export { fromJsonSchema } from './from-json-schema';
+export {
+  custom,
+  type CustomOptions,
+  type CustomType,
+  type StringProcessor,
+  type ValidationIssue,
+  type ValidatorFor,
+  type ValidationContext,
+  type StandardSchemaV1,
+  type StandardValidationResult,
+} from './custom';
+export { parseAsync, type ParseResult } from './parse-async';
+export { uuid, dateTime } from './primitives';

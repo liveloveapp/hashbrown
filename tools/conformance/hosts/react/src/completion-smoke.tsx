@@ -44,7 +44,7 @@ export function CompletionSmoke() {
         resume={completion.resume}
       />
       <div data-testid="structured-answer">
-        {completion.output?.answer ?? ''}
+        {completion.result?.answer ?? ''}
       </div>
       <div data-testid="tool-count">{toolCount}</div>
       <div data-testid="error">{completion.error?.message ?? ''}</div>

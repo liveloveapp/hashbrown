@@ -1,6 +1,5 @@
 import { ownsBrowserRecoveryCheckpoint } from '../recovery/browser-recovery';
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { s } from '../schema';
 import { retireHistoryDiagnostics } from '../models/history-diagnostics';
 import { ɵcreateCancelledTurnMarker } from '../models/cancelled-turn';
 import type { Message } from '@ag-ui/core';
@@ -150,7 +149,7 @@ function unchangedPendingRecoveryOptions(
           tool.name !== existing.name ||
           tool.description !== existing.description ||
           tool.handler !== existing.handler ||
-          s.normalizeSchemaInput(tool.schema) !== existing.schema
+          tool.schema !== (existing.sourceSchema ?? existing.schema)
         );
       })
     )

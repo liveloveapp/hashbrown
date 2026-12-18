@@ -2,6 +2,7 @@
 import {
   ArrayType,
   HashbrownType,
+  normalizeStringConstraints,
   ObjectType,
   StringConstraintsInput,
   StringType,
@@ -9,19 +10,27 @@ import {
 import { CleanInterfaceShape } from '../utils/types';
 
 /**
+ * A string that can deliver decoded text before its closing quote.
+ * @public
+ */
+export type StreamingString = StringType & {
+  readonly '~schema': { readonly definition: { readonly streaming: true } };
+};
+
+/**
  * @public
  */
 export function string(
   description: string,
   constraints?: StringConstraintsInput,
-): StringType {
+): StreamingString {
   const normalized = normalizeStringConstraints(constraints);
   return new StringType({
     type: 'string',
     description,
     streaming: true,
     ...normalized,
-  });
+  }) as StreamingString;
 }
 
 /**
@@ -30,32 +39,15 @@ export function string(
 export function object<Shape extends Record<string, any>>(
   description: string,
   shape: Shape,
-): ObjectType<CleanInterfaceShape<Shape>> {
+): ObjectType<CleanInterfaceShape<Shape>> & {
+  readonly '~schema': { readonly definition: { readonly streaming: true } };
+} {
   return new ObjectType({
     type: 'object',
     description,
     streaming: true,
     shape,
   }) as any;
-}
-
-function normalizeStringConstraints(constraints?: StringConstraintsInput): {
-  pattern?: string;
-  format?: StringConstraintsInput['format'];
-} {
-  if (!constraints) {
-    return {};
-  }
-
-  const pattern =
-    constraints.pattern instanceof RegExp
-      ? constraints.pattern.source
-      : constraints.pattern;
-
-  return {
-    pattern,
-    format: constraints.format,
-  };
 }
 
 /**

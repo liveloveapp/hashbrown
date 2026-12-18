@@ -87,13 +87,16 @@ export interface UseImperativeJsonParserResult<Output> {
 /**
  * Create a streaming JSON parser that can optionally resolve values with a Skillet schema.
  *
+ * Values follow the synchronous JSON parser. Use structured chat or completion
+ * for custom previews and validated results.
+ *
  * @public
  * @typeParam Schema - The Hashbrown schema used to resolve streaming values.
- * @param schema - Skillet schema to resolve values from the parser state.
+ * @param schema - The Skillet schema used to resolve parser values.
  */
 export function useImperativeJsonParser<Schema extends s.HashbrownType>(
   schema: Schema,
-): UseImperativeJsonParserResult<s.Infer<Schema>>;
+): UseImperativeJsonParserResult<Schema['~schema']['result']>;
 
 /**
  * Create a streaming JSON parser without schema-based value resolution.
@@ -101,9 +104,7 @@ export function useImperativeJsonParser<Schema extends s.HashbrownType>(
  *
  * @public
  */
-export function useImperativeJsonParser<
-  Output = unknown,
->(): UseImperativeJsonParserResult<Output>;
+export function useImperativeJsonParser(): UseImperativeJsonParserResult<unknown>;
 
 export function useImperativeJsonParser<Output = unknown>(
   schema?: s.HashbrownType<Output>,

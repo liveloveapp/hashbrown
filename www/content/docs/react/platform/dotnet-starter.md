@@ -42,7 +42,7 @@ The current published installation instructions on the [stateless](/docs/react/p
 
 ## Run the starter
 
-Use the pinned .NET 10 SDK feature band (`10.0.402`, latest patch policy), the repository's pinned Node version, and PostgreSQL 18 with schema/table creation and cleanup permissions. Prepare the qualified npm and NuGet archives using the starter README, retain their absolute metadata pointers, then build the selected React or Angular client. The server serves that built client from the same origin; provider credentials never belong in frontend configuration or client artifacts.
+Use the pinned .NET 10 SDK feature band (`10.0.405`, latest patch policy), the repository's pinned Node version, and PostgreSQL 18 with schema/table creation and cleanup permissions. Prepare the qualified npm and NuGet archives using the starter README, retain their absolute metadata pointers, then build the selected React or Angular client. The server serves that built client from the same origin; provider credentials never belong in frontend configuration or client artifacts.
 
 From the repository root, select both qualified archive pointers and a fresh physical output pointer explicitly:
 

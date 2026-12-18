@@ -15,6 +15,11 @@ const answerSchema = s.object('Runtime smoke answer', {
   count: s.number('Result count'),
 });
 
+/** The published 0.8.3 fixture streams content. The 0.10 SDK streams preview. */
+function structuredValue<T>(message?: { preview: T } | { content?: T }) {
+  return message && 'preview' in message ? message.preview : message?.content;
+}
+
 function readRetries(): number {
   const value = Number.parseInt(
     new URL(globalThis.location.href).searchParams.get('retries') ?? '0',
@@ -125,12 +130,11 @@ export class StructuredSmoke {
     this.threadId,
     (value) => this.threadId.set(value),
   );
-  protected readonly answer = computed(
-    () => this.chat.lastAssistantMessage()?.content?.answer ?? '',
+  private readonly value = computed(() =>
+    structuredValue(this.chat.lastAssistantMessage()),
   );
-  protected readonly count = computed(
-    () => this.chat.lastAssistantMessage()?.content?.count ?? '',
-  );
+  protected readonly answer = computed(() => this.value()?.answer ?? '');
+  protected readonly count = computed(() => this.value()?.count ?? '');
 
   protected onPromptInput(event: Event): void {
     this.prompt.set((event.currentTarget as HTMLInputElement).value);

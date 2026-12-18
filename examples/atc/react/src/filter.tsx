@@ -75,7 +75,8 @@ export function useMapFilter(
     transport: options.transport ?? FILTER_TRANSPORT,
     debounceTime: 0,
   });
-  const { output, stop, isLoading, error } = completion;
+  const { stop, isLoading, error } = completion;
+  const output = (isLoading ? completion.preview : completion.result) ?? null;
 
   useEffect(() => {
     const created = createFilterSync(store, () => stopRef.current());

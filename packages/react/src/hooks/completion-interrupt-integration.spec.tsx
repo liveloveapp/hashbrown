@@ -73,7 +73,10 @@ function setup(
     batch: () => hook.result.current.pendingInterrupts,
     resuming: () => hook.result.current.isResuming,
     error: () => hook.result.current.error,
-    output: () => hook.result.current.output,
+    output: () =>
+      'result' in hook.result.current
+        ? (hook.result.current.result ?? null)
+        : hook.result.current.output,
     change: (next: string) => {
       input = next;
       hook.rerender({ input, threadId });

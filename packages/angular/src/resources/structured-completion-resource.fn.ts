@@ -22,13 +22,22 @@ import { structuredCompletionResourceWithMessage } from './structured-completion
  * A reference to the structured completion resource.
  *
  * @public
- * @typeParam Output - The structured completion output.
  * @typeParam State - The JSON-compatible state synchronized with the agent.
  */
 export interface StructuredCompletionResourceRef<
-  Output,
+  Schema extends s.SchemaOutput,
   State = unknown,
-> extends Resource<Output | null> {
+  Result = s.InferSchemaOutput<Schema>,
+> extends Resource<Result | null> {
+  /** Complete model JSON before transformations. */
+  readonly json: Signal<s.InferSchemaInput<Schema> | undefined>;
+  /** Latest display value, including partial results. */
+  readonly preview: Signal<s.InferPreview<Schema> | undefined>;
+  /** Value accepted by the schema. */
+  readonly result: Signal<Result | undefined>;
+  /** Validation state for the current answer. */
+  readonly validation: Signal<Chat.Validation<Result>>;
+
   /** The current interrupt batch, retained until resume is acknowledged. */
   readonly pendingInterrupts: Signal<PendingInterruptBatch | undefined>;
   /** Whether the whole resumed interaction is executing. */
@@ -134,6 +143,8 @@ export interface StructuredCompletionResourceOptions<
   Input,
   Schema extends s.SchemaOutput,
   State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
+  ValidatorInput = unknown,
 > {
   /**
    * The input to the structured completion resource.
@@ -143,6 +154,8 @@ export interface StructuredCompletionResourceOptions<
    * The schema to use for the structured completion resource.
    */
   schema: Schema;
+  /** Validate the completed Skillet value. */
+  validator?: s.ValidatorFor<Schema, Result, ValidatorInput>;
   /**
    * The system prompt to use for the structured completion resource.
    */
@@ -193,18 +206,28 @@ export interface StructuredCompletionResourceOptions<
  * @returns The structured completion resource.
  * @typeParam Input - The type of completion input.
  * @typeParam Schema - The schema that defines completion output.
- * @typeParam Output - The completion output inferred from the schema.
  * @typeParam State - The JSON-compatible state synchronized with the agent.
  */
 export function structuredCompletionResource<
   Input,
   Schema extends s.SchemaOutput,
-  Output extends s.InferSchemaOutput<Schema> = s.InferSchemaOutput<Schema>,
   State = unknown,
+  Result = s.InferSchemaOutput<Schema>,
+  ValidatorInput = unknown,
 >(
-  options: StructuredCompletionResourceOptions<Input, Schema, State>,
-): StructuredCompletionResourceRef<Output, State> {
-  return structuredCompletionResourceWithMessage<Input, Schema, Output, State>(
-    options,
-  ).ref;
+  options: StructuredCompletionResourceOptions<
+    Input,
+    Schema,
+    State,
+    Result,
+    ValidatorInput
+  >,
+): StructuredCompletionResourceRef<Schema, State, Result> {
+  return structuredCompletionResourceWithMessage<
+    Input,
+    Schema,
+    State,
+    Result,
+    ValidatorInput
+  >(options).ref;
 }

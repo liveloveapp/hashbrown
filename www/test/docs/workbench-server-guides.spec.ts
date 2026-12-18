@@ -32,3 +32,21 @@ test.each(['react', 'angular'])(
     }
   },
 );
+
+for (const provider of ['bedrock', 'ollama']) {
+  test(`${provider} server guides and npm README configure TypeScript 6 for Node`, () => {
+    const docs = ['react', 'angular'].map((sdk) =>
+      read(`${sdk}/platform/${provider}.md`),
+    );
+    const readme = readFileSync(
+      resolve(import.meta.dirname, '../../../packages', provider, 'README.md'),
+      'utf8',
+    );
+
+    for (const content of [...docs, readme]) {
+      expect(content).toContain('TypeScript 6');
+      expect(content).toContain('@types/node');
+      expect(content).toMatch(/"types":\s*\["node"\]/);
+    }
+  });
+}

@@ -1,0 +1,70 @@
+{
+  "fixtures": [
+    {
+      "match": {
+        "userMessage": "Call lookup exactly once with these arguments. {\"request\":{\"kind\":\"book\",\"id\":\"42\"}} Then answer with the returned color only.",
+        "model": "claude-opus-5-5",
+        "turnIndex": 0,
+        "hasToolResult": false
+      },
+      "response": {
+        "toolCalls": [
+          {
+            "name": "lookup",
+            "arguments": "{\"request\": {\"kind\":\"book\",\"id\":\"42\"}}",
+            "id": "toolu_01235ja4Ecd4wr7eA5AV1EAx"
+          }
+        ],
+        "usage": {
+          "input_tokens": 643,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 60
+        }
+      },
+      "recordedTimings": {
+        "ttftMs": 1331,
+        "interChunkDelaysMs": [0, 1, 0, 295, 0, 0, 0, 0, 0, 0, 0, 0],
+        "totalDurationMs": 1627
+      },
+      "metadata": {
+        "systemHash": "d52f053a",
+        "toolsHash": "b64a55c9"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "Call lookup exactly once with these arguments. {\"request\":{\"kind\":\"book\",\"id\":\"42\"}} Then answer with the returned color only.",
+        "model": "claude-opus-5-5",
+        "turnIndex": 1,
+        "hasToolResult": true
+      },
+      "response": {
+        "content": "green",
+        "usage": {
+          "input_tokens": 722,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 88
+        }
+      },
+      "recordedTimings": {
+        "ttftMs": 3949,
+        "interChunkDelaysMs": [382, 768, 0, 2, 0, 0, 0, 0, 0, 0],
+        "totalDurationMs": 5101
+      },
+      "metadata": {
+        "systemHash": "d52f053a",
+        "toolsHash": "b64a55c9"
+      }
+    }
+  ]
+}

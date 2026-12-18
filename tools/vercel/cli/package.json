@@ -1,0 +1,19 @@
+{
+  "name": "hashbrown-vercel-cli",
+  "version": "69.4.0",
+  "private": true,
+  "bin": {
+    "vercel": "vercel.mjs",
+    "vc": "vercel.mjs"
+  },
+  "optionalDependencies": {
+    "@vercel/vc-native-darwin-arm64": "69.4.0",
+    "@vercel/vc-native-darwin-x64": "69.4.0",
+    "@vercel/vc-native-linux-arm64": "69.4.0",
+    "@vercel/vc-native-linux-arm64-musl": "69.4.0",
+    "@vercel/vc-native-linux-x64": "69.4.0",
+    "@vercel/vc-native-linux-x64-musl": "69.4.0",
+    "@vercel/vc-native-win32-arm64": "69.4.0",
+    "@vercel/vc-native-win32-x64": "69.4.0"
+  }
+}

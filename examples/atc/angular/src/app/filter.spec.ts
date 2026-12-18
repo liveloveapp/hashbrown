@@ -174,7 +174,7 @@ test('the last chunk of a superseded run never lands, and the new run still appl
   await new Promise((resolve) => setTimeout(resolve, 20));
   await until(() => model.requests.length === 2);
   const kindAfterOldRun = store.getState().mapFilter?.filter.kind;
-  model.push('{"airline":"Delta","kind":null}');
+  model.push(JSON.stringify(filterOf({ airline: 'Delta' })));
   model.finish();
 
   await until(() => store.getState().mapFilter?.filter.airline === 'Delta');

@@ -14,27 +14,25 @@ const useStructuredCompletionMock = vi.mocked(
   useStructuredCompletionWithMessage,
 );
 
-const assistantMessage = (id: string, content: unknown) => ({
+const assistantMessage = (id: string, preview: unknown) => ({
   id,
   role: 'assistant' as const,
-  content,
+  preview,
+  json: undefined,
+  result: undefined,
+  validation: { status: 'idle' as const },
   toolCalls: [],
 });
 
 const mockCompletion = (
-  result: Pick<UseStructuredCompletionResult<unknown>, 'output'> &
-    Partial<Pick<UseStructuredCompletionResult<unknown>, 'state' | 'setState'>>,
-  message: ReturnType<typeof assistantMessage> | null = result.output === null
-    ? null
-    : assistantMessage('assistant-1', result.output),
+  preview: unknown,
+  options: Partial<
+    Pick<UseStructuredCompletionResult<s.SchemaOutput>, 'state' | 'setState'>
+  > = {},
+  id = 'assistant-1',
 ) =>
   useStructuredCompletionMock.mockReturnValue({
     result: {
-      lastRunResult: undefined,
-      lastRunUsage: undefined,
-      lastRunFinishReason: undefined,
-      state: undefined,
-      setState: vi.fn(),
       pendingConversationRecovery: undefined,
       resumeConversationRecovery: vi.fn(),
       recovery: { revision: 0, required: false },
@@ -44,6 +42,10 @@ const mockCompletion = (
       isResuming: false,
       resume: vi.fn(),
       stop: vi.fn(),
+      preview,
+      json: undefined,
+      result: undefined,
+      validation: { status: 'idle' },
       reload: vi.fn(),
       error: undefined,
       isLoading: false,
@@ -54,9 +56,14 @@ const mockCompletion = (
       sendingError: undefined,
       generatingError: undefined,
       exhaustedRetries: false,
-      ...result,
+      lastRunResult: undefined,
+      lastRunUsage: undefined,
+      lastRunFinishReason: undefined,
+      state: undefined,
+      setState: vi.fn(),
+      ...options,
     },
-    message,
+    message: preview === null ? null : assistantMessage(id, preview),
   });
 
 test('useUiCompletion converts structured output into rendered React elements', () => {
@@ -75,7 +82,7 @@ test('useUiCompletion converts structured output into rendered React elements', 
       },
     ],
   };
-  mockCompletion({ output: structuredOutput });
+  mockCompletion(structuredOutput);
 
   const TestButton = ({ label }: { label: string }) =>
     createElement('button', null, label);
@@ -119,7 +126,7 @@ test('useUiCompletion renders fallbacks when props are still streaming', () => {
     ],
   };
 
-  mockCompletion({ output: structuredOutput });
+  mockCompletion(structuredOutput);
 
   const TestButton = ({ label }: { label: string }) =>
     createElement('button', null, label);
@@ -160,7 +167,7 @@ test('useUiCompletion renders fallbacks when props are still streaming', () => {
 test('useUiCompletion returns null output when the structured completion is empty', () => {
   useStructuredCompletionMock.mockReset();
 
-  mockCompletion({ output: null });
+  mockCompletion(null);
 
   const TestComponent = () => createElement('div', null, 'noop');
 
@@ -186,10 +193,7 @@ test('useUiCompletion output carries the id of the assistant message behind it',
   // Arrange
   useStructuredCompletionMock.mockReset();
   const structuredOutput = { ui: [] };
-  mockCompletion(
-    { output: structuredOutput },
-    assistantMessage('assistant-42', structuredOutput),
-  );
+  mockCompletion(structuredOutput, {}, 'assistant-42');
 
   // Act
   const { result } = renderHook(() =>
@@ -221,7 +225,7 @@ test('useUiCompletion accepts UiKit inputs and renders their components', () => 
       },
     ],
   };
-  mockCompletion({ output: structuredOutput });
+  mockCompletion(structuredOutput);
 
   const UiKitButton = ({ label }: { label: string }) =>
     createElement('button', null, label);
@@ -273,7 +277,7 @@ test('useUiCompletion forwards the system prompt string unchanged', () => {
     ],
   });
 
-  mockCompletion({ output: null });
+  mockCompletion(null);
 
   // Act
   renderHook(() =>
@@ -292,7 +296,7 @@ test('useUiCompletion forwards the system prompt string unchanged', () => {
 
 test('useUiCompletion propagates thread identity without exposing persistence state', () => {
   useStructuredCompletionMock.mockReset();
-  mockCompletion({ output: null });
+  mockCompletion(null);
   const TestComponent = () => createElement('div', null, 'test');
 
   const { result } = renderHook(() =>
@@ -325,7 +329,7 @@ test('useUiCompletion forwards and returns shared agent state unchanged', () => 
   const state = { panel: 'summary' };
   const setState = vi.fn();
   useStructuredCompletionMock.mockReset();
-  mockCompletion({ output: null, state, setState });
+  mockCompletion(null, { state, setState });
 
   // Act
   const { result } = renderHook(() =>

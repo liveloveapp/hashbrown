@@ -1,3 +1,4 @@
+import { decodeToolArguments } from './tool-arguments';
 import { readToolOutcome } from './tool-outcome';
 import * as Chat from './internal_api';
 import type { Metadata, ReasoningMessage } from '@ag-ui/core';
@@ -428,13 +429,17 @@ export function toViewMessagesFromInternal(
                   ? toolCall.arguments
                   : undefined);
 
-              const toolArgsString =
-                typeof toolCall.arguments === 'string'
-                  ? toolCall.arguments
-                  : JSON.stringify(toolCall.arguments);
-
               switch (toolCall.status) {
                 case 'done': {
+                  let args;
+                  try {
+                    args =
+                      typeof toolCall.arguments === 'string'
+                        ? decodeToolArguments(toolCall.arguments, tool.schema)
+                        : toolCall.arguments;
+                  } catch {
+                    args = null;
+                  }
                   return [
                     {
                       role: 'tool',
@@ -448,9 +453,7 @@ export function toViewMessagesFromInternal(
                       ...(toolCall.metadata !== undefined
                         ? { metadata: cloneMetadata(toolCall.metadata) }
                         : {}),
-                      args: s.isHashbrownType(tool.schema)
-                        ? (resolvedArgs ?? null)
-                        : (resolvedArgs ?? JSON.parse(toolArgsString)),
+                      args,
 
                       // The internal models don't use a union, since that tends to
                       // complicate reducer logic. This is necessary to uplift our
@@ -475,9 +478,7 @@ export function toViewMessagesFromInternal(
                       ...(toolCall.metadata !== undefined
                         ? { metadata: cloneMetadata(toolCall.metadata) }
                         : {}),
-                      args: s.isHashbrownType(tool.schema)
-                        ? (resolvedArgs ?? null)
-                        : (resolvedArgs ?? null),
+                      args: resolvedArgs ?? null,
                     },
                   ];
                 }

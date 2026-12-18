@@ -304,8 +304,8 @@ if (sourceComplete && parsed && !${ref}parser.error${read}) {
 })();`),
         parse: example(
           `if (origin.revision !== revision) return;
-const plan = message.content;`,
-          'message.content',
+const plan = message.preview;`,
+          'message.preview',
         ),
         render: template(
           react,

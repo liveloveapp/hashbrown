@@ -155,7 +155,7 @@ The default remains API key; token modes require HTTPS and do not require a key.
 `AzureCliCredential` with a ten-second process timeout. Managed identity uses only
 the selected system-assigned identity or `ManagedIdentityClientId`. Unknown/mismatched
 configuration fails before credential construction, and credential failure never
-falls back to a key. The explicitly pinned Azure.Core 1.63.0 supplies Azure.Identity
+falls back to a key. The explicitly pinned Azure.Core 1.65.1 supplies Azure.Identity
 credential classes and the native System.ClientModel token bridge.
 
 Native probes exercise actual SDK requests through a test-only logical-HTTPS
@@ -286,16 +286,24 @@ unintended combination.
 
 | Dependency                                  | Version                 |
 | ------------------------------------------- | ----------------------- |
-| .NET SDK                                    | 10.0.402                |
-| Microsoft.Agents.AI.Hosting.AGUI.AspNetCore | 1.26.0-preview.261023.1 |
-| Microsoft.Agents.AI                         | 1.26.0                  |
+| .NET SDK                                    | 10.0.405                |
+| Microsoft.Agents.AI.Hosting.AGUI.AspNetCore | 1.27.0-preview.261030.1 |
+| Microsoft.Agents.AI                         | 1.27.0                  |
 | AGUI.Abstractions / AGUI.Server             | 1.0.1                   |
-| Microsoft.Extensions.AI.OpenAI              | 10.10.1                 |
+| Microsoft.Extensions.AI.OpenAI              | 10.11.1                 |
 | OpenAI                                      | 2.14.0                  |
 | Azure.AI.OpenAI                             | 2.1.0                   |
-| Azure.Core                                  | 1.63.0                  |
-| Npgsql                                      | 10.0.3                  |
+| Azure.Core                                  | 1.65.1                  |
+| Npgsql                                      | 10.0.4                  |
 | PostgreSQL executable reference             | 18                      |
+
+Keep OpenAI at 2.14.0 with Microsoft.Extensions.AI.OpenAI 10.11.1. With OpenAI
+2.15.0 the adapter throws `MissingMethodException` on the first Responses stream.
+Agent Framework 1.28 also brings in Microsoft.Extensions.AI 10.11, which changes
+the text of declined and cancelled tool results. Our journal checks those exact
+values during recovery. Before updating either dependency, run the mixed approval
+cases in `tests/candidate-native-evidence.spec.ts` for OpenAI and Azure and
+verify recovery against the published package.
 
 Responses is the recommended new-application path. Trusted `ModelApi=responses|chat-completions` selects the native client; omission in `ProviderFactory` preserves Chat Completions compatibility. Both providers use the pinned OpenAI Responses client and MEAI adapter. Responses runs explicitly disable storage, conversation IDs, continuation tokens and background mode; all canonical input and tool-call/output pairs remain application-owned.
 
@@ -437,7 +445,7 @@ candidate root's `browser-reports`, or `HASHBROWN_PACKAGE_EVIDENCE_DIRECTORY`.
 ## Package installation and documentation qualification
 
 [`Hashbrown.AspNetCore` version `0.1.0-preview.1`](https://www.nuget.org/packages/Hashbrown.AspNetCore/0.1.0-preview.1)
-is available from NuGet.org, targets .NET 10 (SDK 10.0.402), and uses namespace
+is available from NuGet.org, targets .NET 10 (SDK 10.0.405), and uses namespace
 `Hashbrown.AspNetCore`. Use one exact `PackageReference`
 (`Version="[0.1.0-preview.1]"`); rely on the nuspec for dependencies. Create and
 commit the application lockfile, then use locked restore:
@@ -491,7 +499,10 @@ separate qualification step. Baseline and candidate descriptors remain distinct
 and are verified again after execution. All substeps must succeed before the
 existing upgrade phase can pass; failure receipts remain in its private evidence.
 
-Historical helper execution requires the original SDK 10.0.402 on PATH. The
+The historical preview.1 helper needs SDK 10.0.402 in a separate installation.
+Set `HASHBROWN_HISTORICAL_DOTNET_ROOT` to its absolute installation directory
+when running package acceptance. Keep the current SDK on PATH. Only the
+historical helper uses the older installation. The
 producer's already-installed TypeScript 6.0.3 is copied as physical tooling files;
 the standalone npm consumer still runs its own exact-lock registry installation.
 The archive fixtures and provenance are documented in

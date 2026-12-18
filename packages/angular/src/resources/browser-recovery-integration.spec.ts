@@ -279,13 +279,13 @@ test('all seven Angular results expose the exact public browser recovery contrac
     RecoveryProjection<ChatResourceRef<Chat.AnyTool>>
   >().toEqualTypeOf<RecoveryContract>();
   expectTypeOf<
-    RecoveryProjection<StructuredChatResourceRef<unknown, Chat.AnyTool>>
+    RecoveryProjection<StructuredChatResourceRef<typeof schema, Chat.AnyTool>>
   >().toEqualTypeOf<RecoveryContract>();
   expectTypeOf<
     RecoveryProjection<CompletionResourceRef>
   >().toEqualTypeOf<RecoveryContract>();
   expectTypeOf<
-    RecoveryProjection<StructuredCompletionResourceRef<unknown>>
+    RecoveryProjection<StructuredCompletionResourceRef<typeof schema>>
   >().toEqualTypeOf<RecoveryContract>();
   expectTypeOf<
     RecoveryProjection<
@@ -835,11 +835,9 @@ test('chat Resource keeps independent recovery signals behind a genuine HTTP409 
 
     expect(resource.hasValue()).toBe(true);
     expect(resource.status()).toBe('resolved');
-    expect(adopted.map((message) => message.id)).toEqual([
-      'original-user',
-      'original-assistant',
-      'completed-answer',
-    ]);
+    expect(
+      adopted.map((message) => ('id' in message ? message.id : undefined)),
+    ).toEqual(['original-user', 'original-assistant', 'completed-answer']);
     expect(adopted[0]).toEqual({
       id: 'original-user',
       role: 'user',
@@ -895,4 +893,54 @@ test('chat Resource keeps independent recovery signals behind a genuine HTTP409 
   } finally {
     TestBed.resetTestingModule();
   }
+});
+
+test('revalidating an earlier answer leaves recovered browser calls inert', async () => {
+  const control = controlledTransport(false);
+  const handler = vi.fn(async () => 'must not replay');
+  const validate = vi.fn();
+  const checked = s.custom({ schema, validate });
+  const tools = [
+    {
+      name: 'save',
+      description: 'save',
+      schema: s.object('args', { value: s.number('value') }),
+      handler,
+    },
+  ];
+  const retained = snapshot(false);
+  const history = {
+    ...retained,
+    messages: [
+      retained.messages[0],
+      { role: 'user' as const, id: 'earlier', content: 'Ask' },
+      { role: 'assistant' as const, id: 'answer', content: '{"answer":"ok"}' },
+      ...retained.messages.slice(1),
+    ],
+  };
+  TestBed.configureTestingModule({
+    providers: [provideHashbrown({ baseUrl: '/chat' })],
+  });
+  const chat = TestBed.runInInjectionContext(() =>
+    structuredChatResource({
+      schema: checked,
+      system: 'trusted',
+      tools,
+      transport: control.transport,
+    }),
+  );
+
+  chat.restoreConversation(history, {
+    expectedRevision: chat.recovery().revision,
+  });
+  const pending = requirePending(chat.pendingConversationRecovery());
+  await expect(chat.validateMessage('original-assistant')).rejects.toThrow(
+    /completed/,
+  );
+  await chat.validateMessage('answer');
+
+  expect(validate).toHaveBeenCalledTimes(1);
+  expect(chat.pendingConversationRecovery()).toBe(pending);
+  expect(handler).not.toHaveBeenCalled();
+  expect(control.requests).toHaveLength(0);
 });

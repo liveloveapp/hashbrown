@@ -3,6 +3,7 @@ import type {
   Chat,
   PendingConversationRecovery,
   ResumeConversationRecoveryOptions,
+  s,
 } from '@hashbrownai/core';
 import type { Signal } from '@angular/core';
 import type * as React from '@hashbrownai/react';
@@ -16,19 +17,20 @@ type Assert<T extends true> = T;
 type IsAny<T> = 0 extends 1 & T ? true : false;
 type Pending = PendingConversationRecovery | undefined;
 type Command = (options: ResumeConversationRecoveryOptions) => void;
+type TitleSchema = s.ObjectType<{ title: s.StringType }>;
 type ReactResults = [
   React.UseChatResult<Chat.AnyTool>,
   React.UseCompletionResult,
-  React.UseStructuredChatResult<{ title: string }, Chat.AnyTool>,
-  React.UseStructuredCompletionResult<{ title: string }>,
+  React.UseStructuredChatResult<TitleSchema, Chat.AnyTool>,
+  React.UseStructuredCompletionResult<TitleSchema>,
   React.UiChatResult<Chat.AnyTool>,
   React.UseUiCompletionResult<Chat.AnyTool>,
 ];
 type AngularResults = [
   Angular.ChatResourceRef<Chat.AnyTool>,
   Angular.CompletionResourceRef,
-  Angular.StructuredChatResourceRef<{ title: string }, Chat.AnyTool>,
-  Angular.StructuredCompletionResourceRef<{ title: string }>,
+  Angular.StructuredChatResourceRef<TitleSchema, Chat.AnyTool>,
+  Angular.StructuredCompletionResourceRef<TitleSchema>,
   Angular.UiChatResourceRef<Chat.AnyTool>,
   Angular.UiCompletionResourceRef<Chat.AnyTool>,
 ];

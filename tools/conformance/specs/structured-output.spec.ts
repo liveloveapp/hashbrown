@@ -79,3 +79,47 @@ test('streams structured output progressively', async ({ page, aimock }) => {
   expect(input).not.toHaveProperty('responseSchema');
   await hygiene.assertClean();
 });
+
+test('U05 the completed tag replaces the provisional preview and only the final result is transformed', async ({
+  page,
+  aimock,
+}) => {
+  const captured: HashbrownRunInput[] = [];
+  const hygiene = await openScenario(page, aimock, {
+    scenario: 'union',
+    register: () =>
+      registerRunFixture(
+        aimock.aguiMock,
+        captured,
+        () => true,
+        (input) =>
+          createTextRunEvents(input, 'union-answer', [
+            '{"request":{"id":"0042","kind":"book',
+            'ing"',
+            '}}',
+          ]),
+        750,
+      ),
+  });
+
+  await page.getByTestId('send').click();
+
+  await expect(page.getByTestId('preview')).toHaveText('book 0042');
+  await expect(page.getByTestId('result')).toBeEmpty();
+  await expect(page.getByTestId('preview')).toHaveText('booking 0042');
+  await expect(page.getByTestId('result')).toHaveText('42');
+  await expect(page.getByTestId('json')).toHaveText('0042');
+  expect(captured).toHaveLength(1);
+  expect(captured[0].forwardedProps?.hashbrown?.responseSchema).toMatchObject({
+    type: 'object',
+    properties: {
+      request: {
+        anyOf: [
+          { properties: { kind: { const: 'book' } } },
+          { properties: { kind: { const: 'booking' } } },
+        ],
+      },
+    },
+  });
+  await hygiene.assertClean();
+});

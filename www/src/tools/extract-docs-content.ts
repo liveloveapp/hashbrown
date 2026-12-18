@@ -30,7 +30,7 @@ import {
   MinimizedApiPackageReport,
   MinimizedApiReport,
 } from './api-report.models';
-import { isPrivateCoreDiagnostic } from './doc-diagnostics';
+import { recordPrivateCoreDiagnostic } from '@hashbrownai-internal/core-diagnostics';
 import { resetReferenceOutput } from './reference-output';
 import { filterPublicApiMembers } from './public-api-members';
 
@@ -132,20 +132,8 @@ function createApiReport(pkg: ApiPackage, coreEntry: string) {
   const internals: string[] = [];
   const extractorResult = Extractor.invoke(config, {
     messageCallback(message) {
-      if (pkg.alias !== 'core' || !message.sourceFilePath) return;
-      const file = path
-        .relative(
-          path.join(MONOREPO_ROOT, 'packages/core/src'),
-          message.sourceFilePath,
-        )
-        .split(path.sep)
-        .join('/');
-      const name =
-        message.properties.exportName ??
-        /^The symbol "([^"]+)"/.exec(message.text)?.[1];
-      if (name && isPrivateCoreDiagnostic(message.messageId, name, file)) {
-        internals.push(message.formatMessageWithLocation(MONOREPO_ROOT));
-        message.handled = true;
+      if (pkg.alias === 'core') {
+        recordPrivateCoreDiagnostic(message, MONOREPO_ROOT, internals);
       }
     },
     localBuild: true,
