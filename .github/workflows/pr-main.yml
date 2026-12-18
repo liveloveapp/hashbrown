@@ -469,7 +469,7 @@ jobs:
         run: *start-postgres
 
       - name: Run fresh candidate isolation and cold recovery shard
-        run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery" --shard=${{ matrix.shard }}/8
+        run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery" --shard=${{ matrix.shard }}/8 --parallel-preparation
 
       - name: Upload allowlisted candidate cold evidence
         if: always()

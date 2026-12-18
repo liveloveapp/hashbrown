@@ -298,3 +298,43 @@ for(const invalid of [{...row,status:'skipped'},{...row,results:[]},{...row,resu
 
   expect(result.trim()).toBe('passed');
 });
+
+test('parallel archive preparation drains both producers before isolation or cleanup and preserves both failures', () => {
+  const result = probe(`
+for (const failed of [[],['npm'],['nuget'],['npm','nuget']]) {
+ const calls=[],finished=[];
+ const evidenceDirectory=path.join(root,'parallel-'+failed.join('-'));
+ let release;
+ const both = new Promise(resolve=>{release=resolve;});
+ const errors=failed.map(name=>new Error(name));
+ const isolationError=new Error('isolation sentinel');
+ await assert.rejects(subject.runCandidateCi({evidenceDirectory,shard:'1/8',parallelPreparation:true},{
+  executePhase:async phase=>{
+    calls.push(phase.name);
+    if(phase.name==='isolation'){
+      assert.deepEqual([...finished].sort(),['npm','nuget']);
+      throw isolationError;
+    }
+    if(calls.length===2)release();
+    await both;
+    if(phase.name==='nuget')await new Promise(resolve=>setImmediate(resolve));
+    finished.push(phase.name);
+    if(failed.includes(phase.name))throw errors[failed.indexOf(phase.name)];
+    return 0;
+  },
+  exportEvidence:async()=>{assert.deepEqual([...finished].sort(),['npm','nuget']);calls.push('export');return [];},
+  cleanup:async context=>{calls.push('cleanup');await fs.rm(context.ownedRoot,{recursive:true,force:true});},
+ }),error=>{
+    assert.deepEqual(error.errors,failed.length ? errors : [isolationError]);
+    return true;
+ });
+ const phases=failed.length?['npm','nuget']:['npm','nuget','isolation'];
+ assert.deepEqual(calls,[...phases,'export','cleanup']);
+ const report=JSON.parse(await fs.readFile(path.join(evidenceDirectory,'ci-summary.json'),'utf8'));
+ assert.equal(report.status,'failed');
+ assert.deepEqual(report.phases.map(p=>p.name),phases);
+}
+`);
+
+  expect(result.trim()).toBe('passed');
+});

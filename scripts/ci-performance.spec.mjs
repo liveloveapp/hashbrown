@@ -93,3 +93,28 @@ test('full runs include website, package and both browser lanes and report cold 
   assert.equal(actual.coldRange, '60–120');
   assert.equal(measure(run, jobs.slice(1)).full, false);
 });
+
+test('report separates the worst wait for a runner after planning from later dependent jobs', () => {
+  const start = '2026-01-01T01:00:00Z';
+  const end = '2026-01-01T01:20:00Z';
+  const jobs = [
+    'Select affected checks',
+    'Validate affected projects (website)',
+    '.NET candidate cold recovery (1)',
+    'Production / production / www',
+  ].map((name, i) => ({
+    name,
+    started_at: [
+      start,
+      '2026-01-01T01:07:00Z',
+      '2026-01-01T01:01:10Z',
+      '2026-01-01T01:16:00Z',
+    ][i],
+    completed_at: i ? end : '2026-01-01T01:01:00Z',
+  }));
+
+  const measured = measure({ created_at: start, updated_at: end }, jobs);
+
+  assert.equal(measured.startDelay, 360);
+  assert.equal(measured.elapsed, 1200);
+});

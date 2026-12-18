@@ -587,7 +587,8 @@ the 54-case published-package live record above.
 
 The full local targets keep their original scope. CI runs six source browser
 shards and eight independent cold recovery shards. Each cold runner builds fresh
-archives and repeats all isolation checks and the observer control. It owns one
+npm and NuGet archives concurrently. Both must pass before isolation checks
+and the observer control. Each runner owns one
 framework, provider and model API combination. Each runner has its own
 database and one Playwright worker with zero retries.
 
@@ -607,7 +608,8 @@ sync when moving a slow fixture.
 The CI performance workflow compares the latest run with recent runs for the
 same event. It tracks up to 20 full runs among the latest 50, including the
 number green under 15 minutes and successful median and p90 elapsed times.
-It includes queueing, deployments, the range of cold recovery durations,
+It includes queueing, the longest wait for a runner after planning,
+deployments, the range of cold recovery durations,
 aggregate runner time, dependency installation and cache restores. Check both elapsed time and runner minutes
 when adjusting concurrency. The report uses read-only Actions metadata and runs
 after CI completes.
