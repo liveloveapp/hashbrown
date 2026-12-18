@@ -250,10 +250,12 @@ try {
             await expect(region).toBeFocused();
             await page.keyboard.press('ArrowRight');
             await expect
-              .poll(() => region.evaluate((el) => el.scrollLeft), {
-                intervals: [16, 32, 64, 100],
-              })
-              .toBeGreaterThan(0);
+              .poll(() => region.evaluate((el) => el.scrollLeft))
+              .toBe(Math.min(40, maxScroll));
+            await page.keyboard.press('ArrowLeft');
+            await expect
+              .poll(() => region.evaluate((el) => el.scrollLeft))
+              .toBe(0);
             await region.evaluate((el) => {
               el.scrollLeft = el.scrollWidth;
             });

@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { publishedArguments } from './run.mjs';
 import { prepareRoles } from './roles.mjs';
@@ -195,6 +196,105 @@ export function lockedDependencies(lock) {
   );
 }
 
+const transientDownloadCodes = new Set([
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'EAI_AGAIN',
+  'ETIMEDOUT',
+  'EPIPE',
+  'UND_ERR_SOCKET',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT',
+]);
+
+/** Only repeat transient transport failures within the original deadline for one locked package. */
+async function fetchSeed(url, id) {
+  const signal = AbortSignal.timeout(30_000);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(url, {
+        signal,
+        redirect: 'error',
+        credentials: 'omit',
+      });
+      if (response.status !== 200) {
+        await response.body?.cancel();
+        const error = new Error('HTTP ' + response.status);
+        if (
+          [408, 502, 503, 504].includes(response.status) &&
+          !response.headers.has('retry-after')
+        )
+          error.code = 'TEMPORARY_HTTP';
+        throw error;
+      }
+
+      // Discard all partial bytes on a socket failure. Only the complete
+      // response reaches the exclusive write and canonical NuGet verifier.
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of response.body) {
+        size += chunk.length;
+        assert.ok(
+          size <= 64 * 1024 * 1024,
+          'Dependency download exceeds bound',
+        );
+        chunks.push(chunk);
+      }
+      return Buffer.concat(chunks);
+    } catch (error) {
+      const code = error.cause?.code ?? error.code;
+      const transient =
+        transientDownloadCodes.has(code) || code === 'TEMPORARY_HTTP';
+      if (!transient || signal.aborted || attempt >= 3) {
+        const reason = transientDownloadCodes.has(code) ? code : error.message;
+        throw new Error(
+          `Approved dependency download failed: ${id} (attempt ${attempt}, ${reason})`,
+          { cause: error },
+        );
+      }
+      await delay(250 * attempt, undefined, { signal });
+    }
+  }
+}
+
+/** Read only lock-selected dependencies. Drain each bounded batch and preserve path order for hash verification. */
+export async function dependencySeeds(closure, seedDirectory, cache) {
+  const seed = async (item) => {
+    const id = item.id.toLowerCase();
+    const version = item.version.toLowerCase();
+    const name = `${id}.${version}.nupkg`;
+    const cached = cache && path.join(cache, id, version, name);
+    if (
+      cached &&
+      (await fs.stat(cached).then(
+        (stat) => stat.isFile(),
+        () => false,
+      ))
+    )
+      return cached;
+
+    const url = `https://api.nuget.org/v3-flatcontainer/${id}/${version}/${name}`;
+    const bytes = await fetchSeed(url, item.id);
+    const destination = path.join(seedDirectory, name);
+    await fs.writeFile(destination, bytes, { flag: 'wx' });
+    return destination;
+  };
+
+  const paths = [];
+  const parallelism = 4;
+  for (let i = 0; i < closure.length; i += parallelism) {
+    const results = await Promise.allSettled(
+      closure.slice(i, i + parallelism).map(seed),
+    );
+    for (const result of results) {
+      if (result.status === 'rejected') throw result.reason;
+      paths.push(result.value);
+    }
+  }
+  return paths;
+}
+
 /** Seeds an isolated feed using the selected host's own lockfile and canonical NuGet hashes. */
 export async function prepareDependencyFeed(root, environment, closure) {
   const cache = process.env.NUGET_PACKAGES;
@@ -228,48 +328,7 @@ export async function prepareDependencyFeed(root, environment, closure) {
   );
   const seedDirectory = path.join(root, 'seed-downloads');
   await fs.mkdir(seedDirectory);
-  const seedPaths = [];
-  for (const item of closure) {
-    const name = `${item.id.toLowerCase()}.${item.version.toLowerCase()}.nupkg`;
-    const cached =
-      cache &&
-      path.join(cache, item.id.toLowerCase(), item.version.toLowerCase(), name);
-    if (
-      cached &&
-      (await fs.stat(cached).then(
-        (stat) => stat.isFile(),
-        () => false,
-      ))
-    )
-      seedPaths.push(cached);
-    else {
-      const url = `https://api.nuget.org/v3-flatcontainer/${item.id.toLowerCase()}/${item.version.toLowerCase()}/${name}`;
-      const response = await fetch(url, {
-        signal: AbortSignal.timeout(30_000),
-        redirect: 'error',
-        credentials: 'omit',
-      });
-      assert.equal(
-        response.status,
-        200,
-        `Approved dependency download failed: ${item.id}`,
-      );
-      const chunks = [];
-      let size = 0;
-      for await (const chunk of response.body) {
-        size += chunk.length;
-        assert.ok(
-          size <= 64 * 1024 * 1024,
-          'Dependency download exceeds bound',
-        );
-        chunks.push(chunk);
-      }
-      const bytes = Buffer.concat(chunks);
-      const destination = path.join(seedDirectory, name);
-      await fs.writeFile(destination, bytes, { flag: 'wx' });
-      seedPaths.push(destination);
-    }
-  }
+  const seedPaths = await dependencySeeds(closure, seedDirectory, cache);
   const hashOutput = await run(
     'dotnet',
     [

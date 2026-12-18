@@ -1326,3 +1326,113 @@ try {
 
   expect(result.trim()).toBe('passed');
 });
+
+/** Exercise the real feed loader with a disposable empty seed directory and no external network. */
+function checkSeedDownloads(body: string) {
+  const script = `
+  import assert from 'node:assert/strict';
+  import fs from 'node:fs/promises';
+  import os from 'node:os';
+  import path from 'node:path';
+  const { dependencySeeds } = await import('./tools/conformance/dotnet/nuget-consumer/prepare.mjs');
+  const root = await fs.mkdtemp(path.join(os.tmpdir(),'locked-feed-'));
+  const closure = Array.from({length:9},(_,i)=>({id:'Package'+i,version:'1.0.0'}));
+  try { ${body} } finally { await fs.rm(root,{recursive:true,force:true}); }
+  `;
+
+  execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    timeout: 15000,
+  });
+}
+
+test('locked downloads overlap within a fixed bound and preserve lock order and cache provenance', () => {
+  checkSeedDownloads(`
+    let active=0, peak=0, calls=0;
+    globalThis.fetch=async(url,options)=>{
+      assert.equal(options.redirect,'error');
+      assert.equal(options.credentials,'omit');
+      assert.ok(options.signal instanceof AbortSignal);
+      assert.ok(url.startsWith('https://api.nuget.org/v3-flatcontainer/'));
+      calls++;
+      peak=Math.max(peak,++active);
+      await new Promise(r=>setTimeout(r,url.includes('package0')?30:2));
+      active--;
+      return new Response(path.basename(url));
+    };
+    const cached=path.join(root,'packages/package1/1.0.0/package1.1.0.0.nupkg');
+    await fs.mkdir(path.dirname(cached),{recursive:true});
+    await fs.writeFile(cached,path.basename(cached));
+
+    const files=await dependencySeeds(closure,root,path.join(root,'packages'));
+
+    assert.equal(peak,4);
+    assert.equal(calls,8);
+    assert.equal(files[1],cached);
+    for(const [i,file] of files.entries())assert.equal(await fs.readFile(file,'utf8'),'package'+i+'.1.0.0.nupkg');
+  `);
+});
+
+test('a reset or unavailable NuGet service restarts only the affected download before any partial file is written', () => {
+  checkSeedDownloads(`
+    let calls=0;
+    globalThis.fetch=async()=>{
+      calls++;
+      assert.deepEqual(await fs.readdir(root),[]);
+      if(calls===1)throw new TypeError('fetch failed',{cause:{code:'ECONNRESET'}});
+      if(calls===2)return new Response('not the package',{status:503});
+      return new Response('complete package');
+    };
+
+    const files=await dependencySeeds(closure.slice(0,1),root);
+
+    assert.equal(calls,3);
+    assert.equal(await fs.readFile(files[0],'utf8'),'complete package');
+  `);
+});
+
+test('permanent failures and exhausted transport retries drain peers without starting the next batch', () => {
+  checkSeedDownloads(`
+    for(const [failure,attempts] of [[404,1],[302,1],['CERT_HAS_EXPIRED',1],['UND_ERR_SOCKET',3]]){
+      let calls=0,finished=0;
+      const directory=await fs.mkdtemp(path.join(root,'failure-'));
+      globalThis.fetch=async url=>{
+        if(!url.includes('package0')){
+          await new Promise(r=>setTimeout(r,15));
+          finished++;
+          return new Response('peer');
+        }
+        calls++;
+        if(typeof failure==='number')return new Response(null,{status:failure});
+        throw new TypeError('fetch failed',{cause:{code:failure}});
+      };
+
+      await assert.rejects(dependencySeeds(closure,directory),/Package0/);
+
+      assert.equal(calls,attempts);
+      assert.equal(finished,3);
+      assert.equal((await fs.readdir(directory)).length,3);
+    }
+  `);
+});
+
+test('a broken response stream cannot leave bytes in a later attempt or overwrite a seeded file', () => {
+  checkSeedDownloads(`
+    let requests=0;
+    globalThis.fetch=async()=>{
+      if(++requests===1)return {
+        status:200,
+        body:(async function*(){
+          yield Buffer.from('partial');
+          throw Object.assign(new Error('socket closed'),{code:'UND_ERR_SOCKET'});
+        })(),
+      };
+      return new Response(requests===2?'clean':'replacement');
+    };
+
+    const [file]=await dependencySeeds(closure.slice(0,1),root);
+    await assert.rejects(dependencySeeds(closure.slice(0,1),root),{code:'EEXIST'});
+
+    assert.equal(requests,3);
+    assert.equal(await fs.readFile(file,'utf8'),'clean');
+  `);
+});

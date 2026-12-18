@@ -76,3 +76,56 @@ test('the inline viewport signals hydration only after overflow measurement and 
     vi.unstubAllGlobals();
   }
 });
+
+test('the first unmodified horizontal arrow moves a focused overflowing diagram exactly once', () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+  try {
+    const view = render(
+      <DiagramFrame
+        id="arrows"
+        title="Title"
+        caption="Caption"
+        description="Description"
+      >
+        <svg />
+      </DiagramFrame>,
+    );
+    const region = view.getByRole('region');
+    Object.defineProperty(region, 'clientWidth', { value: 286 });
+    Object.defineProperty(region, 'scrollWidth', {
+      value: 740,
+      configurable: true,
+    });
+    region.focus();
+
+    const first = fireEvent.keyDown(region, { key: 'ArrowRight' });
+
+    expect(first).toBe(false);
+    expect(region.scrollLeft).toBe(40);
+    for (const modifiers of [
+      { altKey: true },
+      { ctrlKey: true },
+      { shiftKey: true },
+      { metaKey: true },
+    ])
+      expect(
+        fireEvent.keyDown(region, { key: 'ArrowRight', ...modifiers }),
+      ).toBe(true);
+    expect(fireEvent.keyDown(region, { key: 'ArrowDown' })).toBe(true);
+    expect(region.scrollLeft).toBe(40);
+    expect(fireEvent.keyDown(region, { key: 'ArrowLeft' })).toBe(false);
+    expect(region.scrollLeft).toBe(0);
+    Object.defineProperty(region, 'scrollWidth', { value: 286 });
+    expect(fireEvent.keyDown(region, { key: 'ArrowRight' })).toBe(true);
+    expect(region.scrollLeft).toBe(0);
+  } finally {
+    cleanup();
+    vi.unstubAllGlobals();
+  }
+});
