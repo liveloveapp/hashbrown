@@ -141,6 +141,7 @@
       "{projectRoot}/tests/native-approval-admission.spec.ts",
       "{projectRoot}/tests/native-approval-decisions.spec.ts",
       "{projectRoot}/tests/native-approval-durability.spec.ts",
+      "{projectRoot}/tests/native-approval-fences.spec.ts",
       "{projectRoot}/tests/native-approval-host.spec.ts",
       "{projectRoot}/tests/native-approval-publication.spec.ts",
       "{projectRoot}/tests/native-approval-store.spec.ts",

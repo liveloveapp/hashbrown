@@ -44,3 +44,35 @@ test('Tab wraps from the text alternative to Close and Shift+Tab returns to the 
     cleanup();
   }
 });
+
+test('the inline viewport signals hydration only after overflow measurement and clears it on detach', () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+  try {
+    const view = render(
+      <DiagramFrame
+        id="scroll"
+        title="Title"
+        caption="Caption"
+        description="Description"
+      >
+        <svg />
+      </DiagramFrame>,
+    );
+    const viewport = view.getByRole('region');
+
+    const ready = viewport.dataset.diagramReady;
+    view.unmount();
+
+    expect(ready).toBe('true');
+    expect(viewport.hasAttribute('data-diagram-ready')).toBe(false);
+  } finally {
+    cleanup();
+    vi.unstubAllGlobals();
+  }
+});

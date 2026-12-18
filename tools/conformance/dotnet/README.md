@@ -593,6 +593,9 @@ checkout copies with separate databases, consumer roots, reports and uploads.
 Each shard owns one framework, provider and model API combination and
 uses one Playwright worker with zero retries. Both shards must finish
 successfully. A retry must provide both uploads from the new job window.
+The standalone browser and inventory checkouts exclude only the recorded MP4
+and WebM documentation videos. Website validation still uses the full checkout.
+Every isolation check reads fresh file contents and checks the physical paths.
 
 The inventory job checks the uploaded results against an unfiltered Playwright
 listing and the complete candidate manifest. Its summary shows preparation and
@@ -600,12 +603,17 @@ browser times and the slowest journey on each shard. A partial run cannot
 satisfy PR Gate. Use the numbered artifacts for diagnosis.
 
 The runtime Jest suite has separate Nx cache keys for the projects, approval,
-recovery and sessions partitions. The runtime runner builds once, then runs
-approval, recovery and sessions concurrently with separate PostgreSQL
-databases. All three must pass. New files in the runtime inventory default to
-the projects runner. It must finish runtime before package tests, so budget
-for both when balancing the lanes. Keep the ownership test and the balance in
-sync when moving a slow fixture.
+recovery, sessions and handoff partitions. The runtime runner builds once,
+then runs approval, recovery and sessions concurrently with separate
+PostgreSQL databases. The starter runner runs handoff after its own checks.
+When the graph has no starter, the runtime runner owns all four partitions.
+Handoff covers the decision fences, split producer and server identity. The
+owner and peer can start together after the initial process exits. All the
+original termination and replay assertions still apply.
+
+New runtime files default to the projects runner. It must finish its runtime
+tests before package tests. Include both when balancing that runner and keep
+the partition ownership tests in sync.
 
 The CI performance workflow compares the latest run with recent runs for the
 same event. It tracks up to 20 full runs among the latest 50, including the

@@ -292,7 +292,9 @@ test('runtime lanes partition every source spec exactly once with isolated Nx ke
 
   const groups = lanes
     .flatMap((lane: string) =>
-      lane === 'runtime' ? ['approval', 'recovery', 'sessions'] : [lane],
+      lane === 'runtime'
+        ? ['approval', 'recovery', 'sessions', 'handoff']
+        : [lane],
     )
     .map((lane: string) => runtimeFiles(lane));
 

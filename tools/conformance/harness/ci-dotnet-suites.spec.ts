@@ -75,7 +75,7 @@ const runtimeConfig = (partition = '') =>
   );
 
 test('the configured runtime partitions together select the exact unfiltered Jest inventory', () => {
-  const lanes = ['projects', 'approval', 'recovery', 'sessions'];
+  const lanes = ['projects', 'approval', 'recovery', 'sessions', 'handoff'];
 
   const selected = lanes.flatMap((lane) => runtimeConfig(lane).testMatch);
 
@@ -160,6 +160,11 @@ test('PR and full acceptance require the published wrapper within the unchanged 
 test('the longest runtime fixtures have dedicated capacity before package checks', () => {
   const groups = {
     approval: ['native-approval-durability'],
+    handoff: [
+      'native-approval-fences',
+      'candidate-split-producer',
+      'server-identity',
+    ],
     projects: ['live-approval-journal', 'recovery-observer', 'live-fixture'],
     recovery: [
       'native-browser-recovery-held-results',
@@ -167,7 +172,6 @@ test('the longest runtime fixtures have dedicated capacity before package checks
       'responses-recovery-native',
     ],
     sessions: [
-      'server-identity',
       'responses-contract',
       'pending-interrupts',
       'interrupt-resume',

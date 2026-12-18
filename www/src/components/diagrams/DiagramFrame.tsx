@@ -31,7 +31,12 @@ export function DiagramFrame({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(region);
-    return () => observer.disconnect();
+    // SSR exposes the controls before the frame can handle keyboard input.
+    region.dataset.diagramReady = 'true';
+    return () => {
+      observer.disconnect();
+      delete region.dataset.diagramReady;
+    };
   }, []);
   function open() {
     setExpanded(true);

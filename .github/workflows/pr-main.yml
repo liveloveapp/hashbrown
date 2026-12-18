@@ -304,6 +304,8 @@ jobs:
 
       - name: Validate runtime partitions
         if: matrix.lane == 'runtime'
+        env:
+          HAS_STARTER: ${{ contains(fromJSON(needs.plan.outputs.lanes), 'starter') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -311,6 +313,9 @@ jobs:
           # partition keeps its own database, Jest process and Nx cache key.
           npx nx build dotnet-conformance
           partitions=(approval recovery sessions)
+          if [[ "$HAS_STARTER" != true ]]; then
+            partitions+=(handoff)
+          fi
           for partition in "${partitions[@]}"; do
             docker exec hashbrown-postgres createdb -U postgres "runtime_$partition"
           done
@@ -335,6 +340,19 @@ jobs:
           set -euo pipefail
           npx nx lint-candidate dotnet-starter -- --metadata="$HASHBROWN_STARTER_METADATA"
           npx nx smoke dotnet-starter -- --metadata="$HASHBROWN_STARTER_METADATA"
+
+      # Run after the starter's own consumers finish. When starter is absent
+      # the runtime job above owns this partition instead.
+      - name: Validate runtime handoff
+        if: matrix.lane == 'starter' && contains(fromJSON(needs.plan.outputs.lanes), 'runtime')
+        env:
+          HASHBROWN_RUNTIME_PARTITION: handoff
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec hashbrown-postgres createdb -U postgres runtime_handoff
+          DOTNET_TEST_POSTGRES="${DOTNET_TEST_POSTGRES%Database=postgres}Database=runtime_handoff" \
+            npx nx test-runtime dotnet-conformance
 
       - name: Run affected conformance suites
         if: matrix.lane == 'examples'
@@ -493,6 +511,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # Keep the complete source and test tree. The standalone .NET
+          # browser jobs never serve the website's recorded videos.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/www/public/video/docs/*.mp4
+            !/www/public/video/docs/*.webm
       - *node
       - *npm-hit
       - *install
