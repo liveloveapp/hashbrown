@@ -1173,7 +1173,7 @@ test('a failed dependency install or database startup fails the joint setup afte
   }
 });
 
-test('production reuses only Next compiler state from validation on the same revision', () => {
+test('production reuses only compatible Next compiler state and prefers the exact revision', () => {
   const validation = readWorkflow('pr-main').jobs.validation.steps;
   const deploy = readWorkflow('deploy').jobs.deploy.steps;
 
@@ -1190,6 +1190,7 @@ test('production reuses only Next compiler state from validation on the same rev
   expect(reader.with).toEqual({
     path: writer.with.path,
     key: writer.with.key.replace('github.sha', 'inputs.ref'),
+    'restore-keys': writer.with['restore-keys'],
   });
   expect(deploy.indexOf(reader)).toBeLessThan(
     deploy.findIndex((s: { name: string }) => s.name === 'Build with Vercel'),
