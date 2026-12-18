@@ -558,3 +558,40 @@ for (const version of ['^0.10.0-rc.0', '0.10.0-rc.00', '0.10.0-rc', '0.10.0-rc.1
 
   expect(result.trim()).toBe('passed');
 });
+
+test('public SDK checks overlap, retain manifest order and drain every failed control', () => {
+  const checker = pathToFileURL(
+    resolve(__dirname, '../candidate-consumer/check.mjs'),
+  ).href;
+  const body = `
+const { checkPublicSdks } = await import(${JSON.stringify(checker)});
+const started = [];
+const release = Promise.withResolvers();
+const results = checkPublicSdks(async name => {
+  started.push(name);
+  if (name === names[0]) await release.promise;
+  return name;
+});
+assert.deepEqual(started, names);
+release.resolve();
+assert.deepEqual(await results, names);
+
+const finished = [];
+const failure = checkPublicSdks(name => {
+  if (name !== names[2]) throw Error(name);
+  return new Promise(resolve => setImmediate(() => {
+    finished.push(name);
+    resolve(name);
+  }));
+});
+await assert.rejects(failure, error => {
+  assert.deepEqual(finished, [names[2]]);
+  assert.deepEqual(error.errors.map(item => item.message), names.slice(0,2));
+  return true;
+});
+`;
+
+  const result = probe(body);
+
+  expect(result.trim()).toBe('passed');
+});
