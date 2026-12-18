@@ -1057,3 +1057,64 @@ test('the runtime job requires its shared build and all three isolated partition
     }
   }
 });
+
+test('starter preparation overlaps independent archives but never consumes either after a failure', () => {
+  const job = readWorkflow('pr-main').jobs.validation;
+  const step = job.steps.find((s: { name?: string }) =>
+    s.name?.startsWith('Prepare exact archives'),
+  );
+  const targets = ['prepare-candidate-npm', 'prepare-candidate-nuget'];
+  const run = (failure: string) => {
+    const root = mkdtempSync(join(tmpdir(), 'starter-parallel-'));
+    try {
+      return spawnSync(
+        'bash',
+        [
+          '-c',
+          `
+        npx() {
+          local task="$2"
+          echo "$task"
+          if [[ "$task" == prepare-candidate ]]; then
+            test -f "$RUNNER_TEMP/prepare-candidate-npm.done" && test -f "$RUNNER_TEMP/prepare-candidate-nuget.done"
+            return
+          fi
+          touch "$RUNNER_TEMP/$task"
+          for i in {1..100}; do
+            if [[ -f "$RUNNER_TEMP/prepare-candidate-npm" && -f "$RUNNER_TEMP/prepare-candidate-nuget" ]]; then
+              touch "$RUNNER_TEMP/$task.done"
+              [[ "$task" != "$FAIL" ]]
+              return
+            fi
+            sleep 0.01
+          done
+          return 2
+        }
+        ${step.run}
+      `,
+        ],
+        {
+          encoding: 'utf8',
+          env: {
+            PATH: process.env['PATH'],
+            RUNNER_TEMP: root,
+            GITHUB_ENV: join(root, 'result'),
+            FAIL: failure,
+          },
+        },
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  };
+
+  const success = run('');
+  const failures = targets.map(run);
+
+  expect(success.status).toBe(0);
+  expect(success.stdout.trim().split('\n').at(-1)).toBe('prepare-candidate');
+  for (const failure of failures) {
+    expect(failure.status).not.toBe(0);
+    expect(failure.stdout.trim().split('\n').sort()).toEqual(targets);
+  }
+});
