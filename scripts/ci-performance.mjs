@@ -2,6 +2,7 @@ import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const seconds = (start, end) => (Date.parse(end) - Date.parse(start)) / 1000;
 
@@ -31,9 +32,19 @@ export function fullRunSummary(rows) {
 
 /** Measure elapsed time separately from aggregate runner use. Skipped jobs consume no runner. */
 export function measure(run, jobs) {
-  const executed = jobs.filter(
-    (job) => job.conclusion !== 'skipped' && job.started_at && job.completed_at,
-  );
+  // GitHub assigns a new job ID to a carried-over result on a partial
+  // rerun. Keep its first attempt. Distinct execution windows still count.
+  const firstAttempt = new Map();
+  const executed = jobs
+    .toSorted((a, b) => a.run_attempt - b.run_attempt)
+    .filter((job) => {
+      if (job.conclusion === 'skipped' || !job.started_at || !job.completed_at)
+        return false;
+      if (!job.name || !job.run_attempt) return true;
+      const key = JSON.stringify([job.name, job.started_at, job.completed_at]);
+      if (!firstAttempt.has(key)) firstAttempt.set(key, job.run_attempt);
+      return firstAttempt.get(key) === job.run_attempt;
+    });
   const durations = executed.map((job) =>
     seconds(job.started_at, job.completed_at),
   );
@@ -103,20 +114,31 @@ export function measure(run, jobs) {
   };
 }
 
+/** Retry transient gateway errors only for read-only Actions metadata. */
+export async function readMetrics(request, wait = sleep) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await request();
+    if (response.ok) return response.json();
+    await response.body?.cancel();
+    if (attempt === 2 || ![502, 503, 504].includes(response.status))
+      throw new Error('Actions metrics API returned ' + response.status);
+    await wait(500 * 2 ** attempt);
+  }
+}
+
 /** Fetch read-only job metadata. Never download or execute code or artifacts from the measured runs. */
 async function report() {
   const { GITHUB_REPOSITORY, GH_TOKEN, RUN_ID, GITHUB_STEP_SUMMARY } =
     process.env;
   assert.match(RUN_ID, /^\d+$/);
   const base = 'https://api.github.com/repos/' + GITHUB_REPOSITORY + '/actions';
-  const get = async (path) => {
-    const response = await fetch(base + path, {
-      headers: { Authorization: 'Bearer ' + GH_TOKEN },
-      signal: AbortSignal.timeout(15000),
-    });
-    assert.ok(response.ok, 'Actions metrics API returned ' + response.status);
-    return response.json();
-  };
+  const get = (path) =>
+    readMetrics(() =>
+      fetch(base + path, {
+        headers: { Authorization: 'Bearer ' + GH_TOKEN },
+        signal: AbortSignal.timeout(15000),
+      }),
+    );
   const current = await get('/runs/' + RUN_ID);
   const history = await get(
     '/workflows/pr-main.yml/runs?status=completed&per_page=50&event=' +
@@ -178,7 +200,7 @@ async function report() {
   );
   rows.push(
     '',
-    'Full runs include website validation, package acceptance and both browser lanes. Elapsed includes queueing, reruns and any deployments. Start delay measures the longest wait from planning completion to a directly dependent job starting on the same attempt. Cold range spans the shortest to longest cold recovery job. Runner and npm install times sum concurrent jobs. Rounded minutes round up per job and are an estimate of usage, not an invoice. Cache columns count hits over attempted restores.',
+    'Full runs include website validation, package acceptance and both browser lanes. Elapsed includes queueing, reruns and any deployments. Start delay measures the longest wait from planning completion to a directly dependent job starting on the same attempt. Cold range spans the shortest to longest cold recovery job. Runner and npm install times include each execution once, including reruns. Unchanged jobs copied into later attempts are counted once. Rounded minutes round up per job and are an estimate of usage, not an invoice. Cache columns count hits over attempted restores.',
     '',
   );
   console.log(rows.join('\n'));

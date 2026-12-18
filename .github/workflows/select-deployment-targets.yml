@@ -41,7 +41,9 @@ jobs:
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
     steps:
+      # Main uses the full target catalog. Only PR selection reads the diff.
       - name: Checkout repository
+        if: inputs.event == 'pull_request'
         uses: actions/checkout@v7
         with:
           fetch-depth: 0

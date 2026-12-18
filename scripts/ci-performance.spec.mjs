@@ -118,3 +118,68 @@ test('report separates the worst wait for a runner after planning from later dep
   assert.equal(measured.startDelay, 360);
   assert.equal(measured.elapsed, 1200);
 });
+
+test('partial retries only bill new executions and include genuine reruns', () => {
+  const run = {
+    created_at: '2026-12-18T02:00:00Z',
+    updated_at: '2026-12-18T02:23:00Z',
+  };
+  const job = {
+    name: '.NET full source browser qualification (1)',
+    started_at: '2026-12-18T02:01:26Z',
+    completed_at: '2026-12-18T02:09:03Z',
+    run_attempt: 1,
+    id: 1,
+    conclusion: 'success',
+    steps: [
+      {
+        name: 'Install dependencies',
+        conclusion: 'success',
+        started_at: '2026-12-18T02:01:30Z',
+        completed_at: '2026-12-18T02:02:00Z',
+      },
+    ],
+  };
+  const copied = { ...job, id: 2, run_attempt: 2 };
+  const rerun = {
+    ...copied,
+    id: 3,
+    started_at: '2026-12-18T02:14:28Z',
+    completed_at: '2026-12-18T02:22:57Z',
+  };
+
+  const result = measure(run, [copied, job, rerun]);
+
+  assert.equal(result.runnerSeconds, 457 + 509);
+  assert.equal(result.roundedMinutes, 17);
+  assert.equal(result.installSeconds, 60);
+  assert.equal(result.elapsed, 1380);
+  assert.equal(measure(run, [job, { ...job, id: 4 }]).runnerSeconds, 914);
+});
+
+test('read-only metrics recover from a gateway timeout and bound repeated failures', async () => {
+  const { readMetrics } = await import('./ci-performance.mjs');
+  const statuses = [504, 502, 200];
+  const read = async () =>
+    new Response('{"id":42}', { status: statuses.shift() });
+  const delays = [];
+
+  const result = await readMetrics(read, async (delay) => delays.push(delay));
+
+  assert.deepEqual(result, { id: 42 });
+  assert.deepEqual(delays, [500, 1000]);
+  for (const status of [403, 404, 503]) {
+    let calls = 0;
+    await assert.rejects(
+      readMetrics(
+        async () => {
+          calls++;
+          return new Response(null, { status });
+        },
+        async () => {},
+      ),
+      new RegExp('returned ' + status),
+    );
+    assert.equal(calls, status === 503 ? 3 : 1);
+  }
+});
