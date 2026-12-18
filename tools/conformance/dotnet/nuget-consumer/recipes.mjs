@@ -7,6 +7,7 @@ import { run } from './prepare.mjs';
 import { qualifyConsumer } from './qualify.mjs';
 import {
   IDENTITY,
+  acceptsSdk,
   verifyConsumer,
   validateAssets,
   validateLock,
@@ -104,6 +105,50 @@ function runDocsSmoke(command, args, cwd, environment) {
   );
 }
 
+/** Check the actual Rebuild inputs, including files generated after ResolveReferences. */
+export function recipeCompilePaths(items, project, sdkRoot, version) {
+  assert.ok(acceptsSdk(version, IDENTITY.sdk), 'Unexpected recipe SDK');
+  const sdk = join(sdkRoot, 'sdk', version);
+  const generated = [
+    [
+      'Consumer.GlobalUsings.g.cs',
+      'Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.GenerateGlobalUsings.targets',
+    ],
+    [
+      '.NETCoreApp,Version=v10.0.AssemblyAttributes.cs',
+      'Microsoft.Common.CurrentVersion.targets',
+    ],
+    [
+      'Consumer.AssemblyInfo.cs',
+      'Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.GenerateAssemblyInfo.targets',
+    ],
+    [
+      'Consumer.MvcApplicationPartsAssemblyInfo.cs',
+      'Sdks/Microsoft.NET.Sdk.Razor/targets/Microsoft.NET.Sdk.Razor.MvcApplicationPartsDiscovery.targets',
+    ],
+  ];
+  const expected = new Map([
+    [join(project, 'Program.cs'), join(project, 'Consumer.csproj')],
+    ...generated.map(([file, target]) => [
+      join(project, 'obj/Release/net10.0', file),
+      join(sdk, target),
+    ]),
+  ]);
+  assert.equal(
+    items.length,
+    expected.size,
+    'Recipe compile input count changed',
+  );
+  assert.deepEqual(
+    new Map(items.map((item) => [item.FullPath, item.DefiningProjectFullPath])),
+    expected,
+    'Recipe compile sources or SDK targets changed',
+  );
+  return [...expected.keys()].map((file) =>
+    join(basename(project), file.slice(project.length + 1)),
+  );
+}
+
 /** Compiles every declared source against one isolated, locked candidate dependency closure. */
 export async function compileRecipes(variants, metadata, kind) {
   const pointerHash = await hashFile(metadata);
@@ -183,27 +228,18 @@ export async function compileRecipes(variants, metadata, kind) {
     );
     assert.equal(await hashFile(metadata), pointerHash, 'Pointer changed');
     await verifyConsumer(pointer);
-    await command(
-      [
-        'build',
-        `${directory}/Consumer.csproj`,
-        '--no-restore',
-        '-c',
-        'Release',
-        '-t:Rebuild',
-      ],
-      `${index}-build`,
-    );
+    // MSBuild reports items after executing the requested target. Rebuild
+    // performs a full compilation without an implicit restore.
     const output = await command(
       [
         'msbuild',
         `${directory}/Consumer.csproj`,
-        '-t:ResolveReferences',
+        '-t:Rebuild',
         '-p:Configuration=Release',
         '-getItem:Compile,ProjectReference,Reference,ReferencePath,PackageReference',
-        '-getProperty:MSBuildAllProjects,RestoreFallbackFolders,RestoreAdditionalProjectSources,RestoreAdditionalProjectFallbackFolders,RestoreSources',
+        '-getProperty:NETCoreSdkVersion,MSBuildAllProjects,RestoreFallbackFolders,RestoreAdditionalProjectSources,RestoreAdditionalProjectFallbackFolders,RestoreSources',
       ],
-      `${index}-evaluation`,
+      `${index}-build-evaluation`,
     );
     const evaluation = JSON.parse(output.slice(output.indexOf('{')));
     await command(
@@ -230,6 +266,10 @@ export async function compileRecipes(variants, metadata, kind) {
         for (const key of ['FullPath', 'HintPath', 'Identity'])
           if (item[key] && isAbsolute(item[key]))
             item[key] = await fs.realpath(item[key]);
+    for (const item of evaluation.Items.Compile)
+      item.DefiningProjectFullPath = await fs.realpath(
+        item.DefiningProjectFullPath,
+      );
     evaluation.Properties.MSBuildAllProjects = (
       await Promise.all(
         evaluation.Properties.MSBuildAllProjects.split(';')
@@ -247,10 +287,12 @@ export async function compileRecipes(variants, metadata, kind) {
       baseline.sdkRoot,
       {
         directory,
-        compile: [
-          `${directory}/Program.cs`,
-          `${directory}/obj/Release/net10.0/Consumer.GlobalUsings.g.cs`,
-        ],
+        compile: recipeCompilePaths(
+          evaluation.Items.Compile,
+          absolute,
+          baseline.sdkRoot,
+          evaluation.Properties.NETCoreSdkVersion,
+        ),
       },
     );
     assert.deepEqual(
