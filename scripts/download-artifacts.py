@@ -47,7 +47,7 @@ def download(mode):
     if mode == "browser":
         output = root / "inventories"
         names = [f"dotnet-candidate-cold-recovery-{i}" for i in range(1, 9)]
-        names.extend(f"dotnet-source-browser-{i}" for i in range(1, 5))
+        names.extend(f"dotnet-source-browser-{i}" for i in range(1, 7))
     elif mode == "nuget":
         output = root / "qualified"
         names = ["dotnet-package-release"]

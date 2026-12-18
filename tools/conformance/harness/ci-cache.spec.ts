@@ -290,9 +290,13 @@ test('runtime lanes partition every source spec exactly once with isolated Nx ke
     'test-runtime'
   ];
 
-  const groups = lanes.map((lane: string) => runtimeFiles(lane));
+  const groups = lanes
+    .flatMap((lane: string) =>
+      lane === 'runtime' ? ['approval', 'recovery', 'sessions'] : [lane],
+    )
+    .map((lane: string) => runtimeFiles(lane));
 
-  expect(lanes).toEqual(['projects', 'approval', 'recovery', 'sessions']);
+  expect(lanes).toEqual(['projects', 'runtime']);
   expect(groups.every((group: string[]) => group.length > 0)).toBe(true);
   expect(groups.flat().sort()).toEqual([...dotnetTestSuites.runtime].sort());
   expect(runtimeFiles()).toEqual(dotnetTestSuites.runtime);

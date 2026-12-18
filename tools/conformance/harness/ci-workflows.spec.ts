@@ -364,7 +364,7 @@ test('full source .NET browser qualification has its own selected pinned uncache
     step.run?.includes('npx nx provider-e2e'),
   );
   expect(sourceRun?.run).toBe(
-    'npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4',
+    'npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/6',
   );
   expect(scripts).not.toMatch(
     /--grep|--project|--retries|--timeout|--smoke|--pilot|--regressions|live-provider|nx affected/,
@@ -824,7 +824,7 @@ test('every independent browser shard and the full inventory check are mandatory
     const shards =
       id === 'candidate-cold-recovery'
         ? [1, 2, 3, 4, 5, 6, 7, 8]
-        : [1, 2, 3, 4];
+        : [1, 2, 3, 4, 5, 6];
     expect(jobs[id].strategy).toEqual({
       'fail-fast': false,
       matrix: { shard: shards },
@@ -968,4 +968,62 @@ test('each PostgreSQL runner pulls the same immutable image and fails closed on 
   expect(unavailable.stdout).not.toContain('run ');
   expect(startup.status).not.toBe(0);
   expect(startup.stdout).not.toContain('exec ');
+});
+
+test('the runtime job requires its shared build and all three isolated partitions even if one fails', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const step = jobs.validation.steps.find(
+    (s: { name?: string }) => s.name === 'Validate runtime partitions',
+  );
+  const simulate = (fail: string) =>
+    spawnSync(
+      'bash',
+      [
+        '-c',
+        `
+    docker() { echo "$*"; }
+    npx() {
+      echo "$* \${HASHBROWN_RUNTIME_PARTITION:-build} $DOTNET_TEST_POSTGRES"
+      [[ "$FAIL" != "\${HASHBROWN_RUNTIME_PARTITION:-build}" ]]
+    }
+    ${step.run}
+  `,
+      ],
+      {
+        encoding: 'utf8',
+        env: {
+          DOTNET_TEST_POSTGRES: jobs.validation.env.DOTNET_TEST_POSTGRES,
+          FAIL: fail,
+        },
+      },
+    );
+
+  expect(step.if).toBe("matrix.lane == 'runtime'");
+  expect(step['continue-on-error']).toBeUndefined();
+  const buildFailed = simulate('build');
+  expect(buildFailed.status).not.toBe(0);
+  expect(buildFailed.stdout).not.toContain('test-runtime');
+  for (const failure of ['none', 'approval', 'recovery', 'sessions']) {
+    const result = simulate(failure);
+    expect(result.status).toBe(failure === 'none' ? 0 : 1);
+    const rows = result.stdout.trim().split('\n');
+    expect(rows[0]).toContain('nx build dotnet-conformance');
+    expect(
+      rows.filter((row) => row.startsWith('nx test-runtime')),
+    ).toHaveLength(3);
+    for (const lane of ['approval', 'recovery', 'sessions']) {
+      expect(rows).toContain(
+        'exec hashbrown-postgres createdb -U postgres runtime_' + lane,
+      );
+      expect(rows).toContain(
+        'nx test-runtime dotnet-conformance --excludeTaskDependencies ' +
+          lane +
+          ' ' +
+          jobs.validation.env.DOTNET_TEST_POSTGRES.replace(
+            'Database=postgres',
+            'Database=runtime_' + lane,
+          ),
+      );
+    }
+  }
 });

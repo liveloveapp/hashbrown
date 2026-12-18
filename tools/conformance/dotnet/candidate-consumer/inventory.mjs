@@ -59,13 +59,13 @@ function verify(directory) {
     '| Shard | npm | NuGet | Isolation | Browser | Slowest journey |',
     '|---|---:|---:|---:|---:|---|',
   ];
-  for (const index of [1, 2, 3, 4]) {
+  for (const index of [1, 2, 3, 4, 5, 6]) {
     const report = read(
       'dotnet-source-browser-' +
         index +
         '/test-results/dotnet-source-browser/report.json',
     );
-    assert.deepEqual(report.config.shard, { current: index, total: 4 });
+    assert.deepEqual(report.config.shard, { current: index, total: 6 });
     source.push(...sourceIds(report, true));
   }
   for (let index = 1; index <= 8; index++) {

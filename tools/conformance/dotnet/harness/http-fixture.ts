@@ -97,20 +97,15 @@ export async function withDotnetFixture<T>(
   await mock.start();
   const requests: ModelRequest[] = [];
   let upstreamAborted = false;
+  let invalidRequest: Error | undefined;
   const proxy = createServer(async (request, response) => {
+    if (request.method !== 'POST') {
+      request.resume();
+      response.writeHead(405, { Allow: 'POST' }).end();
+      return;
+    }
     const trace = beginModelTrace();
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    const body = Buffer.concat(chunks);
-    requests.push({
-      path: request.url ?? '/',
-      body: JSON.parse(body.toString('utf8')),
-      authentication: request.headers['api-key']
-        ? 'api-key'
-        : request.headers.authorization?.startsWith('Bearer ')
-          ? 'bearer'
-          : 'missing',
-    });
+    // The worker can be killed before the HTTP upload is complete.
     const cancellation = new AbortController();
     let completed = false;
     response.once('close', () => {
@@ -119,6 +114,41 @@ export async function withDotnetFixture<T>(
         trace('cancel');
       }
       cancellation.abort();
+    });
+    const chunks: Buffer[] = [];
+    try {
+      for await (const chunk of request) chunks.push(Buffer.from(chunk));
+    } catch (error) {
+      if (!request.aborted && !response.destroyed) {
+        invalidRequest = new Error('Model request read failed', {
+          cause: error,
+        });
+      }
+      response.destroy();
+      return;
+    }
+    if (response.destroyed || cancellation.signal.aborted) return;
+    const body = Buffer.concat(chunks);
+    let parsed: ModelRequest['body'];
+    try {
+      parsed = JSON.parse(body.toString('utf8'));
+    } catch {
+      // Completed malformed calls must fail the owning test, including when
+      // it expects zero model requests. Never reject the server callback.
+      invalidRequest = new Error('Invalid model request JSON');
+      completed = true;
+      trace('error');
+      response.writeHead(400).end();
+      return;
+    }
+    requests.push({
+      path: request.url ?? '/',
+      body: parsed,
+      authentication: request.headers['api-key']
+        ? 'api-key'
+        : request.headers.authorization?.startsWith('Bearer ')
+          ? 'bearer'
+          : 'missing',
     });
     try {
       const upstream = await fetch(`${mock.url}${request.url}`, {
@@ -252,7 +282,7 @@ export async function withDotnetFixture<T>(
     verifyLoadedDotnetHost(host, output);
     if (child.pid === undefined) throw new Error('Spawned fixture PID missing');
     workerTrace('ready');
-    return await use({
+    const result = await use({
       url,
       process: {
         pid: child.pid,
@@ -272,6 +302,8 @@ export async function withDotnetFixture<T>(
         await exited;
       },
     });
+    if (invalidRequest) throw invalidRequest;
+    return result;
   } catch (error) {
     try {
       const packageMode = Boolean(host.loaded || host.controlled);

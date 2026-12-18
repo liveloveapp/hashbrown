@@ -43,7 +43,7 @@ test('complete .NET entry point aggregates three serial Jest suites and orders r
   expect([...targets.test.dependsOn].sort()).toEqual(
     suites.map((suite) => `test-${suite}`).sort(),
   );
-  expect(targets['test-runtime'].dependsOn).toContain('build');
+  expect(targets['test-runtime'].dependsOn).toEqual(['build']);
   expect(targets['test-package'].dependsOn).toContain('test-runtime');
   for (const suite of suites) {
     expect(targets[`test-${suite}`].executor).toBe('nx:run-commands');
@@ -154,5 +154,34 @@ test('PR and full acceptance require the published wrapper within the unchanged 
         ?.argv[0].split('/')
         .at(-1),
     ).toBe('recovery-upgrade-runner.mjs');
+  }
+});
+
+test('the longest runtime fixtures have dedicated capacity before package checks', () => {
+  const groups = {
+    approval: ['live-approval-journal'],
+    recovery: [
+      'native-browser-recovery-held-results',
+      'native-browser-recovery-results',
+      'live-fixture',
+      'responses-recovery-native',
+    ],
+    sessions: [
+      'server-identity',
+      'responses-contract',
+      'pending-interrupts',
+      'interrupt-resume',
+      'retention',
+    ],
+  };
+
+  for (const [lane, names] of Object.entries(groups)) {
+    const files = runtimeConfig(lane).testMatch;
+
+    expect(files).toEqual(
+      expect.arrayContaining(
+        names.map((name) => '<rootDir>/tests/' + name + '.spec.ts'),
+      ),
+    );
   }
 });

@@ -255,11 +255,30 @@ jobs:
         if: matrix.lane == 'starter'
         run: npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p dotnet-starter --parallel=3
 
-      - name: Validate runtime partition
-        if: matrix.lane == 'approval' || matrix.lane == 'recovery' || matrix.lane == 'sessions'
-        env:
-          HASHBROWN_RUNTIME_PARTITION: ${{ matrix.lane }}
-        run: npx nx test-runtime dotnet-conformance
+      - name: Validate runtime partitions
+        if: matrix.lane == 'runtime'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Build once before any worker reads the shared runtime. Each
+          # partition keeps its own database, Jest process and Nx cache key.
+          npx nx build dotnet-conformance
+          partitions=(approval recovery sessions)
+          for partition in "${partitions[@]}"; do
+            docker exec hashbrown-postgres createdb -U postgres "runtime_$partition"
+          done
+          pids=()
+          for partition in "${partitions[@]}"; do
+            HASHBROWN_RUNTIME_PARTITION="$partition" \
+              DOTNET_TEST_POSTGRES="${DOTNET_TEST_POSTGRES%Database=postgres}Database=runtime_$partition" \
+              npx nx test-runtime dotnet-conformance --excludeTaskDependencies &
+            pids+=("$!")
+          done
+          status=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || status=1
+          done
+          exit "$status"
 
       - name: Qualify and smoke the affected public .NET starter
         if: matrix.lane == 'starter' && steps.setup.outputs.starter == 'true'
@@ -458,7 +477,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
       HASHBROWN_DOTNET_HOST_MODE: 'source'
@@ -484,7 +503,7 @@ jobs:
         run: *start-postgres
 
       - name: Run uncached source browser shard
-        run: npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4
+        run: npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/6
 
       - name: Upload actual source browser inventory and diagnostics
         if: always()
