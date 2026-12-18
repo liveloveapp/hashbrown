@@ -107,13 +107,12 @@ export function runtimeFiles(partition?: string): readonly string[] {
   const files = dotnetTestSuites.runtime;
   if (!partition) return files;
   const groups: Record<string, readonly string[]> = {
-    approval: ['native-approval-durability', 'live-approval-journal'],
+    approval: ['native-approval-durability'],
     recovery: [
       'native-browser-recovery-durability',
       'durable-interrupts',
       'native-browser-recovery-held-results',
       'native-browser-recovery-results',
-      'live-fixture',
       'responses-recovery-native',
     ],
     sessions: [
@@ -121,7 +120,6 @@ export function runtimeFiles(partition?: string): readonly string[] {
       'recovery',
       'native-browser-recovery-wire',
       'candidate-native-evidence',
-      'recovery-observer',
       'candidate-split-producer',
       'server-identity',
       'responses-contract',

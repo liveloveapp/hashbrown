@@ -160,13 +160,15 @@ function browserRetry(artifact) {
     ['source-browser', '.NET full source browser qualification', 4],
   ]) {
     for (let index = 1; index <= count; index++) {
-      const retried = jobs.length === 0;
-      jobs.push({
-        name: name + ' (' + index + ')',
-        conclusion: 'success',
-        started_at: at(retried ? '14' : '01'),
-        completed_at: at(retried ? '22' : '07'),
-      });
+      const cold = prefix === 'candidate-cold-recovery';
+      const retried = cold && (index === 1 || index === 5);
+      if (!cold || index <= 4)
+        jobs.push({
+          name: name + ' (' + index + (cold ? ' + ' + (index + 4) : '') + ')',
+          conclusion: 'success',
+          started_at: at(retried ? '14' : '01'),
+          completed_at: at(retried ? '22' : '07'),
+        });
       artifacts.push({
         ...artifact,
         name: 'dotnet-' + prefix + '-' + index,
@@ -248,6 +250,19 @@ test('retry requires the exact successful producer window for each original or r
     /exactly one/,
   );
   run(all, 'browser', jobs);
+});
+
+test('the second cold shard must also come from the paired producer on a rerun', (t) => {
+  const { run, artifact } = fixture(t);
+  const { jobs, artifacts } = browserRetry(artifact);
+  const stale = artifacts.map((item, index) =>
+    index === 4 ? { ...item, created_at: '2026-12-18T02:06:00Z' } : item,
+  );
+
+  assert.throws(
+    () => run(stale, 'browser', jobs),
+    /current dotnet-candidate-cold-recovery-5 artifact/,
+  );
 });
 
 test('a retried NuGet qualification cannot reuse stale archives or fall back on digest failure', (t) => {

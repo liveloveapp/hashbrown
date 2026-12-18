@@ -58,14 +58,15 @@ def download(mode):
     root = Path(os.environ["RUNNER_TEMP"])
     if mode == "browser":
         output = root / "inventories"
-        producers = {
-            f"dotnet-{key}-{i}": f".NET {job} ({i})"
-            for key, job, count in [
-                ("candidate-cold-recovery", "candidate cold recovery", 8),
-                ("source-browser", "full source browser qualification", 4),
-            ]
-            for i in range(1, count + 1)
-        }
+        producers = {}
+        for first in range(1, 5):
+            second = first + 4
+            pair = f".NET candidate cold recovery ({first} + {second})"
+            for shard in (first, second):
+                producers[f"dotnet-candidate-cold-recovery-{shard}"] = pair
+            producers[f"dotnet-source-browser-{first}"] = (
+                f".NET full source browser qualification ({first})"
+            )
     elif mode == "nuget":
         output = root / "qualified"
         producers = {"dotnet-package-release": "Qualify exact release archives"}

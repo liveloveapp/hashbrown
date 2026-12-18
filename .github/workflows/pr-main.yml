@@ -78,7 +78,9 @@ jobs:
               image="public.ecr.aws/docker/$ref"
               docker pull "$image"
             fi
-            docker run --detach --rm --pull=never --name "$PG_CONTAINER" \
+            # Worker restarts still use the same PostgreSQL server and WAL.
+            # Only the disposable container owns this volume.
+            docker run --tmpfs /var/lib/postgresql:rw,size=2g --detach --rm --pull=never --name "$PG_CONTAINER" \
               -e POSTGRES_PASSWORD=fixture-only -p 127.0.0.1:5432:5432 "$image"
             # The temporary initialization server listens on a socket only.
             for _attempt in {1..30}; do
@@ -105,6 +107,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Stop before scheduling if the two website lanes no longer cover www:e2e.
+          jq -e '.targets.e2e == {"executor":"nx:noop","dependsOn":["site-reports","workbench-check"]}' www/project.json >/dev/null || {
+            echo "::error::Update the website validation split to match www:e2e"
+            exit 1
+          }
           echo "base=$NX_BASE" >> "$GITHUB_OUTPUT"
           echo "head=$NX_HEAD" >> "$GITHUB_OUTPUT"
           npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e,example-e2e,package-pr-acceptance --graph="$RUNNER_TEMP/ci-tasks.json"
@@ -194,7 +201,7 @@ jobs:
 
       - name: Cache Playwright browsers
         id: browsers
-        if: contains(fromJSON('["projects","examples","starter","website","atc"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
+        if: contains(fromJSON('["projects","examples","starter","website","workbench","atc"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
@@ -206,7 +213,7 @@ jobs:
         run: echo "Restored pinned browsers"
 
       - name: Install and check Playwright Chromium
-        if: contains(fromJSON('["projects","examples","starter","website","atc"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
+        if: contains(fromJSON('["projects","examples","starter","website","workbench","atc"]'), matrix.lane) && steps.setup.outputs.browser == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -279,9 +286,17 @@ jobs:
           test -n "$PROJECTS"
           npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p "$PROJECTS" --parallel=3
 
+      # www:e2e is an nx:noop joining these two targets. Both must succeed
+      # in the validation matrix before the CI gate can pass.
       - name: Validate website
         if: matrix.lane == 'website'
-        run: npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p www --parallel=3
+        run: npx nx run-many -t lint,test,typecheck,build,site-reports,install-pack-e2e -p www --parallel=3
+
+      - name: Validate Workbench
+        if: >-
+          matrix.lane == 'workbench' ||
+          (matrix.lane == 'projects' && steps.setup.outputs.dotnet == 'false' && contains(fromJSON(needs.plan.outputs.lanes), 'website'))
+        run: npx nx workbench-check www
 
       - name: Validate starter
         if: matrix.lane == 'starter'
@@ -456,7 +471,7 @@ jobs:
           esac
 
   candidate-cold-recovery:
-    name: .NET candidate cold recovery
+    name: .NET candidate cold recovery (${{ matrix.first }} + ${{ matrix.second }})
     needs: [plan]
     if: *requires-dotnet
     runs-on: ubuntu-latest
@@ -464,7 +479,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        include:
+          - { first: 1, second: 5 }
+          - { first: 2, second: 6 }
+          - { first: 3, second: 7 }
+          - { first: 4, second: 8 }
     env:
       PG_CONTAINER: hashbrown-postgres-cold
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
@@ -483,15 +502,53 @@ jobs:
       - *browser-hit
       - *chromium
 
-      - name: Run fresh candidate isolation and cold recovery shard
-        run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery" --shard=${{ matrix.shard }}/8 --parallel-preparation
+      - name: Run fresh candidate isolation and cold recovery shards
+        env:
+          FIRST: ${{ matrix.first }}
+          SECOND: ${{ matrix.second }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Copy the installed checkout before either producer starts. No
+          # hard links across trees, shared build outputs or shared receipts.
+          sibling=$(mktemp -d "$RUNNER_TEMP/hashbrown-cold.XXXXXX")
+          cp -a "$GITHUB_WORKSPACE/." "$sibling/"
+          for shard in "$FIRST" "$SECOND"; do
+            docker exec "$PG_CONTAINER" createdb -U postgres "cold_$shard"
+          done
+          qualify() {
+            local shard=$1
+            cd "$2" || exit 1
+            DOTNET_TEST_POSTGRES="${DOTNET_TEST_POSTGRES%Database=postgres}Database=cold_$shard" \
+              node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs \
+                --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery-$shard" \
+                --shard="$shard/8" --parallel-preparation
+          }
+          qualify "$FIRST" "$GITHUB_WORKSPACE" &
+          first_pid=$!
+          qualify "$SECOND" "$sibling" &
+          second_pid=$!
+          status=0
+          wait "$first_pid" || status=1
+          wait "$second_pid" || status=1
+          exit "$status"
 
-      - name: Upload allowlisted candidate cold evidence
+      - name: Upload allowlisted candidate cold evidence ${{ matrix.first }}
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dotnet-candidate-cold-recovery-${{ matrix.shard }}
-          path: test-results/dotnet-candidate-recovery
+          name: dotnet-candidate-cold-recovery-${{ matrix.first }}
+          path: test-results/dotnet-candidate-recovery-${{ matrix.first }}
+          retention-days: 7
+          if-no-files-found: error
+          include-hidden-files: true
+
+      - name: Upload allowlisted candidate cold evidence ${{ matrix.second }}
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dotnet-candidate-cold-recovery-${{ matrix.second }}
+          path: test-results/dotnet-candidate-recovery-${{ matrix.second }}
           retention-days: 7
           if-no-files-found: error
           include-hidden-files: true
