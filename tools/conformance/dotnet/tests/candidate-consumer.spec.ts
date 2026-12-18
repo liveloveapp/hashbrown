@@ -634,3 +634,34 @@ try {
 
   expect(result.trim()).toBe('passed');
 });
+
+test('cold tree scans check physical paths and changes without scheduling filesystem promises per file', () => {
+  const modulePath = pathToFileURL(
+    resolve(__dirname, '../candidate-consumer/files.mjs'),
+  ).href;
+  const body = `
+    import assert from 'node:assert/strict';
+    import fs from 'node:fs';
+    import os from 'node:os';
+    import path from 'node:path';
+    const {tree,digest} = await import(${JSON.stringify(modulePath)});
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'cold-inventory-')));
+    try {
+      fs.mkdirSync(root+'/nested');
+      fs.writeFileSync(root+'/nested/a','old');
+      fs.promises.readFile = () => { throw Error('Per-file asynchronous read'); };
+      assert.deepEqual(await tree(root),{'nested/a':digest('old')});
+      fs.writeFileSync(root+'/nested/a','new');
+      assert.deepEqual(await tree(root),{'nested/a':digest('new')});
+      fs.symlinkSync(root+'/nested',root+'/alias','dir');
+      await assert.rejects(tree(root),/symlink/i);
+      await assert.rejects(tree(root+'/alias'),/symlink/i);
+      assert.deepEqual(await tree(root,root,['alias']),{'nested/a':digest('new')});
+    } finally { fs.rmSync(root,{recursive:true,force:true}); }
+  `;
+
+  const run = () =>
+    execFileSync(process.execPath, ['--input-type=module', '-e', body]);
+
+  expect(run).not.toThrow();
+});

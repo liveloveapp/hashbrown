@@ -58,6 +58,7 @@ export const dotnetTestSuites = {
     'tests/native-approval-admission.spec.ts',
     'tests/native-approval-decisions.spec.ts',
     'tests/native-approval-durability.spec.ts',
+    'tests/native-approval-fences.spec.ts',
     'tests/native-approval-host.spec.ts',
     'tests/native-approval-publication.spec.ts',
     'tests/native-approval-store.spec.ts',
@@ -108,6 +109,11 @@ export function runtimeFiles(partition?: string): readonly string[] {
   if (!partition) return files;
   const groups: Record<string, readonly string[]> = {
     approval: ['native-approval-durability'],
+    handoff: [
+      'native-approval-fences',
+      'candidate-split-producer',
+      'server-identity',
+    ],
     recovery: [
       'native-browser-recovery-durability',
       'durable-interrupts',
@@ -120,8 +126,6 @@ export function runtimeFiles(partition?: string): readonly string[] {
       'recovery',
       'native-browser-recovery-wire',
       'candidate-native-evidence',
-      'candidate-split-producer',
-      'server-identity',
       'responses-contract',
       'pending-interrupts',
       'interrupt-resume',

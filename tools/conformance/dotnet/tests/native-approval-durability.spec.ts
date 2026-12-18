@@ -1,154 +1,18 @@
-import { appendFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { control, withDurableCluster } from '../harness/durable-fixture';
 import { type DotnetFixture, postRun, runInput } from '../harness/http-fixture';
-
-const alice = { 'X-Fixture-Principal': 'alice' };
-const environment = {
-  FixtureNativeSessions: 'true',
-  FixtureNativeApprovals: 'true',
-  Workflow: '',
-};
-const prompt = 'Protected native airport';
-const evidenceRun = crypto.randomUUID();
-
-/** Registers strict generic tool-call/output HTTP responses; the native framework creates approval objects. */
-function script(fixture: DotnetFixture) {
-  fixture.mock.onToolResult('protected-airport', {
-    content: 'Protected complete',
-  });
-  fixture.mock.onMessage(prompt, {
-    toolCalls: [
-      {
-        id: 'protected-airport',
-        name: 'lookupAirport',
-        arguments: { code: 'PDX' },
-      },
-    ],
-  });
-}
-
-/** Reads bounded fixture metadata and actual effect rows independently of journal authority. */
-async function state(fixture: DotnetFixture, threadId = 'fixture-thread') {
-  const response = await fetch(
-    `${fixture.url}/__test/native-approval-state?threadId=${threadId}`,
-    { headers: alice },
-  );
-  expect(response.status).toBe(200);
-  const observed = await response.json();
-  record({ worker: fixture.url, requests: fixture.requests, observed });
-  return observed;
-}
-
-/** Reads only safe derived lease/session facts from the existing authenticated physical observation. */
-async function abortSavedState(fixture: DotnetFixture, threadId: string) {
-  const response = await fetch(
-    `${fixture.url}/__test/native-recovery-state?threadId=${encodeURIComponent(threadId)}`,
-    { headers: alice },
-  );
-  expect(response.status).toBe(200);
-  const observed = await response.json();
-  const row = observed.session;
-  const session = {
-    id: row.id,
-    state: row.state,
-    generation: row.generation,
-    revision: row.revision,
-    tokenPresent: typeof row.token === 'string' && row.token.length > 0,
-    tokenNull: row.token === null,
-    leasePresent:
-      typeof row.lease_until === 'string' && row.lease_until.length > 0,
-    leaseNull: row.lease_until === null,
-    admittedRequestNull: row.admitted_request === null,
-  };
-  record({ worker: fixture.url, abortSavedSession: session });
-  return { session };
-}
-
-/** Derives exact decisions from genuine public interrupts and validates an event accumulator against saved public history. */
-async function decisionInput(
-  fixture: DotnetFixture,
-  input: Omit<ReturnType<typeof runInput>, 'tools'> & { tools: object[] },
-  events: ReadonlyArray<Record<string, unknown>>,
-  decision: 'approve' | 'decline' | 'cancel',
-) {
-  const response = await fetch(
-    `${fixture.url}/threads/${input.threadId}/native-session`,
-    {
-      method: 'POST',
-      headers: { ...alice, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        tools: input.tools,
-        forwardedProps: input.forwardedProps,
-      }),
-    },
-  );
-  expect(response.status).toBe(200);
-  const recovered = await response.json();
-  expect(recovered.disposition).toBe('Pending');
-  const terminal = events.at(-1) as {
-    outcome: { interrupts: Array<{ id: string }> };
-  };
-  expect(recovered.snapshot.interrupts).toEqual(terminal.outcome.interrupts);
-  const starts = events.filter((event) => event.type === 'TOOL_CALL_START');
-  const parents = [
-    ...new Set(
-      starts.map(
-        (event) => event.parentMessageId ?? `assistant-${event.toolCallId}`,
-      ),
-    ),
-  ];
-  const messages = [
-    ...input.messages,
-    ...parents.map((parent) => ({
-      id: parent,
-      role: 'assistant',
-      content: '',
-      toolCalls: starts
-        .filter(
-          (event) =>
-            (event.parentMessageId ?? `assistant-${event.toolCallId}`) ===
-            parent,
-        )
-        .map((event) => ({
-          id: event.toolCallId,
-          type: 'function',
-          function: {
-            name: event.toolCallName,
-            arguments: events
-              .filter(
-                (item) =>
-                  item.type === 'TOOL_CALL_ARGS' &&
-                  item.toolCallId === event.toolCallId,
-              )
-              .map((item) => item.delta)
-              .join(''),
-          },
-        })),
-    })),
-  ];
-  expect(messages).toEqual(recovered.snapshot.messages);
-  record({
-    publicEvents: events,
-    publicSnapshot: recovered.snapshot,
-    accumulatedMessages: messages,
-  });
-  const validatedMessages: typeof recovered.snapshot.messages = messages;
-  return {
-    ...input,
-    runId: crypto.randomUUID(),
-    messages: validatedMessages,
-    resume: terminal.outcome.interrupts.map((interrupt) =>
-      decision === 'cancel'
-        ? { interruptId: interrupt.id, status: 'cancelled' }
-        : {
-            interruptId: interrupt.id,
-            status: 'resolved',
-            payload: { approved: decision === 'approve' },
-          },
-    ),
-  };
-}
+import {
+  alice,
+  environment,
+  prompt,
+  script,
+  state,
+  decisionInput,
+  stage,
+  observeRun,
+  record,
+  inspect,
+  operate,
+} from './fixtures/approval-scenario';
 
 for (const provider of ['openai', 'azure'] as const)
   for (const api of ['responses', 'chat-completions'] as const)
@@ -298,319 +162,6 @@ for (const provider of ['openai', 'azure'] as const)
       }, 60_000);
     }
 
-for (const boundary of [
-  'before-decision-reservation',
-  'decision-admitted',
-  'before-dispatch-marker',
-  'dispatch-marker-committed',
-  'effect-persisted',
-  'before-session-save',
-  'after-save-before-publication',
-  'publication-authorized',
-  'before-publication-finalization',
-])
-  for (const failure of ['death', 'abort'] as const) {
-    test(`protected ${failure} at ${boundary} preserves the irreversible decision fence`, async () => {
-      await withDurableCluster(
-        'openai',
-        async ({ start }) => {
-          const initial = await start();
-          script(initial);
-          const input = runInput(prompt);
-          const pending = await postRun(initial, input, alice);
-          const callback = await decisionInput(
-            initial,
-            input,
-            pending.events,
-            'approve',
-          );
-          await initial.stop();
-          const owner = await start({ NativeGate: boundary });
-          script(owner);
-          const peer = await start();
-          script(peer);
-          const observed = observeRun(owner, callback);
-          try {
-            await stage(owner, boundary);
-            const held = await state(peer);
-            const cleanupHeld =
-              failure === 'abort' &&
-              boundary === 'after-save-before-publication'
-                ? await (async () => {
-                    const response = await fetch(
-                      `${owner.url}/__test/native-stage`,
-                    );
-                    expect(response.status).toBe(200);
-                    const stage = await response.json();
-                    const physical = await abortSavedState(
-                      owner,
-                      input.threadId,
-                    );
-                    record({ boundary, failure, ownerHeldStage: stage });
-                    expect(physical.session.state).toBe('Saved');
-                    expect(physical.session.revision).toBe(
-                      held.session.revision,
-                    );
-                    expect(physical.session.generation).toBe(
-                      held.session.generation,
-                    );
-                    expect(physical.session.tokenPresent).toBe(true);
-                    expect(physical.session.leasePresent).toBe(true);
-                    expect(stage.cleanupCompleted).toBe(0);
-                    expect(stage.counts['Original.Raw.Before']).toBe(1);
-                    expect(stage.counts['Original.Typed.Before']).toBe(1);
-                    expect(stage.counts['Transport.Typed.Before']).toBe(1);
-                    expect(stage.counts['Context.Disposed'] ?? 0).toBe(0);
-                    return { stage, physical };
-                  })()
-                : undefined;
-
-            record({
-              boundary,
-              ownerRequests: owner.requests,
-              peerRequests: peer.requests,
-              held,
-            });
-            const notStarted = [
-              'before-decision-reservation',
-              'decision-admitted',
-              'before-dispatch-marker',
-            ].includes(boundary);
-            expect(held.invocations[0]).toMatchObject({
-              state: notStarted
-                ? 'Captured'
-                : ['dispatch-marker-committed', 'effect-persisted'].includes(
-                      boundary,
-                    )
-                  ? 'Started'
-                  : 'Completed',
-              dispatch_generation: notStarted
-                ? null
-                : held.members[0].admitted_generation,
-            });
-            expect(held.effects).toHaveLength(
-              [
-                'effect-persisted',
-                'before-session-save',
-                'after-save-before-publication',
-                'publication-authorized',
-                'before-publication-finalization',
-              ].includes(boundary)
-                ? 1
-                : 0,
-            );
-            expect(owner.requests).toHaveLength(
-              [
-                'before-session-save',
-                'after-save-before-publication',
-                'publication-authorized',
-                'before-publication-finalization',
-              ].includes(boundary)
-                ? 1
-                : 0,
-            );
-            expect(held.members[0]).toMatchObject({
-              state:
-                boundary === 'before-decision-reservation'
-                  ? 'Pending'
-                  : [
-                        'before-session-save',
-                        'after-save-before-publication',
-                        'publication-authorized',
-                        'before-publication-finalization',
-                      ].includes(boundary)
-                    ? 'Settled'
-                    : 'DecisionAdmitted',
-              decision:
-                boundary === 'before-decision-reservation' ? null : 'Approved',
-            });
-            if (boundary !== 'before-publication-finalization')
-              expect(observed.body()).not.toContain('RUN_FINISHED');
-
-            if (failure === 'death') await owner.stop();
-            else observed.cancel();
-            await observed.done;
-
-            if (cleanupHeld) {
-              let settledStage:
-                | { cleanupCompleted: number; counts: Record<string, number> }
-                | undefined;
-              let cleanupComplete = false;
-              for (let attempt = 0; attempt < 300; attempt++) {
-                const response = await fetch(
-                  `${owner.url}/__test/native-stage`,
-                );
-                expect(response.status).toBe(200);
-                settledStage = await response.json();
-                if (
-                  settledStage?.cleanupCompleted ===
-                    cleanupHeld.stage.cleanupCompleted + 1 &&
-                  [
-                    'Original.Raw.Before',
-                    'Original.Typed.Before',
-                    'Transport.Typed.Before',
-                    'Original.Raw.After',
-                    'Original.Typed.After',
-                    'Transport.Typed.After',
-                    'Context.Disposed',
-                  ].every((name) => settledStage?.counts[name] === 1)
-                ) {
-                  cleanupComplete = true;
-                  break;
-                }
-                await new Promise((resolve) => setTimeout(resolve, 20));
-              }
-              record({
-                boundary,
-                failure,
-                ownerCleanupSettledStage: settledStage,
-                cleanupComplete,
-              });
-              expect(cleanupComplete).toBe(true);
-              const cleaned = await state(peer);
-              const cleanedSession = await abortSavedState(
-                peer,
-                input.threadId,
-              );
-              expect(cleanedSession.session).toEqual({
-                id: cleanupHeld.physical.session.id,
-                state: 'Blocked',
-                tokenPresent: false,
-                tokenNull: true,
-                leasePresent: false,
-                leaseNull: true,
-                admittedRequestNull: true,
-                revision: cleanupHeld.physical.session.revision + 1,
-                generation: cleanupHeld.physical.session.generation + 1,
-              });
-              expect(cleaned.batches).toEqual(held.batches);
-              expect(cleaned.members).toEqual(held.members);
-              expect(cleaned.invocations).toEqual(held.invocations);
-              expect(cleaned.effects).toEqual(held.effects);
-            }
-            await control(peer, 'expire-native-lease');
-            const retried = await postRun(peer, callback, alice);
-
-            if (boundary === 'before-decision-reservation') {
-              expect(retried.response.status).toBe(200);
-              expect(peer.requests).toHaveLength(1);
-              expect((await state(peer)).effects).toHaveLength(1);
-            } else {
-              expect(retried.response.status).toBe(
-                boundary === 'after-save-before-publication' &&
-                  failure === 'death'
-                  ? 400
-                  : 409,
-              );
-              expect(peer.requests).toHaveLength(0);
-              const fenced = await state(peer);
-              expect(fenced.effects).toEqual(held.effects);
-              if (
-                [
-                  'publication-authorized',
-                  'before-publication-finalization',
-                ].includes(boundary)
-              )
-                expect(['Publishing', 'PublicationUnknown']).toContain(
-                  fenced.session.state,
-                );
-              expect(fenced.members[0].decision).toBe('Approved');
-              expect(fenced.members[0].admitted_generation).toBe(
-                held.members[0].admitted_generation,
-              );
-              expect(fenced.invocations[0].dispatch_generation).toBe(
-                held.invocations[0].dispatch_generation,
-              );
-              if (failure === 'death') {
-                const inspected = await inspect(peer);
-                expect(
-                  (
-                    await operate(peer, inspected.status, {
-                      externalQuiescenceAcknowledged: false,
-                    })
-                  ).status,
-                ).toBe(400);
-                expect(
-                  (
-                    await operate(peer, inspected.status, {
-                      expectedRevision: 0,
-                    })
-                  ).status,
-                ).toBe(409);
-                expect((await operate(peer, inspected.status)).status).toBe(
-                  200,
-                );
-                expect((await operate(peer, inspected.status)).status).toBe(
-                  409,
-                );
-                expect(
-                  (await postRun(peer, callback, alice)).response.status,
-                ).toBe(410);
-                record({
-                  boundary,
-                  quiescence: 'owner SIGKILL and awaited exit',
-                  retired: await inspect(peer),
-                  requests: peer.requests,
-                });
-              }
-            }
-          } finally {
-            observed.cancel();
-            await observed.done;
-          }
-        },
-        environment,
-      );
-    }, 60_000);
-  }
-
-/** Waits for the fixture to observe the exact journal boundary. */
-async function stage(fixture: DotnetFixture, expected: string) {
-  for (let attempt = 0; attempt < 300; attempt++) {
-    const value = await (
-      await fetch(`${fixture.url}/__test/native-stage`)
-    ).json();
-    if (value.stage === expected) return;
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-  throw new Error(`Missing ${expected}: ${fixture.diagnostics()}`);
-}
-
-/** Collects bounded genuine SSE bytes while allowing a withheld terminal or transport abort. */
-function observeRun(fixture: DotnetFixture, input: unknown) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20_000);
-  let body = '';
-  const done = (async () => {
-    try {
-      const response = await fetch(`${fixture.url}/run`, {
-        method: 'POST',
-        headers: { ...alice, 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-        signal: controller.signal,
-      });
-      const decoder = new TextDecoder();
-      for await (const bytes of response.body ?? []) {
-        body += decoder.decode(bytes, { stream: true });
-        if (body.length > 262144)
-          throw new Error('Unbounded native fixture response');
-      }
-      body += decoder.decode();
-      return response.status;
-    } catch {
-      return 0;
-    } finally {
-      clearTimeout(timeout);
-      record({
-        worker: fixture.url,
-        requests: fixture.requests,
-        observedPublicBody: body,
-      });
-    }
-  })();
-  return { body: () => body, done, cancel: () => controller.abort() };
-}
-
 for (const decision of ['decline', 'cancel'] as const)
   for (const boundary of ['decision-admitted', 'before-session-save'])
     for (const failure of ['death', 'abort'] as const) {
@@ -629,9 +180,11 @@ for (const decision of ['decline', 'cancel'] as const)
               decision,
             );
             await first.stop();
-            const owner = await start({ NativeGate: boundary });
+            const [owner, peer] = await Promise.all([
+              start({ NativeGate: boundary }),
+              start(),
+            ]);
             script(owner);
-            const peer = await start();
             const observed = observeRun(owner, callback);
             try {
               await stage(owner, boundary);
@@ -1034,21 +587,6 @@ for (const changed of compatibilityChanges) {
   }, 60_000);
 }
 
-/** Persists bounded qualification observations only when an owned evidence directory is explicitly configured. */
-function record(value: unknown) {
-  const directory = process.env['DOTNET_NATIVE_APPROVAL_EVIDENCE_DIRECTORY'];
-  if (!directory) return;
-  const encoded = JSON.stringify({
-    runId: evidenceRun,
-    test: expect.getState().currentTestName,
-    evidence: value,
-  });
-  if (encoded.length > 1048576)
-    throw new Error('Native approval evidence exceeds its bound');
-  mkdirSync(directory, { recursive: true });
-  appendFileSync(join(directory, 'observations.jsonl'), encoded + '\n');
-}
-
 for (const boundary of [
   'before-pending-save',
   'after-save-before-publication',
@@ -1194,9 +732,11 @@ for (const boundary of [
           'approve',
         );
         await first.stop();
-        const owner = await start({ NativeGate: boundary });
+        const [owner, peer] = await Promise.all([
+          start({ NativeGate: boundary }),
+          start(),
+        ]);
         script(owner);
-        const peer = await start();
         const observed = observeRun(owner, callback);
         try {
           await stage(owner, boundary);
@@ -1286,41 +826,6 @@ for (const failure of ['failed-save', 'database-outage'] as const) {
       environment,
     );
   }, 60_000);
-}
-
-/** Reads the real scoped operator inspection. */
-async function inspect(fixture: DotnetFixture) {
-  const response = await fetch(
-    `${fixture.url}/native-sessions/alice/fixture-thread`,
-    { headers: { 'X-Fixture-Principal': 'operator' } },
-  );
-  expect(response.status).toBe(200);
-  return response.json();
-}
-
-/** Sends expected-state/generation/revision CAS to the real scoped operator endpoint. */
-async function operate(
-  fixture: DotnetFixture,
-  status: Record<string, unknown>,
-  extra: Record<string, unknown> = {},
-) {
-  return fetch(`${fixture.url}/native-sessions/alice/fixture-thread/retire`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Fixture-Principal': 'operator',
-    },
-    body: JSON.stringify({
-      expectedState: status.state,
-      expectedGeneration: status.generation,
-      expectedRevision: status.revision,
-      externalQuiescenceAcknowledged: true,
-      outcome: 'Retired',
-      reason: 'Fixture worker was killed and its exit awaited',
-      evidenceReference: 'fixture://observed-process-exit',
-      ...extra,
-    }),
-  });
 }
 
 for (const provider of ['openai', 'azure'] as const)

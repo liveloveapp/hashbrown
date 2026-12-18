@@ -173,6 +173,7 @@ try {
   const groups = diagramAuditGroups(
     targets,
     process.env.DOCS_DIAGRAM_ORIGIN ? 'deployed' : 'local',
+    (target) => 1 + target.ids.length,
   ).map((group) => ({
     ...group,
     rows: [] as typeof results,
@@ -232,16 +233,26 @@ try {
         const figure = figures.nth(index);
         try {
           const region = figure.getByRole('region').first();
+          // Wait for the client frame and its first layout before sending a
+          // single key. A server-rendered button can otherwise swallow Enter.
+          await figure.locator('[data-diagram-ready="true"]').waitFor({
+            state: 'attached',
+            timeout: 10000,
+          });
           const measured = await measure(region);
           issues.push(...geometryIssues(measured, width > 600));
           const maxScroll = await region.evaluate(
             (el) => el.scrollWidth - el.clientWidth,
           );
           if (width <= 600 && maxScroll > 1) {
+            await region.scrollIntoViewIfNeeded();
             await region.focus();
+            await expect(region).toBeFocused();
             await page.keyboard.press('ArrowRight');
             await expect
-              .poll(() => region.evaluate((el) => el.scrollLeft))
+              .poll(() => region.evaluate((el) => el.scrollLeft), {
+                intervals: [16, 32, 64, 100],
+              })
               .toBeGreaterThan(0);
             await region.evaluate((el) => {
               el.scrollLeft = el.scrollWidth;
@@ -257,16 +268,8 @@ try {
             name: 'Expand diagram',
           });
           const dialog = figure.locator('dialog');
-          // Retry keyboard activation if the server-rendered control precedes hydration.
-          await expect(async () => {
-            if (
-              !(await dialog.evaluate((el) => (el as HTMLDialogElement).open))
-            ) {
-              await trigger.focus();
-              await page.keyboard.press('Enter');
-            }
-            await expect(dialog).toBeVisible();
-          }).toPass({ timeout: 10000 });
+          await trigger.press('Enter');
+          await expect(dialog).toBeVisible();
           const close = dialog.getByRole('button', { name: 'Close' });
           await expect(close).toBeFocused();
           const expanded = await measure(dialog.getByRole('region'));

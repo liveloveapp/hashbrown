@@ -106,12 +106,29 @@ export function diagramNavigationIssue(
 export function diagramAuditGroups<T>(
   pages: readonly T[],
   mode: 'local' | 'deployed' = 'local',
+  cost: (page: T) => number = () => 1,
 ) {
   const count = mode === 'deployed' ? 5 : 2;
-  const size = Math.ceil(pages.length / count);
-  const batches = Array.from({ length: count }, (_, i) =>
-    pages.slice(i * size, (i + 1) * size),
-  ).filter((batch) => batch.length);
+  // Each navigation and each diagram interaction contribute to wall time.
+  // Recompute the budget after each whole page so one large page doesn't
+  // bias all the remaining batches. Preserve stable report ordering.
+  const weights = pages.map(cost);
+  let remaining = weights.reduce((sum, weight) => sum + weight, 0);
+  const batches: T[][] = [];
+  for (let index = 0; index < pages.length;) {
+    const slots = Math.min(count - batches.length, pages.length - index);
+    const target = Math.ceil(remaining / slots);
+    const start = index;
+    let work = 0;
+    do {
+      work += weights[index++];
+    } while (
+      index < pages.length - slots + 1 &&
+      (slots === 1 || work < target)
+    );
+    batches.push(pages.slice(start, index));
+    remaining -= work;
+  }
   return [1440, 320].flatMap((width) =>
     batches.map((batch) => ({ width, pages: batch })),
   );

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import { lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -58,22 +59,36 @@ export function digest(bytes, algorithm = 'sha256', encoding = 'hex') {
 
 /** Reads a physical ordinary file, rejecting aliases and symlink ancestors. */
 export async function readPhysical(file) {
+  return readPhysicalFile(file);
+}
+
+function readPhysicalFile(file) {
   assert.ok(
     path.isAbsolute(file) && path.resolve(file) === file,
     'Absolute physical file required',
   );
-  assert.equal(await fs.realpath(file), file, `Symlink origin: ${file}`);
-  assert.ok((await fs.lstat(file)).isFile(), `Ordinary file required: ${file}`);
-  return fs.readFile(file);
+  assert.equal(realpathSync.native(file), file, `Symlink origin: ${file}`);
+  assert.ok(lstatSync(file).isFile(), `Ordinary file required: ${file}`);
+  return readFileSync(file);
 }
 
 /** Inventories every ordinary file recursively and rejects symbolic links. */
 export async function tree(directory, base = directory, exclude = []) {
-  assert.equal(await fs.realpath(directory), directory, 'Tree symlink origin');
+  // This CLI walks thousands of small files on every tamper check. Avoid
+  // a thread pool round trip per stat and read. Never reuse earlier hashes.
+  return scanTree(directory, base, exclude);
+}
+
+function scanTree(directory, base, exclude) {
+  assert.equal(
+    realpathSync.native(directory),
+    directory,
+    'Tree symlink origin',
+  );
   const result = {};
-  for (const entry of (
-    await fs.readdir(directory, { withFileTypes: true })
-  ).sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const entry of readdirSync(directory, { withFileTypes: true }).sort(
+    (a, b) => a.name.localeCompare(b.name),
+  )) {
     const file = path.join(directory, entry.name);
     const relative = path.relative(base, file);
     if (
@@ -84,10 +99,10 @@ export async function tree(directory, base = directory, exclude = []) {
       continue;
     assert.ok(!entry.isSymbolicLink(), `Tree symlink: ${file}`);
     if (entry.isDirectory())
-      Object.assign(result, await tree(file, base, exclude));
+      Object.assign(result, scanTree(file, base, exclude));
     else {
       assert.ok(entry.isFile(), `Unsupported tree entry: ${file}`);
-      result[relative] = digest(await readPhysical(file));
+      result[relative] = digest(readPhysicalFile(file));
     }
   }
   return result;

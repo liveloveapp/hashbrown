@@ -149,3 +149,25 @@ test('remote diagram auditing uses five balanced batches per width with the full
   expect(diagramAuditGroups([], 'deployed')).toEqual([]);
   expect(diagramAuditGroups(['one'], 'deployed')).toHaveLength(2);
 });
+
+test('the deployed audit balances multiple diagrams per page without reordering placements', () => {
+  const pages = Array.from({ length: 100 }, (_, i) => ({
+    id: i,
+    ids: Array.from({ length: i >= 20 && i < 40 ? 3 : 1 }, () => 'example'),
+  }));
+
+  const groups = diagramAuditGroups(
+    pages,
+    'deployed',
+    (page) => 1 + page.ids.length,
+  );
+
+  for (const width of [320, 1440]) {
+    const batches = groups.filter((g) => g.width === width);
+    const work = batches.map((g) =>
+      g.pages.reduce((sum, page) => sum + 1 + page.ids.length, 0),
+    );
+    expect(batches.flatMap((g) => g.pages)).toEqual(pages);
+    expect(Math.max(...work) - Math.min(...work)).toBeLessThanOrEqual(4);
+  }
+});

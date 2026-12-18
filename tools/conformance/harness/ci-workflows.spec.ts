@@ -1068,7 +1068,7 @@ test('the runtime job requires its shared build and all three isolated partition
   const step = jobs.validation.steps.find(
     (s: { name?: string }) => s.name === 'Validate runtime partitions',
   );
-  const simulate = (fail: string) =>
+  const simulate = (fail: string, starter = true) =>
     spawnSync(
       'bash',
       [
@@ -1086,6 +1086,7 @@ test('the runtime job requires its shared build and all three isolated partition
         encoding: 'utf8',
         env: {
           DOTNET_TEST_POSTGRES: jobs.validation.env.DOTNET_TEST_POSTGRES,
+          HAS_STARTER: String(starter),
           FAIL: fail,
         },
       },
@@ -1093,6 +1094,14 @@ test('the runtime job requires its shared build and all three isolated partition
 
   expect(step.if).toBe("matrix.lane == 'runtime'");
   expect(step['continue-on-error']).toBeUndefined();
+  expect(step.env.HAS_STARTER).toContain(
+    "contains(fromJSON(needs.plan.outputs.lanes), 'starter')",
+  );
+  expect(simulate('handoff', false).status).toBe(1);
+  const fallback = simulate('none', false);
+  expect(fallback.status).toBe(0);
+  expect(fallback.stdout).toContain('Database=runtime_handoff');
+  expect(fallback.stdout.match(/nx test-runtime/g)).toHaveLength(4);
   const buildFailed = simulate('build');
   expect(buildFailed.status).not.toBe(0);
   expect(buildFailed.stdout).not.toContain('test-runtime');
@@ -1324,5 +1333,43 @@ test('cold pairs keep independent workspaces, databases and receipts and drain b
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the starter runner requires isolated handoff tests for graphs that also select runtime', () => {
+  const job = readWorkflow('pr-main').jobs.validation;
+  const step = job.steps.find(
+    (s: { name: string }) => s.name === 'Validate runtime handoff',
+  );
+
+  expect(step?.if).toBe(
+    "matrix.lane == 'starter' && contains(fromJSON(needs.plan.outputs.lanes), 'runtime')",
+  );
+  expect(step['continue-on-error']).toBeUndefined();
+  expect(step.env.HASHBROWN_RUNTIME_PARTITION).toBe('handoff');
+  expect(step.run).toContain('createdb -U postgres runtime_handoff');
+  expect(step.run).toContain('Database=runtime_handoff');
+  expect(step.run).toContain('npx nx test-runtime dotnet-conformance');
+  expect(step.run).not.toContain('excludeTaskDependencies');
+});
+
+test('browser snapshots omit only documentation videos and keep the complete test tree', () => {
+  const { jobs } = readWorkflow('pr-main');
+  const snapshots = [
+    'candidate-cold-recovery',
+    'dotnet-source-browser',
+    'browser-inventory',
+  ];
+
+  for (const key of snapshots) {
+    expect(jobs[key].steps[0].with).toEqual({
+      'persist-credentials': false,
+      'sparse-checkout-cone-mode': false,
+      'sparse-checkout':
+        '/*\n!/www/public/video/docs/*.mp4\n!/www/public/video/docs/*.webm\n',
+    });
+  }
+  for (const key of ['plan', 'validation', 'dotnet-package']) {
+    expect(jobs[key].steps[0].with['sparse-checkout']).toBeUndefined();
   }
 });
