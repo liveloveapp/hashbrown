@@ -211,16 +211,14 @@ export function insightReportRows(
   if (!broken && results.length !== series.length)
     return unavailable('missing or incomplete result series');
   // One group of result items per series: a breakdown returns one item per
-  // value, each tagged with its series in `action.order`.
+  // value, each tagged with `order` or the older `action.order`.
   const groups: Json[][] = series.map(() => []);
   for (const [index, item] of results.entries()) {
     if (!isRecord(item))
       return unavailable('missing or incomplete result series');
     const action = item['action'];
     const order = broken
-      ? isRecord(action)
-        ? action['order']
-        : undefined
+      ? (item['order'] ?? (isRecord(action) ? action['order'] : undefined))
       : index;
     if (typeof order !== 'number' || !groups[order])
       return unavailable('missing or incomplete result series');

@@ -288,3 +288,21 @@ test('report renders a breakdown with no matching events as zeros', () => {
     },
   ]);
 });
+
+test('weekly totals accept top-level series order on filtered PostHog breakdowns', () => {
+  const insight = {
+    id: 7,
+    name: 'Pageviews',
+    query: {
+      source: { ...daily, breakdownFilter: { breakdown: '$pathname' } },
+    },
+    result: [
+      { order: 0, days, data: Array(28).fill(2), breakdown_value: '/' },
+      { order: 0, days, data: Array(28).fill(1), breakdown_value: '/react' },
+    ],
+  };
+
+  const rows = insightReportRows(insight, asOf);
+
+  expect(rows).toMatchObject([{ thisWeek: 21, lastWeek: 21 }]);
+});
