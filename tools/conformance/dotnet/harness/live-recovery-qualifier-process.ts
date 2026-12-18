@@ -25,8 +25,8 @@ export async function runRecoveryQualifier(
     try {
       if (process.platform === 'win32') child.kill('SIGKILL');
       else process.kill(-child.pid, 'SIGKILL');
-    } catch {
-      /* Owned group already exited. */
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') failed = true;
     }
   };
   const abort = () => {
@@ -52,6 +52,17 @@ export async function runRecoveryQualifier(
   });
   let code: number | null = null;
   await new Promise<void>((done) => {
+    // A descendant can inherit the pipes and delay 'close' even after the
+    // leader exits. A successful qualifier must leave no such workers.
+    child.once('exit', () => {
+      if (process.platform === 'win32' || !child.pid) return;
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+        failed = true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') failed = true;
+      }
+    });
     child.once('error', () => {
       failed = true;
       done();
@@ -63,20 +74,23 @@ export async function runRecoveryQualifier(
   });
   clearTimeout(timer);
   signal?.removeEventListener('abort', abort);
-  kill();
   if (process.platform !== 'win32' && child.pid) {
-    const end = Date.now() + 1000;
-    let alive = true;
-    while (alive && Date.now() < end) {
+    // After a forced shutdown the OS can still be reaping orphan PIDs
+    // when the group first disappears. Confirm it stays gone across a tick.
+    const end = performance.now() + 1000;
+    const required = failed ? 2 : 1;
+    let absent = 0;
+    while (performance.now() < end) {
       try {
         process.kill(-child.pid, 0);
-      } catch {
-        alive = false;
-        break;
+        absent = 0;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') break;
+        if (++absent === required) break;
       }
       await new Promise<void>((done) => setTimeout(done, 20));
     }
-    if (alive) failed = true;
+    if (absent < required) failed = true;
   }
   if (failed || signal?.aborted || code !== 0)
     throw new Error('RECOVERY_SELECTION_INVALID');

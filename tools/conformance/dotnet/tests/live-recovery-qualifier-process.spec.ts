@@ -57,3 +57,30 @@ setInterval(() => {}, 1000);
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('a qualifier cannot leave descendants holding its output open after the leader exits', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'recovery-qualifier-pipe-'));
+  const entry = join(root, 'fixture.mjs');
+  const pidPath = join(root, 'descendant.pid');
+  await writeFile(
+    entry,
+    `import { spawn } from 'node:child_process'; import fs from 'node:fs';
+const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 1500)'], { stdio: 'inherit' });
+fs.writeFileSync(process.argv[2], String(child.pid));
+console.log('complete');
+process.exit(0);
+`,
+  );
+
+  try {
+    await expect(
+      runRecoveryQualifier(entry, [pidPath], {}, 10000),
+    ).rejects.toThrow('RECOVERY_SELECTION_INVALID');
+    const pid = Number(await readFile(pidPath, 'utf8'));
+
+    expect(Number.isSafeInteger(pid)).toBe(true);
+    expect(() => process.kill(pid, 0)).toThrow();
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

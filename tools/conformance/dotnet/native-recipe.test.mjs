@@ -672,3 +672,62 @@ test('published recipe pins stay preview1 while selected compilation references 
     /identity|exact/i,
   );
 });
+
+test('recipe builds require the declared source and exact SDK-generated inputs', async () => {
+  const { recipeCompilePaths } = await import('./nuget-consumer/recipes.mjs');
+  const project = '/consumer/docs-all';
+  const sdk = '/dotnet/sdk/10.0.405';
+  const generated = [
+    [
+      'Consumer.GlobalUsings.g.cs',
+      'Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.GenerateGlobalUsings.targets',
+    ],
+    [
+      '.NETCoreApp,Version=v10.0.AssemblyAttributes.cs',
+      'Microsoft.Common.CurrentVersion.targets',
+    ],
+    [
+      'Consumer.AssemblyInfo.cs',
+      'Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.GenerateAssemblyInfo.targets',
+    ],
+    [
+      'Consumer.MvcApplicationPartsAssemblyInfo.cs',
+      'Sdks/Microsoft.NET.Sdk.Razor/targets/Microsoft.NET.Sdk.Razor.MvcApplicationPartsDiscovery.targets',
+    ],
+  ];
+  const items = [
+    {
+      FullPath: project + '/Program.cs',
+      DefiningProjectFullPath: project + '/Consumer.csproj',
+    },
+    ...generated.map(([name, target]) => ({
+      FullPath: project + '/obj/Release/net10.0/' + name,
+      DefiningProjectFullPath: sdk + '/' + target,
+    })),
+  ];
+  const validate = (entries) =>
+    recipeCompilePaths(entries, project, '/dotnet', '10.0.405');
+
+  const paths = validate(items);
+
+  assert.equal(paths.length, 5);
+  assert.ok(paths.includes('docs-all/Program.cs'));
+  assert.throws(() => validate(items.slice(1)));
+  assert.throws(() => validate([...items, items[0]]));
+  assert.throws(() =>
+    validate([
+      { ...items[0], FullPath: '/repo/Program.cs' },
+      ...items.slice(1),
+    ]),
+  );
+  assert.throws(() =>
+    validate([
+      items[0],
+      { ...items[1], DefiningProjectFullPath: '/repo/custom.targets' },
+      ...items.slice(2),
+    ]),
+  );
+  assert.throws(() =>
+    recipeCompilePaths(items, project, '/dotnet', '../10.0.405'),
+  );
+});
