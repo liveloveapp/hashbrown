@@ -24,7 +24,7 @@ For example, a support application might return a status summary, render an orde
 
 ## Build an ordinary application first
 
-The [Quickstart](/docs/angular/start/quick) walks through a complete small app: a server endpoint, one component, its prop schema, and a button that sends a message. The component is ordinary Angular code, and the provider credentials remain on the server.
+The [Quickstart](/docs/angular/start/quick) walks through a complete small app: a server endpoint, one component, its prop schema, and a chat where you can edit the prompt, ask follow-up questions, and retry a failed request. The component is ordinary Angular code, and the provider credentials remain on the server.
 
 Keep rendering separate from applying a change. A generated card is a proposal. Saving data, changing an order, or running a workflow requires the checks and user interaction appropriate to your application.
 

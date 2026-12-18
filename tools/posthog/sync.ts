@@ -113,6 +113,32 @@ export function loadInsights(root: string) {
   return loadLocal(root, 'insights', parseInsight);
 }
 
+// The observed crawl rotates identities. Match the whole profile AND a burst
+// across many pages. Keep the raw events and dedicated AI reports intact.
+const crawlProfile = `properties.$host = 'hashbrown.dev'
+  AND properties.$referring_domain = 'www.google.com'
+  AND properties.$browser = 'Chrome' AND properties.$os = 'Linux'
+  AND toInt(properties.$screen_width) = 1920 AND toInt(properties.$screen_height) = 1080
+  AND properties.$timezone = 'America/New_York'
+  AND properties.$geoip_country_name = 'United States'
+  AND coalesce(properties.$geoip_city_name, '') = ''`;
+const excludeCrawls = `NOT (coalesce((${crawlProfile}), false)
+  AND toStartOfHour(timestamp) IN (
+    SELECT toStartOfHour(timestamp) FROM events
+    WHERE event = '$pageview' AND timestamp >= '2026-10-01' AND ${crawlProfile}
+    GROUP BY toStartOfHour(timestamp)
+    HAVING uniqExact(properties.$pathname) >= 100
+  ))`;
+const browserEvents = new Set([
+  '$pageview',
+  'docs:page_viewed',
+  'docs:code_copied',
+  'marketing:engaged_time',
+  'marketing:cta_click',
+  'marketing:pre_analytics_exit',
+  'marketing:threadplane_cta_click',
+]);
+
 /**
  * The remote artifact a local one corresponds to: the one with its
  * `posthog_id`, otherwise the only one with its name. Several remotes sharing
@@ -261,6 +287,9 @@ export function toPostHogInsight(local: InsightLocal) {
       kind: 'InsightVizNode',
       source: {
         kind: 'TrendsQuery',
+        ...(local.events.every(({ event }) => browserEvents.has(event))
+          ? { properties: [{ type: 'hogql', key: excludeCrawls }] }
+          : {}),
         series: local.events.map((series) => ({
           kind: 'EventsNode',
           event: series.event,

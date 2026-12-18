@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { useState } from 'react';
 import { s } from '@hashbrownai/core';
 import { exposeComponent, useUiChat } from '@hashbrownai/react';
 import { PlanCard } from './PlanCard';
@@ -19,35 +19,76 @@ export const firstPlanComponents = [
   }),
 ];
 
-/** Generates a plan using the application-owned component and schema. */
+/** Keeps the draft in React and the conversation in Hashbrown. */
 export function FirstPlanApp() {
+  const [draft, setDraft] = useState(
+    'Create a two-step plan for a trusted UI demo.',
+  );
   const chat = useUiChat({
     system:
-      'Help a developer create a small two-step plan for a trusted UI demo. Render exactly one SummaryCard with a short title and exactly two concise steps: outline the demo, then record it. Do not call tools. Rendering is a preview and does not change application state.',
+      'Help the user make and revise a two-step plan. For each message, render exactly one SummaryCard with a short title and two concise steps. Use the conversation to preserve any steps the user wants to keep.',
     components: firstPlanComponents,
   });
+
+  function send() {
+    const content = draft.trim();
+    if (!content || chat.isLoading) return;
+    chat.sendMessage({ role: 'user', content });
+    setDraft('');
+  }
+
   return (
     <main>
-      <h1>Your first generated plan</h1>
-      <button
-        type="button"
-        disabled={chat.isLoading}
-        onClick={() =>
-          chat.sendMessage({
-            role: 'user',
-            content: 'Create a two-step plan for a trusted UI demo.',
-          })
-        }
-      >
-        Generate a plan
-      </button>
+      <h1>Plan a project</h1>
+      <ol aria-label="Conversation">
+        {chat.messages.map((message, index) => {
+          if (message.role === 'user' && typeof message.content === 'string') {
+            return (
+              <li key={index}>
+                <strong>You</strong> {message.content}
+              </li>
+            );
+          }
+          if (message.role === 'assistant') {
+            return (
+              <li key={index}>
+                <strong>Assistant</strong>
+                {message.ui}
+              </li>
+            );
+          }
+          return null;
+        })}
+      </ol>
       {chat.isLoading && <p role="status">Creating your plan…</p>}
-      {chat.error && <p role="alert">Check your server, then try again.</p>}
-      {chat.messages.map((message, index) =>
-        message.role === 'assistant' ? (
-          <Fragment key={index}>{message.ui}</Fragment>
-        ) : null,
+      {chat.error && (
+        <p role="alert">
+          Check the server and model settings.{' '}
+          <button
+            type="button"
+            disabled={chat.isLoading}
+            onClick={() => chat.resendMessages()}
+          >
+            Retry
+          </button>
+        </p>
       )}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          send();
+        }}
+      >
+        <label htmlFor="prompt">Your message</label>
+        <input
+          id="prompt"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <button type="submit" disabled={chat.isLoading || !draft.trim()}>
+          Send message
+        </button>
+      </form>
     </main>
   );
 }

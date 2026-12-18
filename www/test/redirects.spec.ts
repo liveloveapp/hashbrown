@@ -114,3 +114,37 @@ test('short docs URLs lead to a published introduction', async () => {
     '/docs/react/start/intro',
   ]);
 });
+
+test('retired inbound links go directly to a current page without shadowing new paths', async () => {
+  const redirects = (await nextConfig.redirects?.()) ?? [];
+  const targets = new Map(redirects.map((r) => [r.source, r.destination]));
+
+  for (const sdk of ['angular', 'react']) {
+    for (const [old, current] of [
+      ['recipes/magic-text', 'recipes/prose'],
+      ['platform/writer', 'start/platforms'],
+      ['platform/collection', 'start/platforms'],
+      ['components', 'concept/components'],
+    ]) {
+      for (const suffix of ['', '.md']) {
+        expect(targets.get(`/docs/${sdk}/${old}${suffix}`)).toBe(
+          `/docs/${sdk}/${current}`,
+        );
+      }
+    }
+    expect(targets.get('/' + sdk)).toBe(`/docs/${sdk}/start/intro`);
+    expect(targets.get(`/examples/${sdk}/ui-chat`)).toBe(
+      `/docs/${sdk}/recipes/ui-chatbot`,
+    );
+    expect(
+      targets.get(
+        `/workshops/${sdk}-generative-ui-engineering/react-generative-ui-engineering`,
+      ),
+    ).toBe(`/docs/${sdk}/start/quick`);
+  }
+  expect(targets.get('/workshops')).toBe('/docs/angular/start/workbench');
+  expect(targets.get('/api/core/Chat.Internal')).toBe('/api/core/Chat');
+  for (const redirect of redirects.filter((r) => r.statusCode === 301)) {
+    expect(targets.has(redirect.destination), redirect.source).toBe(false);
+  }
+});

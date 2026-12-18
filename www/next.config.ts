@@ -65,6 +65,43 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Keep only aliases here. When content moves, update the final target
+      // directly so external links never have to follow a chain.
+      {
+        source: '/api/core/Chat.Internal',
+        destination: '/api/core/Chat',
+        statusCode: 301 as const,
+      },
+      {
+        source: '/workshops',
+        destination: '/docs/angular/start/workbench',
+        statusCode: 301 as const,
+      },
+      ...['react', 'angular'].flatMap((sdk) => {
+        const workshop = `/workshops/${sdk}-generative-ui-engineering`;
+        return [
+          [`/${sdk}`, 'start/intro'],
+          [`/examples/${sdk}/ui-chat`, 'recipes/ui-chatbot'],
+          [workshop, 'start/quick'],
+          // Both workshop pages linked to the React child slug.
+          [`${workshop}/react-generative-ui-engineering`, 'start/quick'],
+          ...[
+            ['recipes/magic-text', 'recipes/prose'],
+            ['platform/writer', 'start/platforms'],
+            ['platform/collection', 'start/platforms'],
+            ['components', 'concept/components'],
+          ].flatMap(([old, current]) =>
+            ['', '.md'].map((extension) => [
+              `/docs/${sdk}/${old}${extension}`,
+              current,
+            ]),
+          ),
+        ].map(([source, path]) => ({
+          source,
+          destination: `/docs/${sdk}/${path}`,
+          statusCode: 301 as const,
+        }));
+      }),
       // Support short links shared by the runtime and older bookmarks.
       ...['/docs', '/docs/angular', '/docs/react'].map((source) => ({
         source,

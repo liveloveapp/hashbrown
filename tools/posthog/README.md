@@ -157,3 +157,7 @@ Not verified against PostHog yet; check these on the first live run:
   threadplane.
 - `--delete-orphans` soft-deletes every unmanaged dashboard and insight; read
   the plan first.
+
+### Browser traffic
+
+The managed browser trends and their weekly report exclude suspected automated sweeps from October 2026 onward. The filter in `sync.ts` requires the observed browser, screen, location and Google referrer profile to hit at least 100 distinct paths in one clock hour. It can miss other crawlers or exclude a matching human during a sweep. Compare raw pageviews with the managed trend when investigating a spike. Raw events and the dedicated AI crawler and referral reports stay available.
