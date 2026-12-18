@@ -29,6 +29,7 @@ jobs:
       head: ${{ steps.setup.outputs.head }}
       dotnet: ${{ steps.setup.outputs.dotnet }}
       lanes: ${{ steps.setup.outputs.lanes }}
+      exclude: ${{ steps.setup.outputs.exclude }}
     steps:
       - &checkout
         name: Checkout repository
@@ -61,7 +62,42 @@ jobs:
           npm_config_prefer_offline: 'true'
           npm_config_audit: ${{ github.job == 'plan' }}
           HUSKY: '0'
-        run: npm ci
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${PG_CONTAINER:-}" ]]; then
+            npm ci
+            exit 0
+          fi
+          start_postgres() {
+            # Both registries serve the same official PostgreSQL 18 image.
+            # Fail over only during pull, never on startup or test failures.
+            ref=library/postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+            image="docker.io/$ref"
+            if ! docker pull "$image"; then
+              image="public.ecr.aws/docker/$ref"
+              docker pull "$image"
+            fi
+            docker run --detach --rm --pull=never --name "$PG_CONTAINER" \
+              -e POSTGRES_PASSWORD=fixture-only -p 127.0.0.1:5432:5432 "$image"
+            # The temporary initialization server listens on a socket only.
+            for _attempt in {1..30}; do
+              if docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres; then
+                exit 0
+              fi
+              sleep 1
+            done
+            docker logs "$PG_CONTAINER"
+            exit 1
+          }
+          # These jobs have independent, local databases. Wait for both
+          # operations even on failure and never run tests on a partial setup.
+          start_postgres &
+          db=$!
+          status=0
+          npm ci || status=1
+          wait "$db" || status=1
+          exit "$status"
 
       - &select-fixtures
         name: Select required CI fixtures
@@ -90,6 +126,7 @@ jobs:
       # Only protected main runs may populate the shared cache. PRs retain
       # the workspace's anonymous read-only access and isolated writes.
       NX_CLOUD_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && github.ref_protected && github.event_name != 'pull_request' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}
+      PG_CONTAINER: ${{ contains(fromJSON('["projects","runtime","starter"]'), matrix.lane) && needs.plan.outputs.dotnet == 'true' && 'hashbrown-postgres' || '' }}
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
       - *checkout
@@ -107,6 +144,8 @@ jobs:
         env:
           LANES: ${{ needs.plan.outputs.lanes }}
           SELECTED_LANES: ${{ steps.setup.outputs.lanes }}
+          EXCLUDE: ${{ needs.plan.outputs.exclude }}
+          SELECTED_EXCLUDE: ${{ steps.setup.outputs.exclude }}
           PLANNED: ${{ needs.plan.outputs.dotnet }}
           SELECTED: ${{ steps.setup.outputs.dotnet }}
         run: |
@@ -115,6 +154,8 @@ jobs:
           test -n "$NX_HEAD"
           test "$PLANNED" = "$SELECTED"
           test "$LANES" = "$SELECTED_LANES"
+          test -n "$EXCLUDE"
+          test "$EXCLUDE" = "$SELECTED_EXCLUDE"
 
       - name: Setup uv for affected Pydantic qualification
         if: (matrix.lane == 'projects' || matrix.lane == 'examples') && steps.setup.outputs.python == 'true'
@@ -150,33 +191,6 @@ jobs:
             tools/conformance/dotnet/global.json
             packages/dotnet/global.json
             tools/conformance/dotnet/tests/fixtures/pre-extraction-host.json
-
-      - name: Start PostgreSQL for .NET contracts
-        if: contains(fromJSON('["projects","runtime","starter"]'), matrix.lane) && steps.setup.outputs.dotnet == 'true'
-        shell: bash
-        env:
-          PG_CONTAINER: hashbrown-postgres
-        run: &start-postgres |
-          set -euo pipefail
-          # Both registries serve the same official PostgreSQL 18 image.
-          # Fail over only during pull, never on startup or test failures.
-          ref=library/postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
-          image="docker.io/$ref"
-          if ! docker pull "$image"; then
-            image="public.ecr.aws/docker/$ref"
-            docker pull "$image"
-          fi
-          docker run --detach --rm --pull=never --name "$PG_CONTAINER" \
-            -e POSTGRES_PASSWORD=fixture-only -p 127.0.0.1:5432:5432 "$image"
-          # The temporary initialization server listens on a socket only.
-          for _attempt in {1..30}; do
-            if docker exec "$PG_CONTAINER" pg_isready -h 127.0.0.1 -U postgres; then
-              exit 0
-            fi
-            sleep 1
-          done
-          docker logs "$PG_CONTAINER"
-          exit 1
 
       - name: Cache Playwright browsers
         id: browsers
@@ -253,12 +267,17 @@ jobs:
         if: matrix.lane == 'projects'
         env:
           NX_VERBOSE_LOGGING: 'true'
+          EXCLUDE: ${{ steps.setup.outputs.exclude }}
           HASHBROWN_RUNTIME_PARTITION: projects
-        run: npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e --exclude=dotnet-starter,www,atc-e2e --parallel=3
+        run: npx nx affected -t lint,test,typecheck,build,e2e,install-pack-e2e --exclude="$EXCLUDE" --parallel=3
 
-      - name: Validate ATC end-to-end project
-        if: matrix.lane == 'atc'
-        run: npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p atc-e2e --parallel=3
+      - name: Validate libraries and ATC in their selected groups
+        if: matrix.lane == 'atc' || matrix.lane == 'libraries'
+        env:
+          PROJECTS: ${{ steps.setup.outputs[matrix.lane] }}
+        run: |
+          test -n "$PROJECTS"
+          npx nx run-many -t lint,test,typecheck,build,e2e,install-pack-e2e -p "$PROJECTS" --parallel=3
 
       - name: Validate website
         if: matrix.lane == 'website'
@@ -307,7 +326,7 @@ jobs:
         run: npx tsx tools/conformance/harness/run-browser-suites.ts "$RUNNER_TEMP/ci-tasks.json"
 
       - name: Stop PostgreSQL
-        if: always() && contains(fromJSON('["projects","runtime","starter"]'), matrix.lane) && steps.setup.outputs.dotnet == 'true'
+        if: always() && env.PG_CONTAINER != ''
         run: docker rm --force hashbrown-postgres || true
 
       - name: Upload runtime smoke diagnostics
@@ -336,6 +355,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
+      PG_CONTAINER: hashbrown-postgres
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
       # The upgrade gate archives an immutable pre-extraction commit.
@@ -392,12 +412,6 @@ jobs:
             node -e 'const { chromium } = require("@playwright/test"); (async () => { const browser = await chromium.launch(); await browser.close(); })().catch(error => { console.error(error); process.exit(1); });'
           fi
 
-      - name: Start PostgreSQL for .NET contracts
-        shell: bash
-        env:
-          PG_CONTAINER: hashbrown-postgres
-        run: *start-postgres
-
       - name: Run required .NET package acceptance
         env:
           HASHBROWN_HISTORICAL_DOTNET_ROOT: '${{ runner.temp }}/hashbrown-historical-sdk'
@@ -452,6 +466,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
+      PG_CONTAINER: hashbrown-postgres-cold
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
     steps:
       - &snapshot
@@ -467,12 +482,6 @@ jobs:
       - *playwright-cache
       - *browser-hit
       - *chromium
-
-      - name: Start owned PostgreSQL18
-        shell: bash
-        env:
-          PG_CONTAINER: hashbrown-postgres-cold
-        run: *start-postgres
 
       - name: Run fresh candidate isolation and cold recovery shard
         run: node --import tsx tools/conformance/dotnet/candidate-consumer/ci.mjs --evidence="$GITHUB_WORKSPACE/test-results/dotnet-candidate-recovery" --shard=${{ matrix.shard }}/8 --parallel-preparation
@@ -502,6 +511,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     env:
+      PG_CONTAINER: hashbrown-postgres-source
       DOTNET_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres;Password=fixture-only;Database=postgres
       HASHBROWN_DOTNET_HOST_MODE: 'source'
       NX_NO_CLOUD: 'true'
@@ -518,12 +528,6 @@ jobs:
       - *playwright-cache
       - *browser-hit
       - *chromium
-
-      - name: Start owned source PostgreSQL18
-        shell: bash
-        env:
-          PG_CONTAINER: hashbrown-postgres-source
-        run: *start-postgres
 
       - name: Run uncached source browser shard
         run: npx nx provider-e2e dotnet-conformance --skipNxCache --reporter=list,json --shard=${{ matrix.shard }}/4 --workers=2

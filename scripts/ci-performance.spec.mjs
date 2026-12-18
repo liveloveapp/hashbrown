@@ -31,9 +31,9 @@ test('duration includes queueing and runner time counts overlapping jobs indepen
 test('the rolling full-run summary counts queueing, deployment and failure separately', async () => {
   const { fullRunSummary } = await import('./ci-performance.mjs');
   const rows = [
-    ['success', 899],
+    ['success', 719],
     ['failure', 600],
-    ['success', 900],
+    ['success', 720],
     ['success', 1001],
   ].map(([result, elapsed]) => ({ result, elapsed, full: true }));
 
@@ -46,7 +46,7 @@ test('the rolling full-run summary counts queueing, deployment and failure separ
     runs: 4,
     green: 3,
     under: 1,
-    median: 900,
+    median: 720,
     p90: 1001,
   });
 });
@@ -182,4 +182,27 @@ test('read-only metrics recover from a gateway timeout and bound repeated failur
     );
     assert.equal(calls, status === 503 ? 3 : 1);
   }
+});
+
+test('production spans the first deploy start through the last verification, including retry delay', () => {
+  const run = {
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:11:59Z',
+  };
+  const jobs = [
+    ['Production / production / www', '07:00', '10:00'],
+    ['Production / production / atc', '06:59', '08:05'],
+    ['Production / production / www', '10:13', '11:58'],
+    ['Verify complete browser inventories', '07:01', '11:59'],
+  ].map(([name, start, end]) => ({
+    name,
+    started_at: '2026-01-01T00:' + start + 'Z',
+    completed_at: '2026-01-01T00:' + end + 'Z',
+  }));
+
+  const measured = measure(run, jobs);
+
+  assert.equal(measured.productionSeconds, 299);
+  assert.equal(measured.elapsed, 719);
+  assert.equal(measure(run, jobs.slice(-1)).productionSeconds, '—');
 });

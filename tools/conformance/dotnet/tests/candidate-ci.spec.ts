@@ -338,3 +338,21 @@ for (const failed of [[],['npm'],['nuget'],['npm','nuget']]) {
 
   expect(result.trim()).toBe('passed');
 });
+
+test('the single uncached SDK build log is retained with its digest', () => {
+  const result = probe(`
+const owned=path.join(root,'owned');
+const source=path.join(owned,'hashbrown-candidate-browser-unit');
+const output=path.join(root,'export');
+await fs.mkdir(path.join(source,'logs'),{recursive:true});
+const log='core, react and angular built';
+await fs.writeFile(path.join(source,'logs','build-sdk.log'),log);
+
+const files=await subject.exportCandidateCiEvidence({ownedRoot:owned,outputDirectory:output,selections:[{kind:'npm',root:source}]});
+
+assert.equal(await fs.readFile(path.join(output,'npm','logs','build-sdk.log'),'utf8'),log);
+assert.ok(files.some(file=>file.file==='npm/logs/build-sdk.log' && file.sha256===crypto.createHash('sha256').update(log).digest('hex')));
+`);
+
+  expect(result.trim()).toBe('passed');
+});

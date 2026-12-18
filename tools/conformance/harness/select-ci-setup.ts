@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { selectCiSetup, validationLanes } from './ci-selection';
+import {
+  selectCiSetup,
+  validationGroups,
+  validationLanes,
+} from './ci-selection';
 
 const graph = JSON.parse(readFileSync(process.argv[2], 'utf8')) as {
   tasks: { tasks: Record<string, unknown> };
@@ -25,3 +29,11 @@ console.log(
 );
 
 console.log('lanes=' + JSON.stringify(validationLanes(taskIds)));
+
+const groups = validationGroups(taskIds);
+console.log('libraries=' + groups.libraries.join(','));
+console.log('atc=' + groups.atc.join(','));
+console.log(
+  'exclude=' +
+    ['dotnet-starter', 'www', ...groups.libraries, ...groups.atc].join(','),
+);
