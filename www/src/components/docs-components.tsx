@@ -5,6 +5,7 @@ import {
   buildWorkbenchSource,
   type WorkbenchPageData,
 } from '../lib/workbench-source-files';
+import { PickupVideo } from './blog/PickupVideo';
 import { CodeExample, type CodeExampleProps } from './CodeExample';
 import { AtcDemoVideo } from './elements/AtcDemoVideo';
 import { BackendCodeExample } from './elements/BackendCodeExample';
@@ -108,6 +109,7 @@ export function docsComponents(
     'hb-code-example': DocsCodeExample,
     'hb-backend-code-example': BackendCodeExample,
     'hb-carousel': Carousel,
+    'hb-pickup-video': PickupVideo,
     'www-atc-demo-video': AtcDemoVideo,
     'hb-docs-demo': DocsDemoVideo,
     'hb-concept-diagram': ConceptDiagram,
