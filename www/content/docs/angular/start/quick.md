@@ -7,7 +7,7 @@ meta:
 
 # Angular Quickstart
 
-Let's build a Angular chat that streams a checklist. I'll use it to plan a live demo. What could possibly go wrong?
+Let's build an Angular chat that streams a checklist. I'll use it to plan a live demo. What could possibly go wrong?
 
 <div class="quickstart-paths">
   <a href="/quickstart/angular.zip" class="cta" download>Download the Angular starter</a>
