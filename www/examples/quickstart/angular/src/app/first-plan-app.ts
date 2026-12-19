@@ -30,9 +30,6 @@ export const firstPlanComponents = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<main class="planner">
     <h1>Demo day</h1>
-    @if (chat.value().length === 0) {
-      <p class="intro">What’s the plan?</p>
-    }
     @if (chat.error()) {
       <p role="alert">
         Check the server and model settings.
@@ -44,18 +41,23 @@ export const firstPlanComponents = [
           Retry
         </button>
       </p>
-    }
-    <ol aria-label="Conversation" aria-live="polite">
-      @for (message of chat.value(); track $index) {
-        @if (message.role === 'user') {
-          <li class="question"><strong>You</strong> {{ message.content }}</li>
-        } @else if (message.role === 'assistant') {
-          <li class="answer">
-            <strong>Hashbrown</strong><hb-render-message [message]="message" />
-          </li>
-        }
+    } @else {
+      @if (chat.value().length === 0) {
+        <p class="intro">What’s the plan?</p>
       }
-    </ol>
+      <ol aria-label="Conversation" aria-live="polite">
+        @for (message of chat.value(); track $index) {
+          @if (message.role === 'user') {
+            <li class="question"><strong>You</strong> {{ message.content }}</li>
+          } @else if (message.role === 'assistant') {
+            <li class="answer">
+              <strong>Hashbrown</strong
+              ><hb-render-message [message]="message" />
+            </li>
+          }
+        }
+      </ol>
+    }
     @if (chat.isLoading()) {
       <p role="status">Creating your plan…</p>
     }

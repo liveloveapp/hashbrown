@@ -216,3 +216,18 @@ test('the downloadable chat uses the site palette and includes its type and artw
   expect(css.includes('prefers-reduced-motion')).toBe(true);
   expect(/url\(['"]?https?:/.test(css)).toBe(false);
 });
+
+test('Angular renders Retry before reading a failed chat resource', () => {
+  const app = readFileSync(
+    resolve(examples, 'angular/src/app/first-plan-app.ts'),
+    'utf8',
+  );
+
+  const error = app.indexOf('@if (chat.error())');
+  const success = app.indexOf('@else {', error);
+
+  expect(error).toBeGreaterThan(0);
+  expect(app.slice(error, success)).toContain('chat.resendMessages()');
+  expect(success).toBeGreaterThan(error);
+  expect(app.indexOf('chat.value()')).toBeGreaterThan(success);
+});
