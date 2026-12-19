@@ -17,6 +17,8 @@ export const analyticsEvents = {
   marketingUnstuckFormSuccess: 'marketing:unstuck_form_success',
   marketingUnstuckFormFail: 'marketing:unstuck_form_fail',
   docsPageViewed: 'docs:page_viewed',
+  quickstartAction: 'docs:quickstart_action',
+  quickstartReceipt: 'docs:quickstart_receipt',
   docsCodeCopied: 'docs:code_copied',
 } as const;
 
@@ -59,6 +61,19 @@ export type CtaId =
 /** The framework a docs page belongs to. */
 export type DocsFramework = 'react' | 'angular';
 
+/** A quickstart interaction, distinct from a verified local stream. */
+export type QuickstartAction =
+  | 'video_play'
+  | 'video_end'
+  | 'starter_click'
+  | 'workbench_click'
+  | 'manual_click'
+  | 'agent_click'
+  | 'live_setup_click'
+  | 'agent_build_copy'
+  | 'agent_debug_copy'
+  | 'agent_extend_copy';
+
 /** Properties an analytics event may carry. All snake_case. */
 export type AnalyticsProperties = {
   /** Pathname of the page the event fired on; added by `track`. */
@@ -73,6 +88,9 @@ export type AnalyticsProperties = {
   /** Docs pathname (`docs:page_viewed`, `docs:code_copied`). */
   pathname?: string;
   framework?: DocsFramework;
+  /** Opt-in, framework-specific development session hash. */
+  stream_receipt?: string;
+  action?: QuickstartAction;
   /** The code block's fence language, or `unknown`. */
   language?: string;
   error_reason?: string;

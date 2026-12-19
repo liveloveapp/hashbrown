@@ -28,8 +28,8 @@ export const firstPlanComponents = [
   selector: 'app-root',
   imports: [RenderMessageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<main>
-    <h1>Plan a project</h1>
+  template: `<main class="planner">
+    <h1>Demo day</h1>
     @if (chat.error()) {
       <p role="alert">
         Check the server and model settings.
@@ -42,14 +42,17 @@ export const firstPlanComponents = [
         </button>
       </p>
     } @else {
-      <ol aria-label="Conversation">
+      @if (chat.value().length === 0) {
+        <p class="intro">What’s the plan?</p>
+      }
+      <ol aria-label="Conversation" aria-live="polite">
         @for (message of chat.value(); track $index) {
           @if (message.role === 'user') {
-            <li><strong>You</strong> {{ message.content }}</li>
+            <li class="question"><strong>You</strong> {{ message.content }}</li>
           } @else if (message.role === 'assistant') {
-            <li>
-              <strong>Assistant</strong
-              ><hb-render-message [message]="message" />
+            <li class="answer">
+              <strong>Hashbrown</strong>
+              <hb-render-message [message]="message" />
             </li>
           }
         }
@@ -62,6 +65,7 @@ export const firstPlanComponents = [
       <label for="prompt">Your message</label>
       <input
         id="prompt"
+        placeholder="What would you change?"
         #prompt
         [value]="draft()"
         (input)="draft.set(prompt.value)"
@@ -74,7 +78,7 @@ export const firstPlanComponents = [
 })
 export class FirstPlanApp {
   protected readonly draft = signal(
-    'Create a two-step plan for a trusted UI demo.',
+    'I’m giving a talk. Plan a live demo in two steps.',
   );
   protected readonly chat = uiChatResource({
     system:

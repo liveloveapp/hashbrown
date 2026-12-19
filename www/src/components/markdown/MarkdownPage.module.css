@@ -307,3 +307,28 @@
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-card);
 }
+
+.article :global(.quickstart-paths) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-5);
+  margin-bottom: var(--space-3);
+}
+
+.article :global(.quickstart-paths) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-lg);
+}
+
+@media (max-width: 680px) {
+  .article :global(.quickstart-paths) {
+    justify-content: space-evenly;
+    gap: 0 var(--space-2);
+  }
+
+  .article :global(.quickstart-paths) a:global(.cta) {
+    width: 100%;
+  }
+}

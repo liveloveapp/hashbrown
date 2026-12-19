@@ -15,6 +15,21 @@ export interface DocsDemoMedia {
 
 /** Recorded documentation demos, shared across React and Angular guides. */
 export const DOCS_DEMOS = {
+  'quickstart-chat-react': {
+    title: 'Demo day in React. Revise a checklist in chat.',
+    caption:
+      'The Wi-Fi goes down. Watch what changes on the second card and where the checkmark stays.',
+    recording: '15 seconds. Scripted replies in the React app, without sound.',
+    dimensions: { width: 760, height: 640 },
+  },
+  'quickstart-chat-angular': {
+    title: 'Demo day in Angular. Revise a checklist in chat.',
+    caption:
+      'The Wi-Fi goes down. Watch what changes on the second card and where the checkmark stays.',
+    recording:
+      '15 seconds. Scripted replies in the Angular app, without sound.',
+    dimensions: { width: 760, height: 640 },
+  },
   'canonical-workbench-tool-grouping-react': {
     title: 'React workbench: tool grouping.',
     caption:

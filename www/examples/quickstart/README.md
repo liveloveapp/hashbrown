@@ -215,10 +215,11 @@ The optional selected-lesson filter is also available for local verification.
 ### Canonical onboarding
 
 The `first-plan`, `conversation`, and `system-instructions` lessons add the first
-learning steps without changing the existing lesson default. First-plan exposes
-the same pure PlanCard used by FirstPlanApp and makes no application write. The
-new FirstPlanApp and first-plan-main files are standalone source for the public
-Quickstart; older WelcomeCard/App entry points remain for legacy fixtures.
+learning steps without changing the existing lesson default. First-plan exposes a
+read-only workbench card. The standalone Quickstart uses the same SummaryCard
+contract with a checkbox per step in PlanCard. FirstPlanApp and first-plan-main
+are the standalone client entry points. Older WelcomeCard/App entry points remain
+for legacy fixtures.
 ConversationBasics supplies the minimal text example. The workbench wraps those
 contracts in its inspector and capture timeline.
 
@@ -332,3 +333,33 @@ The existing dedicated test profile uses requested v4 configuration and must
 already report available; recording starts no model download and no hosted call.
 `WORKBENCH_LESSONS=local-models npx nx workbench-demo www` records locally only.
 CI uses clearly labelled native API fixtures. Legacy trip examples remain.
+
+### Demo day quickstarts
+
+The public React and Angular guides use the standalone clients in this folder.
+Keep the manual snippets in sync with the corresponding source files. The
+first-component tests compare them verbatim. The read-only workbench has its
+own PlanCard so its captured examples and acceptance controls stay independent.
+
+Each source ZIP in `www/public/quickstart` has a frontend, a sibling
+`plan-server`, npm lockfiles and a README. To refresh one, extract into a clean
+directory. Copy the client, card, entry point (as main), proxy and server into
+the corresponding projects. Keep the link to `/chat.css` in each HTML head and the
+starter-only share-result helper and optional feedback controls. Copy
+`www/public/quickstart/chat.css` to the client's `public/chat.css` and
+`starter/demo.mjs` to the client root. Archive source files, configuration,
+lockfiles, README, .gitignore and .env.example only. Never include .env,
+node_modules, local caches or build output.
+
+Verify the extracted archive with Node 24 and npm. In the frontend folder,
+run `npm ci` and `npm run demo`. The loopback server on port 4310 serves
+the production frontend and two scripted AG-UI replies. It sets the SDK
+telemetry opt-out before app startup and hides the optional sharing controls.
+Check the first item before the follow-up. The original card should keep its
+checkmark and the offline plan should have two unchecked boxes. Test the
+separate development-server path with the README instructions too.
+
+The quickstart-chat recordings use that scripted mode at 760 × 640. Each
+framework has its own MP4, WebM, poster, timed captions and descriptive text in
+`www/public/video/docs`. Record actual client interactions and update all five
+when the UI or scenario changes. The workbench media is separate.

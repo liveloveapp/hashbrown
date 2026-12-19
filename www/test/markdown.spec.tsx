@@ -81,7 +81,14 @@ test('renders the full React quick start page without unported elements', async 
 
   expect(html).toContain('<h1');
   expect(html).not.toContain('data-unported');
-  expect(html.match(/data-component="code-example"/g)?.length).toBe(5);
+  const blocks = doc?.body.match(/<hb-code-example /g) ?? [];
+  expect(blocks.length).toBeGreaterThan(5);
+  expect(html.match(/data-component="code-example"/g)).toHaveLength(
+    blocks.length,
+  );
+  expect(html).toContain('/video/docs/quickstart-chat-react.mp4');
+  expect(html).toContain('class="quickstart-paths"');
+  expect(html).toContain('href="/quickstart/react.zip"');
 });
 
 test('returns the page headings for the table of contents', async () => {

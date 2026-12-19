@@ -15,7 +15,7 @@ import {
   mountWorkbench,
   type WorkbenchNavigation,
 } from '../../runtime/workbench-view';
-import { PlanCard } from './PlanCard';
+import { PlanCard } from './WorkbenchPlanCard';
 
 /** Playback uses a separate store and cannot instantiate a live session. */
 export function RecordedWorkbench({

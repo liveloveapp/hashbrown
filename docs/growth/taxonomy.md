@@ -71,6 +71,13 @@ the `/_/ingest` proxy.
 | ------------------ | ---------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------- | ----------------------- | --------------------------------- |
 | `docs:page_viewed` | A `/docs/react/…` or `/docs/angular/…` page is viewed, including soft navigations.                         | `pathname`, `framework`             | `source_page` | `framework`, `pathname` | `www/src/lib/analytics/client.ts` |
 | `docs:code_copied` | A docs code block is copied. `language` is the fence language or `unknown`; the code itself is never sent. | `pathname`, `framework`, `language` | `source_page` | `framework`, `language` | `www/src/lib/analytics/client.ts` |
+| `docs:quickstart_action` | Quickstart video play or end, path click, or successful agent prompt copy. | `framework`, `action` | `source_page` | `framework`, `action` | `QuickstartActions.tsx`, `CopyButton.tsx` |
+| `docs:quickstart_receipt` | A reader elects to share a live development result from the downloaded starter. | `framework`, `stream_receipt` | `source_page` | `framework` | `StreamReceipt.tsx` |
+
+The quickstart counts `video_play`, `video_end`, `starter_click`, `manual_click`, `agent_click`, `live_setup_click` and `workbench_click` once per page visit. A playback end can include seeking. A starter click does not establish an install. The actions `agent_build_copy`, `agent_debug_copy` and `agent_extend_copy` require a successful clipboard write. They are excluded from the code copy counts.
+
+A receipt contains a framework-scoped hash of the development session. Match it to the same framework and an independently observed first stream after the quickstart visit and before the opt-in. Exclude ambiguous hashes. Only report aggregate matches, a lower bound. The manual tutorial and scripted replay do not offer this opt-in.
+
 
 ## Dashboards
 

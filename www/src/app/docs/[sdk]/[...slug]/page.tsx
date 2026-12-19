@@ -1,3 +1,5 @@
+import { QuickstartActions } from '../../../../components/docs/QuickstartActions';
+import { StreamReceipt } from '../../../../components/docs/StreamReceipt';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { renderDocsMarkdown } from '../../../../components/docs-markdown';
@@ -53,5 +55,13 @@ export default async function DocsPage({
     sdk,
     `${sdk}/${slug.join('/')}`,
   );
-  return <MarkdownPage headings={headings}>{content}</MarkdownPage>;
+  return (
+    <MarkdownPage headings={headings}>
+      {content}
+      {slug.join('/') === 'start/quick' && <QuickstartActions sdk={sdk} />}
+      {slug.join('/') === 'concept/ai-basics' && (
+        <StreamReceipt key={sdk} sdk={sdk} />
+      )}
+    </MarkdownPage>
+  );
 }

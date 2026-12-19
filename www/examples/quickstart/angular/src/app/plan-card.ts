@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-/** Presents validated streaming plan fields, with an optional application-owned footer. */
+/** Renders streamed steps with local checkboxes. */
 @Component({
   selector: 'app-plan-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<article class="wb-summary" aria-label="Summary card">
+  template: `<article class="checklist" aria-label="Summary card">
     <h2>{{ title() || 'Building your plan…' }}</h2>
     <ol>
       @for (step of steps(); track $index) {
-        <li>{{ step }}</li>
+        <li>
+          <label><input type="checkbox" />{{ step }}</label>
+        </li>
       }
     </ol>
-    <ng-content />
   </article>`,
 })
 export class PlanCard {

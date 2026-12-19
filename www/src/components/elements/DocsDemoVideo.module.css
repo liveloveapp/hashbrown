@@ -26,3 +26,8 @@
   color: var(--color-muted);
   font-size: 13px;
 }
+
+.demo:has(video[poster*='/quickstart-chat-']) {
+  width: min(100%, 640px, max(520px, 70vh));
+  margin: 0 auto 16px;
+}

@@ -200,3 +200,29 @@ test('copy button does not track failed copies', async () => {
 
   expect(codeCopies()).toEqual([]);
 });
+
+test.each(['Build', 'Extend', 'Debug'])(
+  'quickstart %s prompt copies are distinct from code copies and contain no text',
+  async (task) => {
+    reset();
+    window.history.replaceState(null, '', '/docs/angular/start/quick');
+    stubClipboard(async () => undefined);
+    const button = mount('private prompt', 'text');
+    button
+      ?.closest('[data-component]')
+      ?.setAttribute('data-header', 'Agent prompt · ' + task);
+
+    await act(async () => button?.click());
+
+    expect(vi.mocked(posthog.capture).mock.calls).toEqual([
+      [
+        'docs:quickstart_action',
+        {
+          framework: 'angular',
+          action: 'agent_' + task.toLowerCase() + '_copy',
+          source_page: '/docs/angular/start/quick',
+        },
+      ],
+    ]);
+  },
+);

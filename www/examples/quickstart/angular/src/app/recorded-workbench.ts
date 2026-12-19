@@ -28,7 +28,7 @@ import {
   type WorkbenchNavigation,
 } from '../../../runtime/workbench-view';
 import { OrderRows } from './order-rows';
-import { PlanCard } from './plan-card';
+import { PlanCard } from './workbench-plan-card';
 
 /** Replay has no production client, model preparation, executor or persistence adapter. */
 @Component({

@@ -437,6 +437,8 @@ test('browser reports exclude high-volume crawl windows while keeping dedicated 
   for (const event of [
     '$pageview',
     'docs:page_viewed',
+    'docs:quickstart_action',
+    'docs:quickstart_receipt',
     'marketing:engaged_time',
   ]) {
     expect(source(event)).toMatchObject({

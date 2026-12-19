@@ -22,7 +22,7 @@ export const firstPlanComponents = [
 /** Keeps the draft in React and the conversation in Hashbrown. */
 export function FirstPlanApp() {
   const [draft, setDraft] = useState(
-    'Create a two-step plan for a trusted UI demo.',
+    'I’m giving a talk. Plan a live demo in two steps.',
   );
   const chat = useUiChat({
     system:
@@ -38,21 +38,22 @@ export function FirstPlanApp() {
   }
 
   return (
-    <main>
-      <h1>Plan a project</h1>
-      <ol aria-label="Conversation">
+    <main className="planner">
+      <h1>Demo day</h1>
+      {chat.messages.length === 0 && <p className="intro">What’s the plan?</p>}
+      <ol aria-label="Conversation" aria-live="polite">
         {chat.messages.map((message, index) => {
           if (message.role === 'user' && typeof message.content === 'string') {
             return (
-              <li key={index}>
+              <li className="question" key={index}>
                 <strong>You</strong> {message.content}
               </li>
             );
           }
           if (message.role === 'assistant') {
             return (
-              <li key={index}>
-                <strong>Assistant</strong>
+              <li className="answer" key={index}>
+                <strong>Hashbrown</strong>
                 {message.ui}
               </li>
             );
@@ -82,6 +83,7 @@ export function FirstPlanApp() {
         <label htmlFor="prompt">Your message</label>
         <input
           id="prompt"
+          placeholder="What would you change?"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />

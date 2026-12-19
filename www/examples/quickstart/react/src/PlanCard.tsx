@@ -1,20 +1,21 @@
-import type { ReactNode } from 'react';
-
-/** Presents validated streaming plan fields, with an optional application-owned footer. */
+/** Renders streamed steps with local checkboxes. */
 export function PlanCard(props: {
   readonly title: string;
   readonly steps: string[];
-  readonly children?: ReactNode;
 }) {
   return (
-    <article className="wb-summary" aria-label="Summary card">
+    <article className="checklist" aria-label="Summary card">
       <h2>{props.title || 'Building your plan…'}</h2>
       <ol>
         {(props.steps ?? []).map((step, index) => (
-          <li key={index}>{step}</li>
+          <li key={index}>
+            <label>
+              <input type="checkbox" />
+              {step}
+            </label>
+          </li>
         ))}
       </ol>
-      {props.children}
     </article>
   );
 }
