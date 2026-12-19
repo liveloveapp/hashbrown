@@ -320,7 +320,8 @@ export const firstPlanComponents = [
             <li class="question"><strong>You</strong> {{ message.content }}</li>
           } @else if (message.role === 'assistant') {
             <li class="answer">
-              <strong>Hashbrown</strong><hb-render-message [message]="message" />
+              <strong>Hashbrown</strong>
+              <hb-render-message [message]="message" />
             </li>
           }
         }
