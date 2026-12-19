@@ -1,0 +1,20 @@
+.demo {
+  width: min(100%, 480px);
+  margin: 0 auto 24px;
+}
+
+.demo video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-shot);
+  box-shadow: 0 0 0 1px var(--color-rule);
+}
+
+.demo figcaption {
+  margin-top: 12px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}

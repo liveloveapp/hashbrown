@@ -1,0 +1,77 @@
+WEBVTT
+
+1
+00:00:00.200 --> 00:00:01.510
+Hi, I’m Brian.
+
+2
+00:00:01.610 --> 00:00:04.040
+Here’s what I like about Hashbrown 0.10.
+
+3
+00:00:04.470 --> 00:00:06.210
+Okay, so I’m returning a pair of shoes,
+
+4
+00:00:06.210 --> 00:00:08.570
+and I asked the model to complete my pickup form.
+
+5
+00:00:08.790 --> 00:00:09.980
+Take a look at the time.
+
+6
+00:00:10.140 --> 00:00:12.370
+9 a.m. to 9 a.m.
+
+7
+00:00:12.670 --> 00:00:14.180
+Both timestamps are valid,
+
+8
+00:00:14.180 --> 00:00:16.220
+but how much time did I give the driver?
+
+9
+00:00:16.690 --> 00:00:17.360
+None.
+
+10
+00:00:17.550 --> 00:00:19.700
+Now, I’ve already written that check in Zod.
+
+11
+00:00:19.700 --> 00:00:21.340
+Why would I want to write it again?
+
+12
+00:00:21.580 --> 00:00:23.650
+With Skillet’s new custom method,
+
+13
+00:00:23.790 --> 00:00:25.700
+I tell Skillet what to stream
+
+14
+00:00:25.830 --> 00:00:27.420
+and pass in my Zod schema.
+
+15
+00:00:27.890 --> 00:00:30.120
+I can show you the instructions right away,
+
+16
+00:00:30.410 --> 00:00:31.970
+but I won’t enable that button
+
+17
+00:00:31.970 --> 00:00:34.010
+until Zod validates the pickup.
+
+18
+00:00:34.450 --> 00:00:36.410
+Now I’ve given the driver two hours.
+
+19
+00:00:36.620 --> 00:00:38.090
+That’s a little bit better.

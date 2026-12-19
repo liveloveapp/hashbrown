@@ -1,0 +1,30 @@
+Streaming structured output with Zod
+Hashbrown v0.10.0 · Brian Love
+
+Hi, I’m Brian. Here’s what I like about Hashbrown 0.10.
+
+Okay, so I’m returning a pair of shoes, and I asked the model to complete my pickup form. Take a look at the time. 9 a.m. to 9 a.m.
+
+Both timestamps are valid, but how much time did I give the driver?
+
+None.
+
+[The form says “Choose an end time after the start time.” Schedule pickup is disabled.]
+
+Now, I’ve already written that check in Zod. Why would I want to write it again?
+
+[The Zod schema checks that end > start.]
+
+With Skillet’s new custom method, I tell Skillet what to stream and pass in my Zod schema.
+
+[On screen]
+s.custom({
+  schema: streamingPickup,
+  validator: zodPickup,
+})
+
+I can show you the instructions right away, but I won’t enable that button until Zod validates the pickup.
+
+[“The box will be on the front porch” streams into the form. The pickup window changes to 9 to 11 a.m. and Schedule pickup becomes available.]
+
+Now I’ve given the driver two hours. That’s a little bit better.
