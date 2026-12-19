@@ -101,6 +101,16 @@ export const TELEMETRY_EVENT_CONTRACT: Readonly<
     allowedProperties: ['pathname', 'framework', 'source_page'],
     allowedBreakdowns: ['framework', 'pathname'],
   },
+  'docs:quickstart_action': {
+    requiredProperties: ['framework', 'action'],
+    allowedProperties: ['framework', 'action', 'source_page'],
+    allowedBreakdowns: ['framework', 'action'],
+  },
+  'docs:quickstart_receipt': {
+    requiredProperties: ['framework', 'stream_receipt'],
+    allowedProperties: ['framework', 'stream_receipt', 'source_page'],
+    allowedBreakdowns: ['framework'],
+  },
   'docs:code_copied': {
     requiredProperties: ['pathname', 'framework', 'language'],
     allowedProperties: ['pathname', 'framework', 'language', 'source_page'],

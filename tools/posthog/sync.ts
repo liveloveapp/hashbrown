@@ -133,6 +133,8 @@ const browserEvents = new Set([
   '$pageview',
   'docs:page_viewed',
   'docs:code_copied',
+  'docs:quickstart_action',
+  'docs:quickstart_receipt',
   'marketing:engaged_time',
   'marketing:cta_click',
   'marketing:pre_analytics_exit',

@@ -42,12 +42,17 @@ test.each(
 test.each(
   pages.filter(({ path, source }) => !isReference(path) && hasPanel(source)),
 )(
-  '$path opens with teaching material and leaves the demo to its panel',
-  ({ source }) => {
+  '$path opens with teaching material and keeps workbench footage in its panel',
+  ({ source, path }) => {
     const afterTitle = source.split(/^# .+$/m)[1]?.trimStart() ?? '';
 
     expect(afterTitle).not.toMatch(/^<(?:hb-docs-demo|www-atc-demo-video)\b/);
-    expect(source).not.toContain('<hb-docs-demo');
+    const demos = source.match(/<hb-docs-demo[^>]*>/g) ?? [];
+    expect(demos).toEqual(
+      path.endsWith('/start/quick.md')
+        ? [`<hb-docs-demo demo="quickstart-chat-${path.split('/')[0]}">`]
+        : [],
+    );
     expect(source).not.toMatch(/canonical-workbench-[a-z-]+-result\.png/);
   },
 );

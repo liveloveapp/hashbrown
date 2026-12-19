@@ -7,59 +7,144 @@ meta:
 
 # Angular Quickstart
 
-Let's build a chat that helps you plan a project. Ask for a two-step plan, then change your mind about step two. Each reply streams into a card you wrote, and the original plan stays in the conversation.
+Let's build a Angular chat that streams a checklist. I'll use it to plan a live demo. What could possibly go wrong?
 
-Generative UI means the model selects a component you expose and supplies schema-shaped values for its props. It does not write the component implementation.
+<div class="quickstart-paths">
+  <a href="/quickstart/angular.zip" class="cta" download>Download the Angular starter</a>
+  <a href="#build-with-your-agent">Use your agent</a>
+  <a href="#before-we-start">Build it yourself</a>
+</div>
 
-<hb-diagram diagram="request-boundary"> </hb-diagram>
+Watch the 15-second demo. You can run it locally without an API key.
 
-Upgrading an existing app? Start with [Upgrade to v0.10](/docs/angular/migrations/v0-10) for supported versions and breaking changes. If you’re on 0.8.x, [upgrade to v0.9](/docs/angular/migrations/v0-9) first.
+<hb-docs-demo demo="quickstart-chat-angular">
+</hb-docs-demo>
+
+Well, there goes the Wi-Fi.
+
+Did you notice the first checkbox? I checked it. The model didn't. In fact, the model doesn't even know there's a checkbox.
+
+That's the part I love about generative UI. I'll write the Angular component. I'd like the model to give me a title and a couple of steps. What I do with those is up to me.
+
+## Run the demo
+
+Use Node.js 24.15 or newer in the 24.x line and npm. Unzip the [starter](/quickstart/angular.zip), open a terminal in the extracted folder and run these commands.
+
+<hb-code-example header="From the unzipped folder">
+
+```sh
+cd plan-angular
+npm ci
+npm run demo
+```
+
+</hb-code-example>
+
+Open [the local demo](http://127.0.0.1:4310). Press Enter or choose the **Send message** arrow. As the first plan comes in, check **Rehearse the opening**. Then send this.
+
+<hb-code-example header="Your second message">
+
+```text
+Keep the first step. The Wi-Fi is down.
+```
+
+</hb-code-example>
+
+You should have two cards. Only the first has a checkmark. The second suggests playing a local recording. Conveniently, I have one now.
+
+The replay sends two fixed responses through Hashbrown. You can change the question all you want. You're getting the same answers. No API key or model charges. If you're just browsing, [inspect a recorded plan on this page](#explore-it-in-the-workbench).
+
+Ready to ask your own question? Stop the replay with `Ctrl+C` and [connect the starter to a model](#use-a-real-model). Curious how we built this? [Start with an empty folder](#before-we-start).
+
+## Build with your agent
+
+Open the [extracted starter](/quickstart/angular.zip) or an empty folder in your editor. I like to have it show me where the data goes before I ask it to change anything.
+
+<hb-code-example header="Agent prompt · Build">
+
+```text
+Build a Hashbrown 0.10.0 Angular chat that renders a checklist.
+Start by inspecting this workspace. Never read .env, request an
+API key or call a paid model. Don't overwrite existing work.
+If the folder is empty, use the manual steps here
+https://hashbrown.dev/docs/angular/start/quick
+Create plan-angular and plan-server. Use placeholders only in
+.env.example. Build the client and use a local fixture.
+If the starter is here, read README.md and use its lockfiles.
+In plan-angular, run npm ci and npm run demo.
+Open the printed URL. Send the prefilled message and check step one.
+Send "Keep the first step. The Wi-Fi is down."
+Verify two cards, with only the original first box checked.
+Trace the title and steps from exposeComponent through uiChatResource
+to src/app/plan-card.ts. Show me the files and commands.
+If browser access is unavailable, give me the manual checks.
+Report what you actually ran and any errors. Don't commit.
+```
+
+</hb-code-example>
+
+## Use a real model
+
+Already downloaded the starter? Here's all that's left. If you're [writing the app yourself](#before-we-start), skip this section.
+
+1. In a new terminal at the root of the extracted folder, run `cd plan-server` and `npm ci`.
+2. Copy `.env.example` to `.env` **inside plan-server**. Set `OPENAI_API_KEY` privately. Check that your account can use `OPENAI_MODEL=gpt-4.1-mini` or choose another model with structured output. **Live requests can cost money.**
+3. Run `npm start`. Leave the server running on port 3001.
+4. In your original terminal, inside `plan-angular`, run `npm start`. Open the new frontend URL it prints. The scripted replay label should be gone.
+
+[Try your own follow-up](#try-two-turns). You can skip the file-by-file walkthrough below.
 
 ## Before we start
 
-Use Node.js 24.15 or later in the 24.x line, npm, and an OpenAI API key with access to a model that supports structured output. We'll use `gpt-4.1-mini`. The two prompts below make billable API calls.
+Let's build the same chat from scratch. I'm going to use Angular 22 and standalone components, Node.js 24.15+ in the 24.x line, npm and an OpenAI key. Check `node -v` first. You'll make billable requests when you send a message.
 
-Start in an empty directory. If you already have an Angular 22.1.1 or later 22.x standalone app, skip the scaffold and open that project instead.
+We'll have two sibling directories. `plan-angular` owns the UI. `plan-server` owns the key. The browser posts to `/api/chat` on its own origin. The development proxy forwards that request to Express on port 3001.
 
-```sh
-npx @angular/cli@22 new plan-angular --defaults --skip-git --skip-tests --package-manager npm
-cd plan-angular
-```
-
-We'll run the frontend and a small Express server. The browser calls `/api/chat` on its own origin; a development proxy forwards the request to Express on port 3001. Keep the key and model on the server.
+Upgrading an existing app? Keep your existing entry point and providers. [Upgrade to v0.10](/docs/angular/migrations/v0-10) covers version compatibility. On 0.8.x, [upgrade to v0.9](/docs/angular/migrations/v0-9) first.
 
 <a id="install"></a>
 
 ## Install Hashbrown
 
-In the frontend project, install the SDK. Use the same Hashbrown version in both projects. These examples use 0.10.0.
+Start in an empty directory. If the CLI asks about analytics, either answer works.
+
+<hb-code-example header="Terminal 1 · Create the app">
 
 ```sh
+npx @angular/cli@22 new plan-angular --defaults --skip-git --skip-tests --package-manager npm
+cd plan-angular
 npm install @hashbrownai/core@0.10.0 @hashbrownai/angular@0.10.0
 ```
 
-Create a sibling directory for the server, outside the frontend source:
+</hb-code-example>
+
+<hb-code-example header="Terminal 1 · Create the server">
 
 ```sh
 cd ..
 mkdir plan-server
 cd plan-server
 npm init -y
-echo .env >> .gitignore
 npm install @hashbrownai/core@0.10.0 @hashbrownai/openai@0.10.0 openai express @ag-ui/core @ag-ui/encoder
 npm install --save-dev tsx typescript @types/express @types/node
 ```
 
-Create `plan-server/.env` next to its `package.json`. Replace the key placeholder and use a model available to your account.
+</hb-code-example>
+
+You should be in `plan-server`. Add `.env` to its `.gitignore` before creating the file below. Replace the placeholder locally. Please keep this key out of your frontend, your repo and your agent's chat history.
+
+<hb-code-example header="plan-server/.env">
 
 ```sh
-OPENAI_API_KEY=your-api-key
+OPENAI_API_KEY=replace-me
 OPENAI_MODEL=gpt-4.1-mini
 ```
 
+</hb-code-example>
+
 ## Create the endpoint
 
-Create `server.ts` in `plan-server`:
+Create `server.ts` in `plan-server`. I'd like to start rendering as soon as we have the first step. Waiting for the whole response and calling `res.json()` would make that a little difficult.
 
 <hb-code-example header="server.ts">
 
@@ -112,39 +197,55 @@ app.listen(3001, '127.0.0.1', () => {
 
 </hb-code-example>
 
-The adapter maps the request to OpenAI and returns AG-UI (Agent–User Interaction Protocol) events. These events describe the run and its arriving content. `EventEncoder` writes them as a server-sent event (SSE) stream over the open HTTP response. A disconnected browser cancels the provider request.
+The OpenAI adapter produces AG-UI events. `EventEncoder` writes each event to the open response as a server-sent event. If the browser disconnects, we cancel the provider request.
 
-Start the endpoint:
+<hb-code-example header="Terminal 1 · Start Express">
 
 ```sh
 npx tsx --env-file=.env server.ts
 ```
 
-Leave this terminal running. You should see `Hashbrown endpoint: http://127.0.0.1:3001/api/chat`. Opening that URL in a browser sends a GET request. The chat sends a POST.
+</hb-code-example>
 
-This endpoint is for local development. It forwards the client's feature configuration. The workbench pins its public lesson policy on the server. We'll cover that distinction in [System instructions](/docs/angular/concept/system-instructions). Before publishing an endpoint, add request validation, authentication, authorization, and usage limits; see [Securing a public endpoint](/docs/angular/recipes/public-endpoint).
+Look for `Hashbrown endpoint` and port `3001`. Leave this terminal running. Opening the endpoint in a browser sends a GET. Our chat uses POST. Seeing `Cannot GET /api/chat` is fine.
+
+**Keep this server local.** It trusts the client configuration. Before deploying, [validate requests, enforce your server policy and add authentication and limits](/docs/angular/recipes/public-endpoint).
 
 ## Write the plan card
 
-Open a second terminal in `plan-angular` and create `src/app/plan-card.ts`:
+Open `plan-angular` in a second terminal. Forget about AI for a minute. What would you pass to a component that displays a two-step plan?
+
+<hb-code-example header="Example inputs">
+
+```json
+{
+  "title": "Live demo",
+  "steps": ["Rehearse the opening.", "Stream a chat on stage."]
+}
+```
+
+</hb-code-example>
+
+That'll do. Create `src/app/plan-card.ts`.
 
 <hb-code-example header="src/app/plan-card.ts">
 
 ```ts
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-/** Presents validated streaming plan fields, with an optional application-owned footer. */
+/** Renders streamed steps with local checkboxes. */
 @Component({
   selector: 'app-plan-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<article class="wb-summary" aria-label="Summary card">
+  template: `<article class="checklist" aria-label="Summary card">
     <h2>{{ title() || 'Building your plan…' }}</h2>
     <ol>
       @for (step of steps(); track $index) {
-        <li>{{ step }}</li>
+        <li>
+          <label><input type="checkbox" />{{ step }}</label>
+        </li>
       }
     </ol>
-    <ng-content />
   </article>`,
 })
 export class PlanCard {
@@ -155,11 +256,13 @@ export class PlanCard {
 
 </hb-code-example>
 
-The card receives a title and an ordered list of steps. Those bindings render ordinary text. Its optional footer belongs to the application. Later lessons use the footer for an acceptance action; the first-plan example supplies no footer.
+Where's the `checked` property?
+
+There isn't one. Each checkbox belongs to the browser. There's no request when I check one. The next plan gets its own set of checkboxes.
 
 ## Build the chat
 
-Create `src/app/first-plan-app.ts`:
+Create `src/app/first-plan-app.ts`. Look for `SummaryCard` near the top and `<hb-render-message>` where we render the assistant's reply. Those are the two ends of the interesting bit.
 
 <hb-code-example header="src/app/first-plan-app.ts">
 
@@ -194,8 +297,11 @@ export const firstPlanComponents = [
   selector: 'app-root',
   imports: [RenderMessageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<main>
-    <h1>Plan a project</h1>
+  template: `<main class="planner">
+    <h1>Demo day</h1>
+    @if (chat.value().length === 0) {
+      <p class="intro">What’s the plan?</p>
+    }
     @if (chat.error()) {
       <p role="alert">
         Check the server and model settings.
@@ -207,20 +313,18 @@ export const firstPlanComponents = [
           Retry
         </button>
       </p>
-    } @else {
-      <ol aria-label="Conversation">
-        @for (message of chat.value(); track $index) {
-          @if (message.role === 'user') {
-            <li><strong>You</strong> {{ message.content }}</li>
-          } @else if (message.role === 'assistant') {
-            <li>
-              <strong>Assistant</strong
-              ><hb-render-message [message]="message" />
-            </li>
-          }
-        }
-      </ol>
     }
+    <ol aria-label="Conversation" aria-live="polite">
+      @for (message of chat.value(); track $index) {
+        @if (message.role === 'user') {
+          <li class="question"><strong>You</strong> {{ message.content }}</li>
+        } @else if (message.role === 'assistant') {
+          <li class="answer">
+            <strong>Hashbrown</strong><hb-render-message [message]="message" />
+          </li>
+        }
+      }
+    </ol>
     @if (chat.isLoading()) {
       <p role="status">Creating your plan…</p>
     }
@@ -228,6 +332,7 @@ export const firstPlanComponents = [
       <label for="prompt">Your message</label>
       <input
         id="prompt"
+        placeholder="What would you change?"
         #prompt
         [value]="draft()"
         (input)="draft.set(prompt.value)"
@@ -240,7 +345,7 @@ export const firstPlanComponents = [
 })
 export class FirstPlanApp {
   protected readonly draft = signal(
-    'Create a two-step plan for a trusted UI demo.',
+    'I’m giving a talk. Plan a live demo in two steps.',
   );
   protected readonly chat = uiChatResource({
     system:
@@ -259,22 +364,14 @@ export class FirstPlanApp {
 
 </hb-code-example>
 
-Let's break this down:
-
-1. `exposeComponent()` registers our `PlanCard` with the model-facing name `SummaryCard`.
-2. The schema allows a title and streaming steps. It does not expose the footer or arbitrary children.
-3. @hashbrownai/angular!uiChatResource:function creates the conversation. Sending a user message starts the request.
-4. `hb-render-message` renders our component from the generated props.
-
-The draft holds only the text you are editing. Each submit calls `sendMessage()` once and clears the draft. Hashbrown keeps the messages in memory, so the next request includes the earlier turns. Refreshing the page starts a new conversation. `resendMessages()` retries the current history without adding another copy of your prompt.
-
-The model supplies values for the contract we exposed. Our component supplies the markup. Rendering the card does not save the plan, record a video, or run either step.
+1. `exposeComponent` gives our `PlanCard` the name `SummaryCard`. The model gets a description and a schema for its inputs. It never gets to supply markup or children.
+2. `s.streaming.array` lets the card receive a step before the array is complete. We asked for two steps in the instructions. The array schema alone doesn't enforce a count of two.
+3. @hashbrownai/angular!uiChatResource:function keeps the conversation. The draft is just the text in the input. `sendMessage` adds one user message and starts the request.
+4. `<hb-render-message>` renders the registered Angular component. We render the user's words as plain text. Retry uses `resendMessages()` so we don't append the question again.
 
 ## Connect the frontend
 
-Use @hashbrownai/angular!provideHashbrown:function to connect the app to its endpoint.
-
-Replace the contents of `src/main.ts` and `src/app/app.config.ts` in the fresh app. If your app already has providers, keep them and add `provideHashbrown` to the list.
+Replace `src/main.ts` and `src/app/app.config.ts` in the new app. @hashbrownai/angular!provideHashbrown:function points the client at `/api/chat`.
 
 <hb-code-example header="src/main.ts">
 
@@ -307,9 +404,7 @@ export const appConfig: ApplicationConfig = {
 
 </hb-code-example>
 
-Keep `<app-root></app-root>` in `src/index.html`. The provider points the resource at `/api/chat`.
-
-Create `proxy.conf.json` next to `angular.json`. The proxy forwards the chat request to Express.
+Create `proxy.conf.json` next to `angular.json`. This is what connects the two terminals.
 
 <hb-code-example header="proxy.conf.json">
 
@@ -324,38 +419,82 @@ Create `proxy.conf.json` next to `angular.json`. The proxy forwards the chat req
 
 </hb-code-example>
 
-Start the frontend from `plan-angular` in this second terminal.
+Want the same look as the video? Save [the stylesheet](/quickstart/chat.css) as `public/chat.css`. Add `<link rel="stylesheet" href="/chat.css" data-beasties-skip>` inside `<head>` in `src/index.html`. The font and artwork are included, so the demo still works when the Wi-Fi goes out.
+
+<hb-code-example header="Terminal 2 · Start Angular">
 
 ```sh
 npx ng serve --proxy-config proxy.conf.json
 ```
 
+</hb-code-example>
+
 ## Try two turns
 
-1. Open the URL printed by the dev server and choose **Send message**. The starter prompt is editable. You should see your message followed by a card with a title and two steps.
-2. Type **Keep the first step and replace the second with a rehearsal.** Press Enter.
-3. Compare the cards. The second answer should use the first plan as context. Both messages and both replies stay on screen.
+Open the URL printed by the frontend. Press Enter or choose the **Send message** arrow to send “I’m giving a talk. Plan a live demo in two steps.” Look for your message, a title and two checkboxes. The wording will vary with a live model.
 
-Curious how it remembered the plan? Open **Network** in your browser's developer tools and inspect the second `POST /api/chat`. Its `messages` include the earlier user message and assistant reply. The Express server doesn't store a conversation.
+Check the first step. Now send “Keep the first step. The Wi-Fi is down.” You should see a second card below the first. Try a constraint of your own. I have five minutes left and somebody would like to know if this works with a different model. Of course they would.
+
+How did it know what I meant by “the first step”? Inspect the second `POST /api/chat` in the Network tab. You'll find the first question and the assistant's reply in `messages`. You won't find my checkmark. Refreshing the page clears this conversation.
+
+The downloaded starter also offers **Share my result** after a live reply. It opens [the next lesson](/docs/angular/concept/ai-basics) and sends the framework and a hash of the development session to connect the stream to your docs visit. It's optional. [What we collect](/privacy).
 
 <a id="debugging"></a>
 
 ## If the card does not appear
 
-- **The request returns 404:** check `/api/chat` and restart the frontend after changing its proxy.
-- **The server cannot start:** check that `.env` is in `plan-server` and both values are set.
-- **The request returns 200 but the chat shows an error:** look for `RUN_ERROR` in the event stream. The endpoint can start streaming before OpenAI checks your key. Check model access and billing, then restart the server after changing `.env`.
-- **A response arrives without a card:** compare the exposed `SummaryCard` name, prop schema, and UI renderer. A text-chat response uses a different renderer.
+- **The answers never change.** Check for “Scripted replay”. Run both projects with `npm start` from the starter and switch to the frontend URL.
+- **No request.** Check the browser console and the Angular entry point. An empty message or a pending response disables Send.
+- **404 or connection refused.** Check the proxy file, restart the frontend and make sure Express is listening on `127.0.0.1:3001`.
+- **The server exits.** Run it in `plan-server` with both values set in `.env`. Restart it after changes.
+- **200 and an error.** Inspect the event stream for `RUN_ERROR`. Streaming can start before the provider checks your key. Verify the model, account access and billing.
+- **Text arrives but there's no card.** Check the exact `SummaryCard` spelling, title and steps schema, and `<hb-render-message>`. An ordinary text chat won't render our card.
 
-After fixing the cause, choose **Retry**. Continue with [Debugging](/docs/angular/concept/debugging) when you need to inspect the request.
+Fix the cause, then choose **Retry**. For a second pair of eyes, copy this and supply only the status code and event names. [More debugging help](/docs/angular/concept/debugging).
+
+<hb-code-example header="Agent prompt · Debug">
+
+```text
+Debug my Angular Hashbrown 0.10.0 chat without reading .env,
+logging prompts or calling a paid model. Check the running mode.
+Trace POST /api/chat from proxy.conf.json to plan-server/server.ts.
+Use only redacted status codes and event types I supply.
+Check SummaryCard, its inputs, and the assistant renderer.
+Identify the earliest failure and propose the smallest fix.
+Test with a local fixture. Verify Retry sends one user message.
+Tell me what still needs my live key. Don't commit.
+```
+
+</hb-code-example>
+
+## Make it yours
+
+One last thing. I'd like to see “1 of 2 done” on the first card. Should I add that to the schema?
+
+Nope. We already have everything we need in `PlanCard`. Try it yourself or hand this to your agent.
+
+<hb-code-example header="Agent prompt · Extend">
+
+```text
+In the Angular chat, add a completed count to each PlanCard.
+Keep checkbox state local and independent per assistant reply.
+Update the total when another step streams in. Leave the schema,
+provider and network calls unchanged. Follow this project's style.
+Test a partial card, a checked item and a second unchecked card.
+Run the build. Show the diff and what passed. Don't commit.
+```
+
+</hb-code-example>
+
+If the model needs to know which steps I checked, that's a different problem. [Expose a tool](/docs/angular/concept/functions) to read that state. If checking a box should actually do something, [add an explicit action](/docs/angular/concept/components).
 
 ## Explore it in the workbench
 
-The [two-step plan](/docs/angular/start/workbench) uses the same `PlanCard` registered as `SummaryCard`. The model supplies the title and steps. Rendering the preview calls no tools and saves no application data.
+The [workbench](/docs/angular/start/workbench) uses a simpler, read-only card. Follow the `SummaryCard` title and steps from the recorded stream to the rendered component. You can inspect this example without a key.
 
 <hb-workbench lesson="first-plan">
 </hb-workbench>
 
 ## Keep the conversation going
 
-Next, follow a second request in [Messages and turns](/docs/angular/concept/ai-basics). Then use [Exposing components](/docs/angular/concept/components) to add an explicit acceptance action and [Tool calling](/docs/angular/concept/functions) to read application state.
+[Run the checklist locally](#run-the-demo) or see how Hashbrown keeps track of [messages and turns](/docs/angular/concept/ai-basics).

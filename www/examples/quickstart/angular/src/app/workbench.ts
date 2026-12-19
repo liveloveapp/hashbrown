@@ -16,8 +16,7 @@ import { ServerWorkbenchConversation } from './server-workbench';
 import { HistoryWorkbenchConversation } from './history-workbench';
 import { WorkflowWorkbenchConversation } from './workflow-workbench';
 import { resultPlan } from '../../../runtime/workbench-result-steps';
-import { PlanCard } from './plan-card';
-import { firstPlanComponents } from './first-plan-app';
+import { PlanCard } from './workbench-plan-card';
 import { workbenchFirstPlanSystem } from '../../../runtime/workbench-onboarding';
 import { ProseWorkbenchConversation } from './prose-workbench';
 import { PredictionsWorkbenchConversation } from './predictions-workbench';
@@ -62,6 +61,21 @@ import {
   type SummaryProps,
   type WorkbenchNavigation,
 } from '../../../runtime/workbench-view';
+
+const firstPlanComponents = [
+  exposeComponent(PlanCard, {
+    name: 'SummaryCard',
+    description: 'Show a concise two-step plan as a preview.',
+    input: {
+      title: s.string('A concise plan title'),
+      steps: s.streaming.array(
+        'The ordered plan steps',
+        s.string('A concise action'),
+      ),
+    },
+    children: false,
+  }),
+];
 
 /** Owns the Angular runtime and the capture session shared with trusted cards. */
 @Injectable()

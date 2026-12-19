@@ -16,8 +16,7 @@ import { ServerWorkbenchConversation } from './ServerWorkbench';
 import { HistoryWorkbenchConversation } from './HistoryWorkbench';
 import { WorkflowWorkbenchConversation } from './WorkflowWorkbench';
 import { resultPlan } from '../../runtime/workbench-result-steps';
-import { PlanCard } from './PlanCard';
-import { firstPlanComponents } from './FirstPlanApp';
+import { PlanCard } from './WorkbenchPlanCard';
 import { workbenchFirstPlanSystem } from '../../runtime/workbench-onboarding';
 import { ProseWorkbenchConversation } from './ProseWorkbench';
 import { PredictionsWorkbenchConversation } from './PredictionsWorkbench';
@@ -53,6 +52,21 @@ import {
   stopWorkbench,
   type WorkbenchNavigation,
 } from '../../runtime/workbench-view';
+
+const firstPlanComponents = [
+  exposeComponent(PlanCard, {
+    name: 'SummaryCard',
+    description: 'Show a concise two-step plan as a preview.',
+    props: {
+      title: s.string('A concise plan title'),
+      steps: s.streaming.array(
+        'The ordered plan steps',
+        s.string('A concise action'),
+      ),
+    },
+    children: false,
+  }),
+];
 
 function RecordedPlan({ store }: { readonly store: WorkbenchStore }) {
   const plan = resultPlan(

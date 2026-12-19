@@ -1,17 +1,31 @@
 'use client';
 
-import { trackDocsCodeCopied } from '../lib/analytics/client';
-import { docsFrameworkFromPath } from '../lib/analytics/events';
+import { track, trackDocsCodeCopied } from '../lib/analytics/client';
+import {
+  analyticsEvents,
+  docsFrameworkFromPath,
+} from '../lib/analytics/events';
 import { CopyIcon } from './icons';
 import { toastService } from './toast/toast-service';
 
 /** Track a successful docs copy; outside `/docs/<sdk>/…` nothing is sent. */
-function trackCopy(language: string) {
+function trackCopy(language: string, header?: string | null) {
   const pathname = window.location.pathname;
   const framework = docsFrameworkFromPath(pathname);
-  if (framework) {
-    trackDocsCodeCopied({ pathname, framework, language });
+  if (!framework) return;
+  if (pathname === `/docs/${framework}/start/quick`) {
+    const prompts = [
+      ['Agent prompt · Build', 'agent_build_copy'],
+      ['Agent prompt · Debug', 'agent_debug_copy'],
+      ['Agent prompt · Extend', 'agent_extend_copy'],
+    ] as const;
+    const action = prompts.find(([title]) => title === header)?.[1];
+    if (action) {
+      track(analyticsEvents.quickstartAction, { framework, action });
+      return;
+    }
   }
+  trackDocsCodeCopied({ pathname, framework, language });
 }
 
 /**
@@ -48,7 +62,7 @@ export function CopyButton({ language }: { language?: string }) {
           console.error('Copy failed', err);
           return;
         }
-        trackCopy(resolvedLanguage);
+        trackCopy(resolvedLanguage, example?.getAttribute('data-header'));
         toastService.success('Code copied to clipboard', {
           position: 'top-center',
         });

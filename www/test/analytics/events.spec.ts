@@ -14,7 +14,7 @@ test('every event name matches ^(\\$pageview|(marketing|docs):[a-z_]+)$', () => 
   );
 
   expect(invalid).toEqual([]);
-  expect(names).toHaveLength(11);
+  expect(names).toHaveLength(13);
 });
 
 test('the event names are the closed set in the plan', () => {
@@ -33,6 +33,8 @@ test('the event names are the closed set in the plan', () => {
     marketingUnstuckFormSuccess: 'marketing:unstuck_form_success',
     marketingUnstuckFormFail: 'marketing:unstuck_form_fail',
     docsPageViewed: 'docs:page_viewed',
+    quickstartAction: 'docs:quickstart_action',
+    quickstartReceipt: 'docs:quickstart_receipt',
     docsCodeCopied: 'docs:code_copied',
   });
 });

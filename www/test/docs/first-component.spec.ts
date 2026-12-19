@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import { readDoc, SDKS } from '../../src/lib/content';
@@ -149,4 +149,70 @@ test('component readers can build a chat or try a demo before the first diagram'
       `<hb-next-step link="/docs/${sdk}/start/workbench">`,
     );
   }
+});
+
+test.each(SDKS)(
+  '%s starts with the same chat readers can build and revise',
+  (sdk) => {
+    const body = readDoc(sdk, ['start', 'quick'])?.body ?? '';
+    const intro = body.split('## Before we start')[0];
+    const media = 'quickstart-chat-' + sdk;
+
+    expect(intro).toContain('<hb-docs-demo demo="' + media + '">');
+    expect(intro).toContain('/quickstart/' + sdk + '.zip');
+    expect(body).toContain('public/chat.css');
+    expect(body).toContain('href="/chat.css"');
+    expect(intro).toContain('#build-with-your-agent');
+    expect(intro).toContain('#explore-it-in-the-workbench');
+    expect(body).toContain('type="checkbox"');
+    expect(body).toContain('Wi-Fi');
+    expect(body.match(/<hb-code-example header="Agent prompt/g)).toHaveLength(
+      3,
+    );
+    expect(body).toContain('Share my result');
+    expect(body).not.toContain('localStorage.getItem');
+    for (const suffix of [
+      '.webm',
+      '.mp4',
+      '-poster.png',
+      '.vtt',
+      '-transcript.txt',
+    ]) {
+      const bytes = statSync(
+        resolve(examples, '../../public/video/docs', media + suffix),
+      ).size;
+      expect(bytes).toBeGreaterThan(100);
+      expect(bytes).toBeLessThan(suffix === '-poster.png' ? 200000 : 1500000);
+    }
+    expect(
+      statSync(resolve(examples, '../../public/quickstart', sdk + '.zip')).size,
+    ).toBeLessThan(250000);
+  },
+);
+
+test('the downloadable chat uses the site palette and includes its type and artwork offline', () => {
+  const css = readFileSync(
+    resolve(examples, '../../public/quickstart/chat.css'),
+    'utf8',
+  );
+  const [avatar, wordmark] = ['brand-mark', 'word-mark'].map((name) =>
+    readFileSync(
+      resolve(examples, '../../public/image/logo', name + '.svg'),
+    ).toString('base64'),
+  );
+
+  for (const color of ['#774625', '#fbbb52', '#faf9f0', '#1c1917']) {
+    expect(css.includes(color)).toBe(true);
+  }
+  expect(css.includes(wordmark)).toBe(true);
+  expect(css.includes(avatar)).toBe(false);
+  expect(css.includes('--mascot')).toBe(false);
+  expect(css.includes('.planner .question::after')).toBe(true);
+  expect(css.includes('.checklist::after')).toBe(true);
+  expect(css.includes('Hanken Grotesk')).toBe(true);
+  expect(css.includes('data:font/woff2;base64,')).toBe(true);
+  expect(css.includes('SIL OPEN FONT LICENSE')).toBe(true);
+  expect(css.includes(':focus-visible')).toBe(true);
+  expect(css.includes('prefers-reduced-motion')).toBe(true);
+  expect(/url\(['"]?https?:/.test(css)).toBe(false);
 });

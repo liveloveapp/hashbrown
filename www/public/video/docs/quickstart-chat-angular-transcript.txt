@@ -1,0 +1,11 @@
+Demo day in angular · silent screen recording with scripted responses
+
+A speaker sends “I’m giving a talk. Plan a live demo in two steps.”
+The app renders a Live demo checklist. “Rehearse the opening.” appears,
+then “Stream a chat on stage.” The speaker checks off the first item.
+
+The speaker types “Keep the first step. The Wi-Fi is down.” and submits.
+The earlier conversation stays visible. A second checklist titled Offline
+demo lists “Rehearse the opening.” and “Play a local recording.”
+Both boxes on that new card are empty. The first card still has its checkmark.
+The app owns the checkboxes. The model supplies only the title and steps.
