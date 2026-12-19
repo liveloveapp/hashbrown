@@ -195,7 +195,8 @@
 
 .markdown table th,
 .markdown table td {
-  padding: 16px;
+  /* Scale horizontal padding from 6px at 320px to 16px at 400px. */
+  padding: 16px clamp(6px, 12.5vw - 34px, 16px);
   text-align: left;
 }
 
