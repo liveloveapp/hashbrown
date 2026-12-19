@@ -22,13 +22,15 @@ import { repoRoot } from '../lib/repo-root';
 const PORT = 4391;
 const ORIGIN = `http://localhost:${PORT}`;
 
+const PICKUP_POST = '/blog/2026-12-17-hashbrown-v-0-10-0';
+
 /** One page per layout: marketing, blog, docs (tables, tabs, code), API. */
 const PAGES = [
   '/',
   '/blog',
   '/blog/2026-10-10-building-atc',
   '/blog/2026-12-15-hashbrown-v-0-9-0',
-  '/blog/2026-12-17-hashbrown-v-0-10-0',
+  PICKUP_POST,
   '/brand',
   '/privacy',
   '/unstuck',
@@ -450,6 +452,23 @@ try {
       await settle(page);
       if (path === '/blog') {
         await page.getByRole('button', { name: 'Stories' }).waitFor();
+      }
+      if (path === PICKUP_POST) {
+        // The five pickup cases should be comparable without swiping.
+        const scroller = page
+          .locator('[data-scroll-table] > div')
+          .filter({ hasText: '.1234Z' });
+        const overflow = await scroller.evaluate(
+          (el) => el.scrollWidth - el.clientWidth,
+        );
+        if (overflow > 1) {
+          issues.push({
+            rule: 'clipped',
+            page: path,
+            viewport: viewport.name,
+            detail: `Pickup comparison overflows by ${overflow}px`,
+          });
+        }
       }
       const measured = await page.evaluate(measure);
       const aligned = await page.evaluate(edges, null);
