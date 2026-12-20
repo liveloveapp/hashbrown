@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
@@ -28,4 +28,16 @@ test('the pickup introduction includes the narrated demo with English captions',
       existsSync(resolve(import.meta.dirname, '../../public' + path)),
     ).toBe(true);
   }
+});
+
+test('the transcript describes the pickup window shown on the clock', () => {
+  const path = resolve(
+    import.meta.dirname,
+    '../../public/video/blog/streaming-with-zod.txt',
+  );
+
+  const transcript = readFileSync(path, 'utf8');
+
+  expect(transcript).toContain('0 min');
+  expect(transcript).toContain('2 hours');
 });
