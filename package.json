@@ -40,7 +40,7 @@
     "express": "^4.22.3",
     "front-matter": "^4.0.2",
     "hast-util-to-jsx-runtime": "2.3.6",
-    "hono": "4.13.24",
+    "hono": "4.13.26",
     "leaflet": "^1.9.4",
     "next": "16.5.1",
     "ollama": "0.6.4",
