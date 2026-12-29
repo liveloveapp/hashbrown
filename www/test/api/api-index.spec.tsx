@@ -111,6 +111,7 @@ test('renders every non-deprecated symbol in the report, grouped by package', ()
   const html = renderToStaticMarkup(<ApiIndex report={report} />);
 
   expect(html).toContain('<h1>API Reference</h1>');
+  expect(html).toContain('class="ph-no-capture" id="api-search"');
   expect(html).toContain('placeholder="Search"');
   for (const packageName of report.packageNames) {
     expect(html).toContain(`<h2>${packageName}</h2>`);

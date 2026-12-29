@@ -105,6 +105,7 @@ test(
 
     expect(dialog()?.getAttribute('aria-modal')).toBe('true');
     expect(document.activeElement).toBe(queryInput());
+    expect(queryInput()?.closest('form.ph-no-capture')).toBeTruthy();
     expect(document.querySelector('label')?.textContent?.trim()).toBe(
       'Search query',
     );

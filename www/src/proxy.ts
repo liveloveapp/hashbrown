@@ -9,7 +9,10 @@ import {
   createEmissionBudget,
   type PendingCapture,
 } from './lib/analytics/ai-traffic';
-import { isLocalAnalyticsHost } from './lib/analytics/capture-gate';
+import {
+  isLocalAnalyticsHost,
+  shouldCaptureAnalytics,
+} from './lib/analytics/capture-gate';
 
 /**
  * Observes AI crawlers and AI-answer-engine referrals in the Next.js proxy.
@@ -34,8 +37,12 @@ function warnOnce(kind: string, error: unknown): void {
  * failure kind is warned about at most once.
  *
  * @param capture - The event to send.
+ * @param environment - Production or explicitly opted-in loopback.
  */
-export async function sendToPostHog(capture: PendingCapture): Promise<void> {
+export async function sendToPostHog(
+  capture: PendingCapture,
+  environment: 'local' | 'production' = 'production',
+): Promise<void> {
   const token = process.env.NEXT_PUBLIC_POSTHOG_TOKEN?.trim();
   if (!token) return;
 
@@ -44,7 +51,12 @@ export async function sendToPostHog(capture: PendingCapture): Promise<void> {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(
-        buildCapturePayload(capture, token, new Date().toISOString()),
+        buildCapturePayload(
+          capture,
+          token,
+          new Date().toISOString(),
+          environment,
+        ),
       ),
       signal: AbortSignal.timeout(2000),
     });
@@ -93,10 +105,17 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
   const response = NextResponse.next();
 
   try {
+    const host = request.nextUrl.host;
+    const token = process.env.NEXT_PUBLIC_POSTHOG_TOKEN?.trim();
     if (
-      process.env.NEXT_PUBLIC_POSTHOG_TOKEN &&
-      (process.env.NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL === 'true' ||
-        !isLocalAnalyticsHost(request.nextUrl.host))
+      shouldCaptureAnalytics({
+        host,
+        token,
+        captureLocal: process.env.NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL === 'true',
+      }) &&
+      !/^(1|yes)$/i.test(request.headers.get('dnt') ?? '') &&
+      request.headers.get('sec-gpc') !== '1' &&
+      request.cookies?.get('__ph_opt_in_out_' + token)?.value !== '0'
     ) {
       const capture = classifyRequest({
         userAgent: request.headers.get('user-agent'),
@@ -107,7 +126,13 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
         seen: seenCrawlerKeys,
         budget: emissionBudget,
       });
-      if (capture) event.waitUntil(sendToPostHog(capture));
+      if (capture)
+        event.waitUntil(
+          sendToPostHog(
+            capture,
+            isLocalAnalyticsHost(host) ? 'local' : 'production',
+          ),
+        );
     }
   } catch {
     // Instrumentation must never break a page render.

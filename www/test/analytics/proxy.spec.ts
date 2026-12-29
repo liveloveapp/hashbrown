@@ -84,6 +84,30 @@ function requestFor(userAgent: string, path = '/docs') {
   } as never;
 }
 
+test('proxy refuses previews and respects DNT and GPC even with local opt-in', () => {
+  const event = { waitUntil: vi.fn() };
+  vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'phc_test');
+  vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'true');
+  vi.stubGlobal('fetch', vi.fn());
+
+  for (const [host, dnt, gpc] of [
+    ['preview.vercel.app', '', ''],
+    ['hashbrown.dev', '1', ''],
+    ['www.hashbrown.dev', 'yes', ''],
+    ['localhost:3000', '', '1'],
+  ]) {
+    proxy(
+      new NextRequest('https://' + host + '/docs', {
+        headers: { referer: 'https://chatgpt.com/c/1', dnt, 'sec-gpc': gpc },
+      }),
+      event as never,
+    );
+  }
+
+  expect(event.waitUntil).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 test('proxy without a token returns a response and never calls waitUntil', () => {
   const event = { waitUntil: vi.fn() };
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', '');
@@ -96,6 +120,34 @@ test('proxy without a token returns a response and never calls waitUntil', () =>
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+test('proxy labels local opt-ins and respects a stored opt-out', () => {
+  const event = { waitUntil: vi.fn() };
+  const send = vi.fn().mockResolvedValue({ ok: true });
+  vi.stubGlobal('fetch', send);
+  vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'phc_test');
+  vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'true');
+  const headers = { referer: 'https://chatgpt.com/c/1' };
+
+  proxy(
+    new NextRequest('https://hashbrown.dev/', {
+      headers: { ...headers, cookie: '__ph_opt_in_out_phc_test=0' },
+    }),
+    event as never,
+  );
+  proxy(
+    new NextRequest('http://localhost:3000/docs?x=sensitive', { headers }),
+    event as never,
+  );
+
+  expect(send).toHaveBeenCalledOnce();
+  expect(JSON.parse(send.mock.calls[0][1].body).properties).toMatchObject({
+    environment: 'local',
+    project: 'hashbrown',
+    schema_version: 2,
+    source_page: '/docs',
+  });
 });
 
 test('proxy registers one waitUntil for a crawler and returns before it resolves', () => {

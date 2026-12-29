@@ -43,9 +43,7 @@ const UNSTUCK_FORM: TelemetryEventContract = {
  * The contract, keyed by event name. The `marketing:unstuck_form_*` events are
  * declared ahead of the form that fires them.
  */
-export const TELEMETRY_EVENT_CONTRACT: Readonly<
-  Record<string, TelemetryEventContract>
-> = {
+const eventProperties: Readonly<Record<string, TelemetryEventContract>> = {
   $pageview: {
     requiredProperties: [],
     // `navigation_type` is set by posthog-js itself (navigate, reload,
@@ -63,6 +61,11 @@ export const TELEMETRY_EVENT_CONTRACT: Readonly<
       'source_page',
     ],
     allowedBreakdowns: ['cta_id', 'surface', 'source_page'],
+  },
+  'marketing:install_command_copied': {
+    requiredProperties: ['surface', 'framework'],
+    allowedProperties: ['surface', 'framework', 'source_page'],
+    allowedBreakdowns: ['surface', 'framework'],
   },
   'marketing:threadplane_cta_click': {
     requiredProperties: ['surface'],
@@ -120,6 +123,21 @@ export const TELEMETRY_EVENT_CONTRACT: Readonly<
   'marketing:unstuck_form_success': UNSTUCK_FORM,
   'marketing:unstuck_form_fail': UNSTUCK_FORM,
 };
+
+/** Allow v2 website metadata without invalidating previously collected events. */
+const websiteContext = ['project', 'environment', 'schema_version'];
+export const TELEMETRY_EVENT_CONTRACT: Readonly<
+  Record<string, TelemetryEventContract>
+> = Object.fromEntries(
+  Object.entries(eventProperties).map(([name, contract]) => [
+    name,
+    {
+      ...contract,
+      allowedProperties: [...contract.allowedProperties, ...websiteContext],
+      allowedBreakdowns: [...contract.allowedBreakdowns, ...websiteContext],
+    },
+  ]),
+);
 
 /**
  * Shape of an event name the website sends: a PostHog built-in (`$name`) or

@@ -147,6 +147,9 @@ test('payload carries no person profile, no ip, and the middleware lib tag', () 
       $process_person_profile: false,
       $ip: null,
       $lib: 'hashbrown-website-middleware',
+      project: 'hashbrown',
+      schema_version: 2,
+      environment: 'production',
     },
   });
 });

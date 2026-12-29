@@ -39,6 +39,7 @@ export function ApiIndex({
             <SearchIcon height="16px" width="16px" />
           </label>
           <input
+            className="ph-no-capture"
             id="api-search"
             type="search"
             aria-label="Search symbols"

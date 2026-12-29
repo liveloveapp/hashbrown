@@ -23,6 +23,25 @@ Events carry a `$lib` tag naming the sender: `posthog-js` (web),
 
 ## Conventions
 
+Website events carry `project` (`hashbrown`), `environment` (`production` or
+`local`) and `schema_version` (2). Earlier events can omit those fields.
+All three fields are available for filtering and breakdowns.
+Only hashbrown.dev and www.hashbrown.dev capture by default. Set
+`NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL=true` for explicit loopback testing.
+Preview hosts remain excluded. The browser and early exit beacon honor Do Not
+Track and Global Privacy Control. The AI proxy honors the equivalent request
+headers. The SDK masks text and element attributes and only processes profiles
+for identified users. It disables session recording, surveys and feature flag
+requests, which use a separate delivery path from the event privacy hook.
+The support form, search form and API search field opt out of autocapture
+with `ph-no-capture`. Explicit support submission outcomes stay available.
+
+The SDK strips query strings and fragments from URL fields before delivery.
+Campaign attribution retains only `utm_source`, `utm_medium` and `utm_campaign`
+with short labels containing letters, numbers, underscores, periods or hyphens.
+The `install_copy` CTA counts attempts. A successful clipboard write emits
+a separate event and does not establish package installation.
+
 - Event names are `namespace:snake_case` (`marketing:` or `docs:`), or a
   PostHog built-in starting with `$`.
 - Properties are snake_case.
@@ -56,6 +75,7 @@ the `/_/ingest` proxy.
 | Event                             | When                                                                                                                                                                                                                                                                                                                                           | Required            | Also allowed                                                                                | Breakdowns                         | Source                                                                                   |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------- |
 | `marketing:cta_click`             | A tracked call to action is clicked. `cta_id` is a stable id (`hero_quick_start`, `install_copy`, `nav_*`, `copy_*`, …); `surface` is `home`, `nav`, `footer`, `docs`, `blog` or `unstuck`.                                                                                                                                                    | `cta_id`, `surface` | `destination_url`, `source_section`, `source_page`                                          | `cta_id`, `surface`, `source_page` | `www/src/lib/analytics/client.ts`                                                        |
+| `marketing:install_command_copied` | The install command reached the clipboard. No command text is sent. | `surface`, `framework` | `source_page` | `surface`, `framework` | `www/src/components/home/InstallCommand.tsx` |
 | `marketing:threadplane_cta_click` | A link from hashbrown.dev to threadplane is clicked. `surface` is `homepage_banner`, `footer`, `docs_platforms`, `blog` or `email`.                                                                                                                                                                                                            | `surface`           | `destination_url`, `source_page`                                                            | `surface`, `source_page`           | `www/src/lib/analytics/client.ts`                                                        |
 | `marketing:engaged_time`          | Visible time on a pathname crosses 10 s, then 30 s; once per threshold per pathname, restarted on soft navigation. `engaged_seconds` is `10` or `30`.                                                                                                                                                                                          | `engaged_seconds`   | `source_page`                                                                               | `engaged_seconds`                  | `www/src/components/site/EngagedTimeSignal.tsx`, `www/src/lib/analytics/engaged-time.ts` |
 | `marketing:ai_crawler_visit`      | An AI crawler (GPTBot, ClaudeBot, PerplexityBot, …); `ai_crawler` is the lowercased user-agent token of the crawler that requested the page or an AI-facing file. The Next.js proxy sends anonymous events without GeoIP, deduplicates by crawler, path and hour, and caps each process at 500 events per hour. `user_agent` is truncated to 200 characters. | `ai_crawler`        | `source_page`, `user_agent`                                                                 | `ai_crawler`                       | `www/src/proxy.ts`, `www/src/lib/analytics/ai-traffic.ts`                           |

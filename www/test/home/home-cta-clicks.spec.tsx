@@ -135,11 +135,39 @@ test('install copy and SDK switches track their ids on home', async () => {
     act(() => byText(container, '[role="radio"]', 'React').click());
     act(() => byText(container, '[role="radio"]', 'Angular').click());
 
+    expect(posthog.capture).toHaveBeenCalledWith(
+      'marketing:install_command_copied',
+      {
+        surface: 'home',
+        framework: 'angular',
+        source_page: '/',
+      },
+    );
     expect(ctaClicks()).toEqual([
       { source_page: '/', cta_id: 'install_copy', surface: 'home' },
       { source_page: '/', cta_id: 'sdk_switch_react', surface: 'home' },
       { source_page: '/', cta_id: 'sdk_switch_angular', surface: 'home' },
     ]);
+  } finally {
+    view.cleanup();
+  }
+});
+
+test('a rejected clipboard write tracks the install attempt alone', async () => {
+  vi.stubGlobal('navigator', {
+    clipboard: { writeText: vi.fn().mockRejectedValue(new Error('blocked')) },
+  });
+  const view = mount(<InstallCommand />);
+  try {
+    await act(async () =>
+      view.container
+        .querySelector<HTMLButtonElement>('[aria-label="Copy install command"]')
+        ?.click(),
+    );
+
+    expect(vi.mocked(posthog.capture).mock.calls.map(([name]) => name)).toEqual(
+      ['marketing:cta_click'],
+    );
   } finally {
     view.cleanup();
   }

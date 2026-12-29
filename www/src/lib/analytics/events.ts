@@ -8,6 +8,7 @@
 /** Every custom event the website sends to PostHog. */
 export const analyticsEvents = {
   marketingCtaClick: 'marketing:cta_click',
+  marketingInstallCommandCopied: 'marketing:install_command_copied',
   marketingThreadplaneCtaClick: 'marketing:threadplane_cta_click',
   marketingEngagedTime: 'marketing:engaged_time',
   marketingAiCrawlerVisit: 'marketing:ai_crawler_visit',

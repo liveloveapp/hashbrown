@@ -14,7 +14,7 @@ test('every event name matches ^(\\$pageview|(marketing|docs):[a-z_]+)$', () => 
   );
 
   expect(invalid).toEqual([]);
-  expect(names).toHaveLength(13);
+  expect(names).toHaveLength(14);
 });
 
 test('the event names are the closed set in the plan', () => {
@@ -24,6 +24,7 @@ test('the event names are the closed set in the plan', () => {
 
   expect(result).toEqual({
     marketingCtaClick: 'marketing:cta_click',
+    marketingInstallCommandCopied: 'marketing:install_command_copied',
     marketingThreadplaneCtaClick: 'marketing:threadplane_cta_click',
     marketingEngagedTime: 'marketing:engaged_time',
     marketingAiCrawlerVisit: 'marketing:ai_crawler_visit',

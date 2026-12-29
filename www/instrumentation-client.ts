@@ -1,59 +1,12 @@
-import posthog, {
-  type BeforeSendFn,
-  type CaptureResult,
-  type PostHogConfig,
-} from 'posthog-js';
+import posthog, { type PostHogConfig } from 'posthog-js';
 import { shouldCaptureAnalytics } from './src/lib/analytics/capture-gate';
-// Type-only: brings in the `window.__hashbrownPreAnalytics` declaration without
-// bundling the beacon, which app/layout.tsx already inlines into the HTML.
+import { beforeSend, privacyRequested } from './src/lib/analytics/privacy';
 import type {} from './src/lib/analytics/pre-analytics-beacon';
 
-const token = process.env.NEXT_PUBLIC_POSTHOG_TOKEN;
+const token = process.env.NEXT_PUBLIC_POSTHOG_TOKEN?.trim();
 const captureLocal = process.env.NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL === 'true';
 const browserHost =
   typeof window === 'undefined' ? undefined : window.location.host;
-
-const URL_PROPERTIES = [
-  '$current_url',
-  '$referrer',
-  '$initial_current_url',
-  '$initial_referrer',
-] as const;
-
-function stripUrl(value: unknown): unknown {
-  if (typeof value !== 'string') return value;
-  const end = value.search(/[?#]/);
-  return end === -1 ? value : value.slice(0, end);
-}
-
-function stripBag<T extends Record<string, unknown> | undefined>(bag: T): T {
-  if (!bag) return bag;
-  const next: Record<string, unknown> = { ...bag };
-  for (const key of URL_PROPERTIES) {
-    if (key in next) next[key] = stripUrl(next[key]);
-  }
-  return next as T;
-}
-
-/**
- * posthog-js `before_send` hook: removes the query string and hash from the
- * URL properties (`$current_url`, `$referrer`, and their `$initial_*`
- * counterparts under `$set_once`) so a link's parameters never reach PostHog.
- * Everything else is left untouched and the input is not mutated.
- *
- * @param event - The event about to be sent, or `null` if already dropped.
- * @returns The event with URL properties reduced to origin and path.
- */
-export const stripUrlQuery = ((
-  event: CaptureResult | null,
-): CaptureResult | null => {
-  if (!event) return event;
-  return {
-    ...event,
-    properties: stripBag(event.properties),
-    ...(event.$set_once ? { $set_once: stripBag(event.$set_once) } : {}),
-  };
-}) satisfies BeforeSendFn;
 
 /**
  * Every option is stated, including ones that match a posthog-js default.
@@ -81,14 +34,23 @@ export const POSTHOG_INIT_OPTIONS = {
   capture_pageleave: 'if_capture_pageview',
   autocapture: true,
   capture_performance: { web_vitals: true },
-  person_profiles: 'always',
+  person_profiles: 'identified_only',
+  respect_dnt: true,
+  disable_session_recording: true,
+  // The site uses no flags. Flag requests bypass the event redaction hook.
+  advanced_disable_flags: true,
+  disable_capture_url_hashes: true,
+  mask_all_element_attributes: true,
+  mask_all_text: true,
+  mask_personal_data_properties: true,
   disable_surveys: true,
-  before_send: stripUrlQuery,
+  before_send: beforeSend,
 } satisfies Partial<PostHogConfig>;
 
 if (
   token &&
-  shouldCaptureAnalytics({ token, captureLocal, host: browserHost })
+  shouldCaptureAnalytics({ token, captureLocal, host: browserHost }) &&
+  !privacyRequested()
 ) {
   posthog.init(token, POSTHOG_INIT_OPTIONS);
 }

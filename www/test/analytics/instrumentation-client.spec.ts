@@ -18,7 +18,7 @@ async function load(host: string, token: string, captureLocal?: string) {
     init,
     disarm,
     options: mod.POSTHOG_INIT_OPTIONS,
-    stripUrlQuery: mod.stripUrlQuery,
+    stripUrlQuery: mod.POSTHOG_INIT_OPTIONS.before_send,
   };
 }
 
@@ -33,7 +33,14 @@ test('POSTHOG_INIT_OPTIONS equals the pinned object', async () => {
     capture_pageleave: 'if_capture_pageview',
     autocapture: true,
     capture_performance: { web_vitals: true },
-    person_profiles: 'always',
+    person_profiles: 'identified_only',
+    respect_dnt: true,
+    disable_session_recording: true,
+    advanced_disable_flags: true,
+    disable_capture_url_hashes: true,
+    mask_all_element_attributes: true,
+    mask_all_text: true,
+    mask_personal_data_properties: true,
     disable_surveys: true,
     before_send: stripUrlQuery,
   });
@@ -73,7 +80,18 @@ test('disarm runs once, after init, and also when there is no token', async () =
   expect(noToken.disarm).toHaveBeenCalledTimes(1);
 });
 
-test('stripUrlQuery removes query and hash from URL properties only', async () => {
+test('privacy requests override production and local SDK initialization', async () => {
+  vi.stubGlobal('navigator', { globalPrivacyControl: true });
+  const production = await load('hashbrown.dev', 'tok');
+
+  expect(production.init).not.toHaveBeenCalled();
+  expect(production.disarm).toHaveBeenCalledOnce();
+  vi.stubGlobal('navigator', { doNotTrack: '1' });
+  const local = await load('localhost:3000', 'tok', 'true');
+  expect(local.init).not.toHaveBeenCalled();
+});
+
+test('SDK capture strips query and hash and labels production events', async () => {
   const { stripUrlQuery } = await load('hashbrown.dev', 'tok');
   const event = {
     uuid: 'u',
@@ -89,7 +107,6 @@ test('stripUrlQuery removes query and hash from URL properties only', async () =
       $initial_os: 'Mac',
     },
   };
-  const plain = { uuid: 'p', event: 'e', properties: { a: 1 } };
 
   const stripped = stripUrlQuery(event);
 
@@ -97,6 +114,9 @@ test('stripUrlQuery removes query and hash from URL properties only', async () =
     uuid: 'u',
     event: '$pageview',
     properties: {
+      project: 'hashbrown',
+      schema_version: 2,
+      environment: 'production',
       $current_url: 'https://hashbrown.dev/docs',
       $referrer: 'https://example.com/a',
       $pathname: '/docs',
@@ -108,6 +128,5 @@ test('stripUrlQuery removes query and hash from URL properties only', async () =
     },
   });
   expect(event.properties.$current_url).toContain('?utm=x');
-  expect(stripUrlQuery(plain)).toEqual(plain);
   expect(stripUrlQuery(null)).toBeNull();
 });
