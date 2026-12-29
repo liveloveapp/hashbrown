@@ -3,6 +3,7 @@
  * so the tools need no schema library. `parse*` functions apply defaults and
  * throw one error listing every problem.
  */
+import { type TrafficMode, trafficModes } from './traffic.ts';
 
 /** Property filter operators the sync maps to PostHog. */
 export const PROPERTY_OPERATORS = [
@@ -44,6 +45,8 @@ export interface InsightSeries {
   /** Friendly label; becomes PostHog's `custom_name`. */
   name?: string;
   math: SeriesMath;
+  /** Overrides the default traffic selection for this event. */
+  traffic?: TrafficMode;
   properties: InsightPropertyFilter[];
 }
 
@@ -62,6 +65,8 @@ export interface InsightLocal {
   name: string;
   description: string;
   events: InsightSeries[];
+  /** Show the daily suspected share of raw pageviews. */
+  automation_percentage?: boolean;
   /** One event property to break the series down by. */
   breakdown?: string;
   breakdown_limit?: number;
@@ -165,6 +170,9 @@ function parseSeries(
     return { event: '', math: 'total', properties: [] };
   }
   const math = value['math'] ?? 'total';
+  const traffic = value['traffic'];
+  if (traffic !== undefined && !oneOf(trafficModes, traffic))
+    problems.push(`${where}.traffic must be one of ${trafficModes.join(', ')}`);
   if (!oneOf(SERIES_MATH, math))
     problems.push(`${where}.math must be one of ${SERIES_MATH.join(', ')}`);
   const rawProperties = value['properties'] ?? [];
@@ -181,6 +189,7 @@ function parseSeries(
     event: value['event'],
     ...(nonEmptyString(value['name']) ? { name: value['name'] } : {}),
     math: oneOf(SERIES_MATH, math) ? math : 'total',
+    ...(oneOf(trafficModes, traffic) ? { traffic } : {}),
     properties,
   };
 }
@@ -209,6 +218,23 @@ export function parseInsight(value: unknown): InsightLocal {
     : [];
   if (kind === 'trends' && events.length === 0)
     problems.push('trends insights require non-empty events');
+  const percentage = value['automation_percentage'];
+  if (percentage !== undefined && typeof percentage !== 'boolean')
+    problems.push('automation_percentage must be a boolean');
+  if (
+    percentage === true &&
+    (kind !== 'trends' ||
+      events.length !== 2 ||
+      events[0].traffic !== 'suspected' ||
+      events[1].traffic !== 'raw' ||
+      events.some(
+        (series) => series.event !== '$pageview' || series.math !== 'total',
+      ))
+  ) {
+    problems.push(
+      'automation_percentage requires suspected and raw pageview totals in order',
+    );
+  }
 
   const rawSteps = value['steps'];
   let steps: FunnelStep[] | undefined;
@@ -265,6 +291,9 @@ export function parseInsight(value: unknown): InsightLocal {
     name: value['name'] as string,
     description: description as string,
     events,
+    ...(typeof percentage === 'boolean'
+      ? { automation_percentage: percentage }
+      : {}),
     ...(breakdown === undefined ? {} : { breakdown: breakdown as string }),
     ...(value['breakdown_limit'] === undefined
       ? {}

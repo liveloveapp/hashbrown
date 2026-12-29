@@ -101,7 +101,7 @@ test('every insight event, breakdown and filter is allowed by the contract', asy
     }),
   );
 
-  expect(all.length).toBe(9);
+  expect(all.length).toBe(15);
   expect(violations).toEqual([]);
   expect(probe).toEqual([
     'probe: marketing:cta_click filters by prompt',

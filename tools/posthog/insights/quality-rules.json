@@ -1,0 +1,23 @@
+{
+  "slug": "quality-rules",
+  "posthog_id": 16133002,
+  "kind": "trends",
+  "name": "Excluded pageviews by rule",
+  "description": "The two rules require one production pageview and no interaction signals. Google refers to the reported referrer, not a verified crawler.",
+  "events": [
+    {
+      "event": "$pageview",
+      "name": "Google referral burst",
+      "math": "total",
+      "traffic": "google"
+    },
+    {
+      "event": "$pageview",
+      "name": "Direct browser profile",
+      "math": "total",
+      "traffic": "direct"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d"
+}

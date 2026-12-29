@@ -46,6 +46,7 @@ tools/posthog/
 ├── env.ts                  # environment parsing
 ├── client.ts               # fetch + Bearer auth + retry; get/post/patch
 ├── schema.ts               # dashboard and insight JSON validation
+├── traffic.ts              # session-level HogQL rules for website trends
 ├── telemetry-contract.ts   # required/allowed/breakdown properties per event
 ├── sync.ts                 # sync:plan / sync:apply
 ├── report.ts               # report
@@ -56,7 +57,7 @@ tools/posthog/
 └── *.spec.ts
 ```
 
-Insights (all daily trends over the last 30 days): `pageviews-by-path`,
+Website insights (daily trends over the last 30 days) include `pageviews-by-path`,
 `engaged-sessions`, `docs-reading-by-framework`, `code-copies-by-framework`,
 `cta-clicks-by-id`, `threadplane-handoff-by-surface`, `ai-crawlers` (crawler
 visits by `ai_crawler`), `ai-referrals` (referral visits by `ai_source`), and
@@ -119,7 +120,7 @@ Sums additive daily totals over the 28 completed UTC days before today. A
 breakdown whose series all use `math: total` is summed per day across its
 values (PostHog includes the "Other" and null buckets, so the sum is the exact
 total) and gains a "Top values" cell with the three biggest labels this week.
-Funnels, unique counts (`dau`, `unique_session`), other non-total math,
+Funnels, daily formulas, unique counts (`dau`, `unique_session`), other non-total math,
 breakdowns that hide "Other" (`breakdown_hide_other_aggregation`), and
 missing, stale, gapped or partial results render as `Unavailable` with a
 reason, never as zero.
@@ -158,6 +159,29 @@ Not verified against PostHog yet; check these on the first live run:
 - `--delete-orphans` soft-deletes every unmanaged dashboard and insight; read
   the plan first.
 
-### Browser traffic
+## Browser traffic
 
-The managed browser trends and their weekly report exclude suspected automated sweeps from October 2026 onward. The filter in `sync.ts` requires the observed browser, screen, location and Google referrer profile to hit at least 100 distinct paths in one clock hour. It can miss other crawlers or exclude a matching human during a sweep. Compare raw pageviews with the managed trend when investigating a spike. Raw events and the dedicated AI crawler and referral reports stay available.
+The [Growth · Traffic quality](https://us.posthog.com/project/677870/dashboard/2576144)
+dashboard ([JSON](dashboards/data-quality.json)) compares raw
+pageviews with filtered pageviews, shows the estimated daily automation share,
+and breaks down exclusions by rule and path. Check single-page sessions alongside
+exclusions to see how many short visits survive. The coverage chart flags
+missing session IDs and unexpected hosts. A collection issue alone never
+excludes a pageview.
+
+[traffic.ts](traffic.ts) applies a session filter to managed website trends,
+including related docs events, from October 2026 onward. The session must have
+an ID, one production pageview and no activity beyond passive page metadata.
+Clicks, engagement, Web Vitals and page leaves keep the session. Two profiles
+qualify for exclusion.
+
+- The observed Linux Chrome profile with a Google referrer must appear across
+  at least 100 distinct paths within one UTC hour.
+- The observed direct Chrome profile must match the specific browser language,
+  operating systems and set of versions together.
+
+These estimates can include readers and miss crawlers. Review the profiles
+when traffic shifts. Raw events and dedicated AI reports remain available.
+Use the series `traffic` selector to compare raw, filtered and diagnostic
+counts in the same insight. `automation_percentage` divides suspected
+pageviews by raw pageviews. For a weekly share, divide the weekly totals.

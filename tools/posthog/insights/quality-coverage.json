@@ -1,0 +1,23 @@
+{
+  "slug": "quality-coverage",
+  "posthog_id": 16132995,
+  "kind": "trends",
+  "name": "Pageview collection issues",
+  "description": "Raw pageviews missing a session ID or outside the production host list. These may overlap and are retained.",
+  "events": [
+    {
+      "event": "$pageview",
+      "name": "Missing session ID",
+      "math": "total",
+      "traffic": "missing-session"
+    },
+    {
+      "event": "$pageview",
+      "name": "Unknown or missing host",
+      "math": "total",
+      "traffic": "unexpected-host"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d"
+}

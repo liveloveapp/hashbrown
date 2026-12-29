@@ -1,0 +1,23 @@
+{
+  "slug": "quality-pageviews",
+  "posthog_id": 16132998,
+  "kind": "trends",
+  "name": "Raw and filtered pageviews",
+  "description": "All pageviews compared with those remaining after both session rules. Remaining views can still include automation.",
+  "events": [
+    {
+      "event": "$pageview",
+      "name": "Raw",
+      "math": "total",
+      "traffic": "raw"
+    },
+    {
+      "event": "$pageview",
+      "name": "Filtered",
+      "math": "total",
+      "traffic": "filtered"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d"
+}

@@ -184,6 +184,16 @@ export function insightReportRows(
     );
   if (source['interval'] !== 'day')
     return unavailable('requires daily event totals');
+  const filter = source['trendsFilter'];
+  if (
+    isRecord(filter) &&
+    (filter['formula'] ||
+      (Array.isArray(filter['formulas']) && filter['formulas'].length > 0))
+  ) {
+    return unavailable(
+      'daily formula results cannot be summed into weekly counts',
+    );
+  }
   const series = source['series'];
   if (!Array.isArray(series) || series.length === 0)
     return unavailable('missing series definition');

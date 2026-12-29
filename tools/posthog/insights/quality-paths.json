@@ -1,0 +1,19 @@
+{
+  "slug": "quality-paths",
+  "posthog_id": 16133001,
+  "kind": "trends",
+  "name": "Most affected paths",
+  "description": "Suspected automated pageviews by pathname, limited to the top 10.",
+  "events": [
+    {
+      "event": "$pageview",
+      "name": "Suspected",
+      "math": "total",
+      "traffic": "suspected"
+    }
+  ],
+  "breakdown": "$pathname",
+  "breakdown_limit": 10,
+  "interval": "day",
+  "date_from": "-30d"
+}

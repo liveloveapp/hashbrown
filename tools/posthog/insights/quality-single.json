@@ -1,0 +1,23 @@
+{
+  "slug": "quality-single",
+  "posthog_id": 16133003,
+  "kind": "trends",
+  "name": "Single-page sessions",
+  "description": "Raw sessions containing exactly one pageview, including readers who interacted. Compare with the subset excluded by the automation rules.",
+  "events": [
+    {
+      "event": "$pageview",
+      "name": "Single page",
+      "math": "total",
+      "traffic": "single"
+    },
+    {
+      "event": "$pageview",
+      "name": "Suspected automation",
+      "math": "total",
+      "traffic": "suspected"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d"
+}

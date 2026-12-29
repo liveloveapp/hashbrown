@@ -3,7 +3,7 @@
   "posthog_id": 13138907,
   "kind": "trends",
   "name": "Pageviews by path",
-  "description": "Every $pageview, including App Router soft navigations, by pathname.",
+  "description": "Pageviews by pathname after excluding suspected automated sessions. Includes App Router soft navigations.",
   "events": [
     {
       "event": "$pageview",

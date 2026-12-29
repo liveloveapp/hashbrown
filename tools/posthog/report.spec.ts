@@ -97,6 +97,26 @@ test('report marks funnels, unique counts, hidden-Other breakdowns and stale dat
   expect(markdown).not.toMatch(/\| 0 \|/);
 });
 
+test('report never adds daily automation percentages', () => {
+  const source = {
+    ...daily,
+    trendsFilter: { formula: '100 * A / B' },
+  };
+
+  const [row] = insightReportRows(
+    {
+      id: 1,
+      name: 'Automation share',
+      query: { source },
+      result: [{ days, data: Array(28).fill(80) }],
+    },
+    asOf,
+  );
+
+  expect(row.thisWeek).toBeNull();
+  expect(row.unavailable).toMatch(/formula/i);
+});
+
 test('report sums dated completed UTC days and ignores the partial current day', () => {
   const resultDays = [...days, '2026-10-21', '2026-09-01'].reverse();
   const data = [...days.map((_, index) => index + 1), 10_000, 20_000].reverse();

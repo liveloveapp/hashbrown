@@ -89,5 +89,10 @@ Dashboards and insights are code in `tools/posthog/dashboards` and
 | Website · Growth overview      | pageviews by path, engaged page views, docs reading by framework, pre-analytics exits by trigger |
 | Website · Developer funnel     | pageviews by path, docs reading by framework, code copies by framework, CTA clicks by id         |
 | Website · Threadplane hand-off | threadplane hand-off by surface, CTA clicks by id                                                |
+| Growth · Traffic quality       | raw and filtered pageviews, suspected share, rules, single-page sessions, coverage, affected paths |
+
+The Website dashboards exclude suspected automated sessions at query time.
+See the [traffic rules](../../tools/posthog/README.md#browser-traffic) for
+the criteria and limitations.
 
 The `ai-crawlers` and `ai-referrals` insights are synced but on no dashboard.

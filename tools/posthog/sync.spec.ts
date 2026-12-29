@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import type { PosthogClient } from './client.ts';
+import { parseInsight } from './schema.ts';
 import {
   applyPlan,
   computePlan,
@@ -361,12 +362,6 @@ test('toPostHogInsight maps trends, filters and a breakdown', () => {
       kind: 'InsightVizNode',
       source: {
         kind: 'TrendsQuery',
-        properties: [
-          {
-            type: 'hogql',
-            key: expect.stringContaining('toStartOfHour(timestamp)'),
-          },
-        ],
         series: [
           {
             kind: 'EventsNode',
@@ -374,7 +369,10 @@ test('toPostHogInsight maps trends, filters and a breakdown', () => {
             name: 'Clicks',
             custom_name: 'Clicks',
             math: 'total',
-            properties: [{ key: 'surface', operator: 'is_set', type: 'event' }],
+            properties: [
+              { key: 'surface', operator: 'is_set', type: 'event' },
+              { type: 'hogql', key: expect.stringContaining('$session_id') },
+            ],
           },
         ],
         dateRange: { date_from: '-30d' },
@@ -421,7 +419,7 @@ test('the sync client lists only saved insights', async () => {
   ]);
 });
 
-test('browser reports exclude high-volume crawl windows while keeping dedicated AI traffic reports', () => {
+test('browser reports exclude suspicious sessions while keeping dedicated AI traffic reports', () => {
   const source = (event: string) =>
     toPostHogInsight({
       slug: 'traffic',
@@ -441,21 +439,48 @@ test('browser reports exclude high-volume crawl windows while keeping dedicated 
     'docs:quickstart_receipt',
     'marketing:engaged_time',
   ]) {
-    expect(source(event)).toMatchObject({
-      properties: [
-        {
-          type: 'hogql',
-          key: expect.stringContaining(
-            'uniqExact(properties.$pathname) >= 100',
-          ),
-        },
-      ],
-    });
+    const query = source(event);
+    expect(query).not.toHaveProperty('properties');
+    for (const fragment of [
+      'hashbrown.dev',
+      'www.google.com',
+      'zh-CN',
+      '$session_id',
+      'event NOT IN',
+      'uniqExact(properties.$pathname) >= 100',
+      "countIf(event = '$pageview') = 1",
+    ]) {
+      expect(query.series[0]).toMatchObject({
+        properties: [{ type: 'hogql', key: expect.stringContaining(fragment) }],
+      });
+    }
   }
   for (const event of [
     'marketing:ai_crawler_visit',
     'marketing:ai_referral_visit',
   ]) {
-    expect(source(event)).not.toHaveProperty('properties');
+    expect(source(event).series[0]).toMatchObject({ properties: [] });
   }
+});
+
+test('traffic quality can compare suspicious and raw pageviews without filtering the denominator', () => {
+  const definition = parseInsight({
+    ...insight('quality', 'Quality'),
+    events: [
+      { event: '$pageview', traffic: 'suspected' },
+      { event: '$pageview', traffic: 'raw' },
+    ],
+    automation_percentage: true,
+  });
+
+  const { source } = toPostHogInsight(definition).query;
+
+  expect(source).not.toHaveProperty('properties');
+  expect(source.series[0]).toMatchObject({
+    properties: [
+      { type: 'hogql', key: expect.stringContaining('$session_id') },
+    ],
+  });
+  expect(source.series[1]).toMatchObject({ properties: [] });
+  expect(source).toMatchObject({ trendsFilter: { formula: '100 * A / B' } });
 });
