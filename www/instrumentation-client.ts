@@ -50,7 +50,7 @@ export const POSTHOG_INIT_OPTIONS = {
 if (
   token &&
   shouldCaptureAnalytics({ token, captureLocal, host: browserHost }) &&
-  !privacyRequested()
+  !privacyRequested(token)
 ) {
   posthog.init(token, POSTHOG_INIT_OPTIONS);
 }

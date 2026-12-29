@@ -2,13 +2,21 @@ import { expect, test, vi } from 'vitest';
 
 vi.mock('posthog-js', () => ({ default: { init: vi.fn() } }));
 
-async function load(host: string, token: string, captureLocal?: string) {
+async function load(
+  host: string,
+  token: string,
+  captureLocal?: string,
+  getItem: (key: string) => string | null = () => null,
+  cookie = '',
+) {
   vi.resetModules();
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', token);
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', captureLocal ?? '');
   const disarm = vi.fn();
+  vi.stubGlobal('document', { cookie });
   vi.stubGlobal('window', {
     location: { host },
+    localStorage: { getItem },
     __hashbrownPreAnalytics: { disarm },
   });
   const init = vi.mocked((await import('posthog-js')).default.init);
@@ -89,6 +97,38 @@ test('privacy requests override production and local SDK initialization', async 
   vi.stubGlobal('navigator', { doNotTrack: '1' });
   const local = await load('localhost:3000', 'tok', 'true');
   expect(local.init).not.toHaveBeenCalled();
+});
+
+test('a stored project opt-out prevents SDK initialization and disarms the beacon', async () => {
+  const host = 'hashbrown.dev';
+  const token = 'phc_test';
+  const key = '__ph_opt_in_out_phc_test';
+  const getItem = (name: string) => (name === key ? '0' : null);
+
+  const local = await load(host, token, undefined, getItem);
+  expect(local.init).not.toHaveBeenCalled();
+  expect(local.disarm).toHaveBeenCalledOnce();
+  const cookie = await load(
+    host,
+    token,
+    undefined,
+    undefined,
+    'a=1; ' + key + '=0',
+  );
+  expect(cookie.init).not.toHaveBeenCalled();
+  expect(cookie.disarm).toHaveBeenCalledOnce();
+
+  const other = await load(host, 'phc_other', undefined, getItem, key + '=0');
+  expect(other.init).toHaveBeenCalledOnce();
+});
+
+test('SDK initialization fails closed if the opt-out store is inaccessible', async () => {
+  const result = await load('hashbrown.dev', 'phc_test', undefined, () => {
+    throw new Error('Storage blocked');
+  });
+
+  expect(result.init).not.toHaveBeenCalled();
+  expect(result.disarm).toHaveBeenCalledOnce();
 });
 
 test('SDK capture strips query and hash and labels production events', async () => {

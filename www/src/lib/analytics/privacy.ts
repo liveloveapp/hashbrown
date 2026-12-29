@@ -14,7 +14,7 @@ export function analyticsEnvironment(host?: string) {
 }
 
 /** Check preferences before SDK initialization and again before delivery. */
-export function privacyRequested(): boolean {
+export function privacyRequested(token?: string): boolean {
   const nav =
     typeof navigator === 'undefined'
       ? undefined
@@ -26,12 +26,25 @@ export function privacyRequested(): boolean {
     typeof window === 'undefined'
       ? undefined
       : (window as Window & { doNotTrack?: string });
-  return (
+  if (
     nav?.globalPrivacyControl === true ||
     [nav?.doNotTrack, nav?.msDoNotTrack, win?.doNotTrack].some((value) =>
       /^(1|yes)$/i.test(String(value)),
     )
-  );
+  )
+    return true;
+
+  if (!token || !win) return false;
+  // Check consent before init can download extensions, just like the early beacon.
+  const key = '__ph_opt_in_out_' + token;
+  try {
+    return (
+      win.localStorage.getItem(key) === '0' ||
+      document.cookie.split(';').some((part) => part.trim() === key + '=0')
+    );
+  } catch {
+    return true;
+  }
 }
 
 const privateField =
