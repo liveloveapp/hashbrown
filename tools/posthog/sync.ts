@@ -268,6 +268,9 @@ export function toPostHogInsight(local: InsightLocal) {
           name: series.name ?? series.event,
           ...(series.name ? { custom_name: series.name } : {}),
           math: series.math,
+          ...(series.math_property
+            ? { math_property: series.math_property }
+            : {}),
           properties: [
             ...series.properties.map((filter) => ({
               ...filter,
@@ -447,10 +450,9 @@ export async function applyPlan(options: ApplyOptions): Promise<ApplyResult> {
 }
 
 /**
- * Reconciles memberships in repository-managed dashboards only. Memberships
- * in any other dashboard are preserved, including on insights the repository
- * does not track. Reads memberships after the metadata writes rather than
- * trusting the plan's snapshot.
+ * Reconciles only memberships between managed dashboards and managed insights.
+ * Manual insights stay on their dashboards. Reads current memberships after
+ * the metadata writes.
  */
 async function wireDashboards({
   root,
@@ -468,6 +470,7 @@ async function wireDashboards({
   record: (kind: Kind, slug: string, err: unknown) => void;
 }): Promise<void> {
   const managed = new Set(dashboardIds.values());
+  const managedInsights = new Set(insightIds.values());
   const desired = new Map<number, number[]>();
   for (const { value: dashboard } of await loadDashboards(root)) {
     const dashboardId = dashboardIds.get(dashboard.slug);
@@ -493,6 +496,7 @@ async function wireDashboards({
   }
 
   for (const insight of current.values()) {
+    if (!managedInsights.has(insight.id)) continue;
     if (!Array.isArray(insight.dashboards))
       throw new Error(`Cannot read memberships for insight ${insight.id}`);
     const before = insight.dashboards;

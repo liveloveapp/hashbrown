@@ -1,0 +1,19 @@
+{
+  "slug": "website-referrers",
+  "name": "Referring domains by pageview",
+  "description": "Top referring domains on filtered production pageviews. Includes direct traffic and client-side navigation. This is the referrer on each view.",
+  "posthog_id": 16142264,
+  "kind": "trends",
+  "events": [
+    {
+      "event": "$pageview",
+      "name": "Pageviews",
+      "traffic": "audience",
+      "math": "total"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d",
+  "breakdown": "$referring_domain",
+  "breakdown_limit": 10
+}

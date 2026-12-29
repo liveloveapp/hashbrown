@@ -1,0 +1,31 @@
+{
+  "slug": "website-overview",
+  "posthog_id": 2577156,
+  "name": "Growth · Website overview",
+  "description": "Production traffic and engagement over 30 days. Suspected automation is excluded from audience metrics. Clipboard successes require schema v2. These are independent signals. See raw and excluded traffic at https://us.posthog.com/project/677870/dashboard/2576144",
+  "tags": [
+    "growth",
+    "website",
+    "overview"
+  ],
+  "tiles": [
+    {
+      "insight": "website-audience"
+    },
+    {
+      "insight": "website-referrers"
+    },
+    {
+      "insight": "website-pages"
+    },
+    {
+      "insight": "website-engagement"
+    },
+    {
+      "insight": "website-actions"
+    },
+    {
+      "insight": "website-copies"
+    }
+  ]
+}

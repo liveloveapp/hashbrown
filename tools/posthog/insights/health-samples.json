@@ -1,0 +1,53 @@
+{
+  "slug": "health-samples",
+  "name": "Web Vitals samples and page leaves",
+  "description": "Weekly production event counts. A Web Vitals event may report multiple metrics. Check each sample count before interpreting its percentile. Browsers may omit measurements or page leaves.",
+  "posthog_id": 16142287,
+  "kind": "trends",
+  "events": [
+    {
+      "event": "$web_vitals",
+      "name": "LCP",
+      "traffic": "production",
+      "math": "total",
+      "properties": [
+        {
+          "key": "$web_vitals_LCP_value",
+          "operator": "is_set"
+        }
+      ]
+    },
+    {
+      "event": "$web_vitals",
+      "name": "INP",
+      "traffic": "production",
+      "math": "total",
+      "properties": [
+        {
+          "key": "$web_vitals_INP_value",
+          "operator": "is_set"
+        }
+      ]
+    },
+    {
+      "event": "$web_vitals",
+      "name": "CLS",
+      "traffic": "production",
+      "math": "total",
+      "properties": [
+        {
+          "key": "$web_vitals_CLS_value",
+          "operator": "is_set"
+        }
+      ]
+    },
+    {
+      "event": "$pageleave",
+      "name": "Page leaves",
+      "traffic": "production",
+      "math": "total"
+    }
+  ],
+  "interval": "week",
+  "date_from": "-30d"
+}

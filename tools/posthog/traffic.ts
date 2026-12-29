@@ -2,6 +2,10 @@
 export const trafficModes = [
   'raw',
   'filtered',
+  'production',
+  'audience',
+  'current',
+  'invalid-context',
   'google',
   'direct',
   'suspected',
@@ -64,8 +68,21 @@ function sessions(profile?: string) {
 }
 
 const suspected = sessions(`${google} OR ${direct}`);
+const filtered = `NOT (${suspected})`;
+const currentContext = `properties.project = 'hashbrown'
+  AND properties.environment = 'production'
+  AND toString(properties.schema_version) = '2'`;
+// Before the browser rollout, all three fields were absent. A partially
+// populated context is a collection error even if the other fields match.
+const hasContext = `isNotNull(properties.project)
+  OR isNotNull(properties.environment)
+  OR isNotNull(properties.schema_version)`;
 const filters = {
-  filtered: `NOT (${suspected})`,
+  filtered,
+  production,
+  audience: `${production} AND ${filtered}`,
+  current: `${production} AND ${currentContext}`,
+  'invalid-context': `${production} AND (${hasContext}) AND NOT coalesce((${currentContext}), false)`,
   google: sessions(google),
   direct: sessions(direct),
   suspected,

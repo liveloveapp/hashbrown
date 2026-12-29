@@ -1,0 +1,29 @@
+{
+  "slug": "health-issues",
+  "name": "Pageview metadata issues",
+  "description": "Production views with incomplete or incorrect context once labeling has begun, plus all pageviews missing a session or outside production hosts. Unlabeled historical events are omitted from the context check. Series can overlap.",
+  "posthog_id": 16142283,
+  "kind": "trends",
+  "events": [
+    {
+      "event": "$pageview",
+      "name": "Invalid context",
+      "traffic": "invalid-context",
+      "math": "total"
+    },
+    {
+      "event": "$pageview",
+      "name": "Missing session",
+      "traffic": "missing-session",
+      "math": "total"
+    },
+    {
+      "event": "$pageview",
+      "name": "Missing or unexpected host",
+      "traffic": "unexpected-host",
+      "math": "total"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d"
+}

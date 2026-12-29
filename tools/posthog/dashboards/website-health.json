@@ -1,0 +1,31 @@
+{
+  "slug": "website-health",
+  "posthog_id": 2577159,
+  "name": "Growth · Website health",
+  "description": "Daily collection and schema checks with weekly Web Vitals for the last 30 days. Operational counts include suspected automation. The latest day and week are partial. Compare with https://us.posthog.com/project/677870/dashboard/2576144",
+  "tags": [
+    "growth",
+    "website",
+    "health"
+  ],
+  "tiles": [
+    {
+      "insight": "health-volume"
+    },
+    {
+      "insight": "health-issues"
+    },
+    {
+      "insight": "health-samples"
+    },
+    {
+      "insight": "health-lcp"
+    },
+    {
+      "insight": "health-inp"
+    },
+    {
+      "insight": "health-cls"
+    }
+  ]
+}

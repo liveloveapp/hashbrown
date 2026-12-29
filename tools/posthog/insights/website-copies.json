@@ -1,0 +1,23 @@
+{
+  "slug": "website-copies",
+  "name": "Successful clipboard writes",
+  "description": "Successful writes from production browsers with the correct schema v2 labels. Earlier events and attempts are excluded. A copy shows intent only. Zero can mean no qualifying events yet.",
+  "posthog_id": 16142274,
+  "kind": "trends",
+  "events": [
+    {
+      "event": "marketing:install_command_copied",
+      "name": "Install command",
+      "traffic": "current",
+      "math": "total"
+    },
+    {
+      "event": "docs:code_copied",
+      "name": "Docs code",
+      "traffic": "current",
+      "math": "total"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d"
+}

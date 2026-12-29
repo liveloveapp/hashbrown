@@ -1,0 +1,37 @@
+{
+  "slug": "website-engagement",
+  "name": "Visible time on page",
+  "description": "Page milestones at 10 and 30 visible seconds. A single page can reach both thresholds. Count each series separately.",
+  "posthog_id": 16142269,
+  "kind": "trends",
+  "events": [
+    {
+      "event": "marketing:engaged_time",
+      "name": "10 seconds",
+      "traffic": "audience",
+      "math": "total",
+      "properties": [
+        {
+          "key": "engaged_seconds",
+          "value": 10,
+          "operator": "exact"
+        }
+      ]
+    },
+    {
+      "event": "marketing:engaged_time",
+      "name": "30 seconds",
+      "traffic": "audience",
+      "math": "total",
+      "properties": [
+        {
+          "key": "engaged_seconds",
+          "value": 30,
+          "operator": "exact"
+        }
+      ]
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d"
+}

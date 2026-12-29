@@ -57,7 +57,7 @@ tools/posthog/
 └── *.spec.ts
 ```
 
-Website insights (daily trends over the last 30 days) include `pageviews-by-path`,
+Daily website trends over the last 30 days include `pageviews-by-path`,
 `engaged-sessions`, `docs-reading-by-framework`, `code-copies-by-framework`,
 `cta-clicks-by-id`, `threadplane-handoff-by-surface`, `ai-crawlers` (crawler
 visits by `ai_crawler`), `ai-referrals` (referral visits by `ai_source`), and
@@ -109,7 +109,7 @@ must be allowed by `telemetry-contract.ts`. A breakdown is one property name.
   are only listed unless `--delete-orphans` is passed; PostHog refuses hard
   deletes, so deletion is `PATCH { deleted: true }`.
 - Apply order: insights, then dashboards, then membership wiring. Wiring only
-  changes memberships in managed dashboards and keeps every other one.
+  changes memberships between managed insights and managed dashboards.
 - A create writes the new id into that file's `posthog_id` and changes
   nothing else. Commit the written-back ids.
 - A tile naming an unknown insight stops the apply before any write.
@@ -158,6 +158,50 @@ Not verified against PostHog yet; check these on the first live run:
   threadplane.
 - `--delete-orphans` soft-deletes every unmanaged dashboard and insight; read
   the plan first.
+
+## Website dashboards and monitoring
+
+[Website overview](https://us.posthog.com/project/677870/dashboard/2577156) shows production pageviews,
+daily sessions, referrers, paths, visible time, CTA clicks and successful clipboard
+writes. Audience series use the same automation rules as
+[Traffic quality](https://us.posthog.com/project/677870/dashboard/2576144) and require a production host.
+Copy successes require production schema v2 labels. A copy is an intent signal.
+A page may reach both visible-time milestones. Compare each series separately.
+
+[Website health](https://us.posthog.com/project/677870/dashboard/2577159) shows unfiltered production volume,
+valid v2 coverage, metadata issues, page leaves and weekly p75 LCP, INP and CLS.
+Check sample sizes first. An empty week gives no evidence about performance.
+Unlabeled history stays outside the invalid-context count. If v2 volume drops
+while production views continue, check deployment and browser configuration.
+
+Use [Developer funnel](https://us.posthog.com/project/677870/dashboard/2242196) for framework-specific docs reading and [Threadplane hand-off](https://us.posthog.com/project/677870/dashboard/2242198) for cross-site clicks. [Growth overview](https://us.posthog.com/project/677870/dashboard/2242197) includes pre-analytics exits. AI crawler and referral insights remain separate.
+
+PostHog evaluates [three alerts](alerts.json) after each complete UTC day.
+Check these alongside the scheduled seven-day event contract sample.
+
+| Trigger | Investigation |
+| --- | --- |
+| Zero filtered production views | Compare production volume with raw and excluded counts. Check the SDK, consent behavior and ingestion if volume also fell. |
+| Any partially or incorrectly labeled production pageview | Check project, environment and schema version together against the deployed build. |
+| Five or more pageviews missing a session | Check browser persistence and the capture path. Keep raw events available for diagnosis. |
+
+Run the read-only check from the repo root with `POSTHOG_PROJECT_ID` and
+`POSTHOG_PERSONAL_API_KEY_READONLY` in the local environment file. Use a key with
+dashboard, insight and alert read access to this US project.
+
+```sh
+node --env-file=.env --import tsx tools/posthog/verify-monitoring.ts
+```
+
+The check verifies managed tile membership and queries, alert bindings, thresholds,
+subscribers and a healthy evaluation within 48 hours. A firing alert fails the
+check. Investigate the signal before changing a threshold. Native alerts run
+independently of dashboard sync. If a rule changes, update the saved PostHog
+alert and its local record together. Subscriber identities stay in PostHog.
+
+Normal sync reconciles memberships only when both the dashboard and the insight
+are managed here. Manual insights can coexist with managed ones. Avoid orphan
+deletion during routine sync because it can remove independent dashboards.
 
 ## Browser traffic
 

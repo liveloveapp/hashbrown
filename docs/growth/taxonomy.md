@@ -74,10 +74,23 @@ the `/_/ingest` proxy.
 
 | Event          | When                                                                                                                                                       | Contract properties                                                      |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `$pageview`    | Every page load and every App Router soft navigation (`capture_pageview: 'history_change'`).                                                               | allowed: `$pathname`, `title`, `navigation_type`; breakdown: `$pathname` |
-| `$pageleave`   | When a page is left (`capture_pageleave: 'if_capture_pageview'`).                                                                                          | Not in the contract; not charted.                                        |
+| `$pageview`    | Every page load and every App Router soft navigation (`capture_pageview: 'history_change'`).                                                               | Break down views by `$pathname` or `$referring_domain`. Also allows `title` and `navigation_type`. |
+| `$pageleave`   | When a page is left (`capture_pageleave: 'if_capture_pageview'`).                                                                                          | The website health dashboard counts page leaves on production hosts. |
 | `$autocapture` | Clicks, form submits and changes (`autocapture: true`). Needs the project-level `autocapture_opt_out: false`, enforced by `npx nx settings:apply posthog`. | Not in the contract; not charted.                                        |
-| `$web_vitals`  | Core Web Vitals (`capture_performance: { web_vitals: true }`).                                                                                             | Not in the contract; not charted.                                        |
+| `$web_vitals`  | Core Web Vitals (`capture_performance: { web_vitals: true }`).                                                                                             | The website health dashboard shows the weekly 75th percentile and sample counts for each metric. |
+
+The dashboard contract includes `$pageleave` and `$web_vitals` for aggregate
+queries. The daily event sample continues to check `$pageview` and the custom
+events. For each Web Vital, the `is_set` filter selects events that report
+that metric. LCP and INP use milliseconds (`$web_vitals_LCP_value` and
+`$web_vitals_INP_value`). CLS is a unitless score (`$web_vitals_CLS_value`).
+Read each percentile together with its sample count.
+
+Website audience trends cover the production hosts after excluding suspected
+automation. Health checks retain all production traffic. A current pageview
+carries the correct project, production environment and schema version 2.
+Invalid context counts partial or incorrect values. Older events missing all
+three fields remain in production totals without counting as invalid.
 
 ## Marketing
 

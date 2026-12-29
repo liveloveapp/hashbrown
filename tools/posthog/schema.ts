@@ -3,6 +3,7 @@
  * so the tools need no schema library. `parse*` functions apply defaults and
  * throw one error listing every problem.
  */
+import { WEB_VITAL_PROPERTIES } from './telemetry-contract.ts';
 import { type TrafficMode, trafficModes } from './traffic.ts';
 
 /** Property filter operators the sync maps to PostHog. */
@@ -23,7 +24,7 @@ const VALUELESS_OPERATORS: ReadonlySet<string> = new Set([
 ]);
 
 /** Series aggregations. Only `total` is additive across days. */
-export const SERIES_MATH = ['total', 'dau', 'unique_session'] as const;
+export const SERIES_MATH = ['total', 'dau', 'unique_session', 'p75'] as const;
 /** One of {@link SERIES_MATH}. */
 export type SeriesMath = (typeof SERIES_MATH)[number];
 
@@ -45,6 +46,8 @@ export interface InsightSeries {
   /** Friendly label; becomes PostHog's `custom_name`. */
   name?: string;
   math: SeriesMath;
+  /** Property to measure for a p75 Web Vitals trend. */
+  math_property?: (typeof WEB_VITAL_PROPERTIES)[number];
   /** Overrides the default traffic selection for this event. */
   traffic?: TrafficMode;
   properties: InsightPropertyFilter[];
@@ -170,6 +173,18 @@ function parseSeries(
     return { event: '', math: 'total', properties: [] };
   }
   const math = value['math'] ?? 'total';
+  const mathProperty = value['math_property'];
+  if (math === 'p75') {
+    if (
+      value['event'] !== '$web_vitals' ||
+      !oneOf(WEB_VITAL_PROPERTIES, mathProperty)
+    )
+      problems.push(
+        `${where}.math_property must be a supported $web_vitals property for p75`,
+      );
+  } else if (mathProperty !== undefined) {
+    problems.push(`${where}.math_property requires p75`);
+  }
   const traffic = value['traffic'];
   if (traffic !== undefined && !oneOf(trafficModes, traffic))
     problems.push(`${where}.traffic must be one of ${trafficModes.join(', ')}`);
@@ -189,6 +204,9 @@ function parseSeries(
     event: value['event'],
     ...(nonEmptyString(value['name']) ? { name: value['name'] } : {}),
     math: oneOf(SERIES_MATH, math) ? math : 'total',
+    ...(oneOf(WEB_VITAL_PROPERTIES, mathProperty)
+      ? { math_property: mathProperty }
+      : {}),
     ...(oneOf(trafficModes, traffic) ? { traffic } : {}),
     properties,
   };

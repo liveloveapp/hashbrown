@@ -1,0 +1,24 @@
+{
+  "slug": "health-inp",
+  "name": "Interaction to Next Paint · p75 (ms)",
+  "description": "Weekly 75th percentile of reported production INP times in milliseconds. Lower is better. A week without samples has no measured percentile. Check sample counts for sparse or partial weeks.",
+  "posthog_id": 16142293,
+  "kind": "trends",
+  "events": [
+    {
+      "event": "$web_vitals",
+      "name": "INP",
+      "traffic": "production",
+      "math": "p75",
+      "properties": [
+        {
+          "key": "$web_vitals_INP_value",
+          "operator": "is_set"
+        }
+      ],
+      "math_property": "$web_vitals_INP_value"
+    }
+  ],
+  "interval": "week",
+  "date_from": "-30d"
+}
