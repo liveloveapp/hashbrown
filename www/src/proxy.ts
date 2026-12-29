@@ -68,7 +68,7 @@ export async function sendToPostHog(
 
 /** Paths observed by the proxy, mirroring `config.matcher` below. */
 const MATCHER_SOURCES = [
-  '/((?!_|_next/static|_next/image|favicon\\.ico|og(?:/|$)|github-card(?:/|$)|.*opengraph-image(?:/|$)|.*twitter-image(?:/|$)|.*\\.[^/]*$).*)',
+  '/((?!_|_next/static|_next/image|privacy/analytics/?$|favicon\\.ico|og(?:/|$)|github-card(?:/|$)|.*opengraph-image(?:/|$)|.*twitter-image(?:/|$)|.*\\.[^/]*$).*)',
   '/llms.txt',
   '/llms-full.txt',
   '/sitemap.xml',
@@ -103,6 +103,8 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
   }
 
   const response = NextResponse.next();
+  if (/^\/privacy\/analytics\/?$/.test(request.nextUrl.pathname))
+    return response;
 
   try {
     const host = request.nextUrl.host;
@@ -115,6 +117,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
       }) &&
       !/^(1|yes)$/i.test(request.headers.get('dnt') ?? '') &&
       request.headers.get('sec-gpc') !== '1' &&
+      request.cookies?.get('site_analytics_opt_out')?.value !== '1' &&
       request.cookies?.get('__ph_opt_in_out_' + token)?.value !== '0'
     ) {
       const capture = classifyRequest({
@@ -144,7 +147,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 /**
  * Routes observed: pages plus the files written for AI consumers. Excluded:
  * `/_` (the PostHog proxy and growth route handlers), `_next`
- * assets, `favicon.ico`, any path with a file extension, and the
+ * assets, the analytics preferences endpoint, favicon.ico, files, and the
  * extension-less image routes: `/og/*`, `/github-card`, and
  * `opengraph-image` / `twitter-image` (anchored to a segment boundary).
  * `/api` and `/api/[pkg]/[symbol]` are HTML API-reference pages and ARE seen.
@@ -152,7 +155,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
  */
 export const config = {
   matcher: [
-    '/((?!_|_next/static|_next/image|favicon\\.ico|og(?:/|$)|github-card(?:/|$)|.*opengraph-image(?:/|$)|.*twitter-image(?:/|$)|.*\\.[^/]*$).*)',
+    '/((?!_|_next/static|_next/image|privacy/analytics/?$|favicon\\.ico|og(?:/|$)|github-card(?:/|$)|.*opengraph-image(?:/|$)|.*twitter-image(?:/|$)|.*\\.[^/]*$).*)',
     '/llms.txt',
     '/llms-full.txt',
     '/sitemap.xml',

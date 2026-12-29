@@ -12,6 +12,8 @@ const staticMatch = (path: string) => matchers.some((re) => re.test(path));
 
 const included = [
   '/',
+  '/privacy',
+  '/privacy/analytics-faq',
   '/blog/x',
   '/docs/react/start/quick',
   '/llms.txt',
@@ -27,6 +29,8 @@ const included = [
   '/docs/react/og',
 ];
 const excluded = [
+  '/privacy/analytics',
+  '/privacy/analytics/',
   '/_/ingest/e',
   '/_/growth/events',
   '/og/docs/react/start/quick',
@@ -103,6 +107,29 @@ test('proxy refuses previews and respects DNT and GPC even with local opt-in', (
       event as never,
     );
   }
+
+  expect(event.waitUntil).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('proxy skips the preferences endpoint and requests with a site opt-out', () => {
+  const event = { waitUntil: vi.fn() };
+  const headers = { referer: 'https://chatgpt.com/c/1' };
+  vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'phc_test');
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+
+  for (const path of ['/privacy/analytics', '/privacy/analytics/']) {
+    proxy(
+      new NextRequest('https://hashbrown.dev' + path, { headers }),
+      event as never,
+    );
+  }
+  proxy(
+    new NextRequest('https://hashbrown.dev/docs', {
+      headers: { ...headers, cookie: 'a=b; site_analytics_opt_out=1' },
+    }),
+    event as never,
+  );
 
   expect(event.waitUntil).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();

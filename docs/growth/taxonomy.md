@@ -21,6 +21,15 @@ email) live in Neon; see `npx nx run growth:report`.
 Events carry a `$lib` tag naming the sender: `posthog-js` (web),
 `hashbrown-pre-analytics-beacon`, and `hashbrown-website-middleware`.
 
+## Excluding your own visits
+
+Open [analytics preferences](https://hashbrown.dev/privacy/analytics) in each
+browser profile you use and opt out. Reload any open tabs. The site stores
+`site_analytics_opt_out=1` for up to 400 days. It stops future PostHog
+events, including early exits and AI referrals, and the website growth
+collector. The preferences page is untracked. Existing data stays intact.
+To undo this preference, clear only this cookie. Other opt-outs still apply.
+
 ## Conventions
 
 Website events carry `project` (`hashbrown`), `environment` (`production` or

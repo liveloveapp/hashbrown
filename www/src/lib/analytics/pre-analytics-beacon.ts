@@ -93,7 +93,10 @@ export function installPreAnalyticsBeacon(
     try {
       return (
         window.localStorage?.getItem(key) === '0' ||
-        document.cookie?.split(';').some((part) => part.trim() === key + '=0')
+        document.cookie?.split(';').some((part) => {
+          const cookie = part.trim();
+          return cookie === 'site_analytics_opt_out=1' || cookie === key + '=0';
+        })
       );
     } catch {
       return true;

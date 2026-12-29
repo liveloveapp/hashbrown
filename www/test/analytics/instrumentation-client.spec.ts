@@ -122,6 +122,30 @@ test('a stored project opt-out prevents SDK initialization and disarms the beaco
   expect(other.init).toHaveBeenCalledOnce();
 });
 
+test('the site preference blocks initialization and drops events if set later', async () => {
+  const host = 'hashbrown.dev';
+  const cookie = 'a=1; site_analytics_opt_out=1; b=2';
+  const event = { event: '$pageview', properties: {}, uuid: 'example' };
+
+  const blocked = await load(host, 'phc_any', undefined, undefined, cookie);
+
+  expect(blocked.init).not.toHaveBeenCalled();
+  expect(blocked.disarm).toHaveBeenCalledOnce();
+
+  const allowed = await load(
+    host,
+    'phc_other',
+    undefined,
+    undefined,
+    'other_site_analytics_opt_out=1; site_analytics_opt_out=10',
+  );
+  expect(allowed.init).toHaveBeenCalledOnce();
+  expect(allowed.options.before_send(event)).not.toBeNull();
+
+  document.cookie = cookie;
+  expect(allowed.options.before_send(event)).toBeNull();
+});
+
 test('SDK initialization fails closed if the opt-out store is inaccessible', async () => {
   const result = await load('hashbrown.dev', 'phc_test', undefined, () => {
     throw new Error('Storage blocked');

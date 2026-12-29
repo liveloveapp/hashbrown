@@ -5,6 +5,7 @@
  * anything unless collection is enabled.
  */
 import { isLocalAnalyticsHost } from '../analytics/capture-gate';
+import { siteAnalyticsOptedOut } from '../analytics/privacy';
 import {
   acquisitionProperties,
   contentIdFor,
@@ -316,7 +317,8 @@ export function createWebsiteCollector(
  */
 export function isWebsiteCollectionEnabled(flag: string | undefined): boolean {
   if (flag !== 'true' || typeof window === 'undefined') return false;
-  if (isLocalAnalyticsHost(window.location.host)) return false;
+  if (isLocalAnalyticsHost(window.location.host) || siteAnalyticsOptedOut())
+    return false;
   const win = window as { __HASHBROWN_TELEMETRY_DISABLED__?: unknown };
   if (win.__HASHBROWN_TELEMETRY_DISABLED__) return false;
   if (guard(() => window.localStorage.getItem('HASHBROWN_TELEMETRY_DISABLED')))
@@ -335,6 +337,8 @@ export async function sendWebsiteBatch(
   batch: WebsiteBatch,
   fetcher: typeof fetch = fetch,
 ): Promise<WebsiteDelivery> {
+  // An opt-out in another tab also applies to queued batches and retries.
+  if (siteAnalyticsOptedOut()) return { status: 0 };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3000);
   try {
@@ -370,9 +374,9 @@ let installed: WebsiteCollector | undefined;
  * as the page does, so there is deliberately no uninstall.
  */
 export function installWebsiteCollector(): WebsiteCollector | undefined {
-  if (installed) return installed;
   if (!isWebsiteCollectionEnabled(process.env.NEXT_PUBLIC_GROWTH_COLLECTION))
     return undefined;
+  if (installed) return installed;
   const collector = createWebsiteCollector({
     enabled: true,
     post: (batch) => sendWebsiteBatch(batch),

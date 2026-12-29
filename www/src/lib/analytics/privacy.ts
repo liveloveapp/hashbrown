@@ -13,6 +13,20 @@ export function analyticsEnvironment(host?: string) {
   return undefined;
 }
 
+/** Read the site preference on every check, including after a change in another tab. */
+export function siteAnalyticsOptedOut(): boolean {
+  try {
+    return (
+      typeof document !== 'undefined' &&
+      document.cookie
+        .split(';')
+        .some((part) => part.trim() === 'site_analytics_opt_out=1')
+    );
+  } catch {
+    return true;
+  }
+}
+
 /** Check preferences before SDK initialization and again before delivery. */
 export function privacyRequested(token?: string): boolean {
   const nav =
@@ -27,6 +41,7 @@ export function privacyRequested(token?: string): boolean {
       ? undefined
       : (window as Window & { doNotTrack?: string });
   if (
+    siteAnalyticsOptedOut() ||
     nav?.globalPrivacyControl === true ||
     [nav?.doNotTrack, nav?.msDoNotTrack, win?.doNotTrack].some((value) =>
       /^(1|yes)$/i.test(String(value)),

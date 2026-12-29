@@ -6,6 +6,7 @@ import { filterWebsiteCollection } from '../../src/lib/growth/collection-route';
 import {
   createWebsiteCollector,
   isWebsiteCollectionEnabled,
+  sendWebsiteBatch,
   type StorageLike,
   type WebsiteBatch,
   type WebsiteDelivery,
@@ -277,6 +278,23 @@ test('a 429 waits Retry-After once; other failures drop silently', async () => {
     expect(failing.posted).toHaveLength(1);
   } finally {
     vi.useRealTimers();
+  }
+});
+
+test('the site opt-out blocks growth collection and queued deliveries', async () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal('location', { ...window.location, host: 'hashbrown.dev' });
+  expect(isWebsiteCollectionEnabled('true')).toBe(true);
+
+  try {
+    document.cookie = 'site_analytics_opt_out=1; Path=/';
+    const enabled = isWebsiteCollectionEnabled('true');
+    await sendWebsiteBatch({ schemaVersion: 1, events: [] }, fetcher);
+
+    expect(enabled).toBe(false);
+    expect(fetcher).not.toHaveBeenCalled();
+  } finally {
+    document.cookie = 'site_analytics_opt_out=; Max-Age=0; Path=/';
   }
 });
 

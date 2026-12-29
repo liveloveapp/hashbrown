@@ -185,6 +185,23 @@ test('the inline beacon respects privacy preferences before arming and before se
   expect(sendBeacon).not.toHaveBeenCalled();
 });
 
+test('the inline beacon respects the site opt-out before arming and on exit', () => {
+  const script = preAnalyticsBeaconScript(CONFIG);
+  const cookie = 'a=b; site_analytics_opt_out=1';
+  setup('hashbrown.dev');
+  doc.cookie = cookie;
+
+  new Function(script)();
+
+  expect(win.__hashbrownPreAnalytics).toBeUndefined();
+  setup('hashbrown.dev');
+  new Function(script)();
+  expect(win.__hashbrownPreAnalytics).toBeDefined();
+  doc.cookie = cookie;
+  win.dispatch('pagehide');
+  expect(sendBeacon).not.toHaveBeenCalled();
+});
+
 test('the early beacon honors an existing PostHog opt-out', () => {
   const script = preAnalyticsBeaconScript(CONFIG);
   setup('hashbrown.dev');
