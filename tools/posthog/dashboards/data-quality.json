@@ -1,0 +1,27 @@
+{
+  "slug": "data-quality",
+  "posthog_id": 2576144,
+  "name": "Growth · Traffic quality",
+  "description": "Raw website traffic and estimated automation. Exclusions affect managed website trends only. No events are dropped. Review patterns before interpreting the filtered counts as audience growth.",
+  "tags": ["growth", "data-quality"],
+  "tiles": [
+    {
+      "insight": "quality-pageviews"
+    },
+    {
+      "insight": "quality-automation-share"
+    },
+    {
+      "insight": "quality-rules"
+    },
+    {
+      "insight": "quality-single"
+    },
+    {
+      "insight": "quality-coverage"
+    },
+    {
+      "insight": "quality-paths"
+    }
+  ]
+}

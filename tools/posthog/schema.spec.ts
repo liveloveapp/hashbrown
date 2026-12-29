@@ -54,6 +54,28 @@ test('schema rejects a funnel without steps and an operator needing a value', ()
   ]);
 });
 
+test('schema rejects unknown traffic rules and invalid percentage definitions', () => {
+  const base = {
+    slug: 'quality',
+    posthog_id: null,
+    name: 'Quality',
+    kind: 'trends',
+    events: [{ event: '$pageview', traffic: 'filtered' }],
+  };
+
+  const parse = (changes: object) => parseInsight({ ...base, ...changes });
+
+  expect(() =>
+    parse({ events: [{ event: '$pageview', traffic: 'unknown' }] }),
+  ).toThrow(/traffic/);
+  expect(() => parse({ automation_percentage: 'false' })).toThrow(
+    /automation_percentage/,
+  );
+  expect(() => parse({ automation_percentage: true })).toThrow(
+    /automation_percentage/,
+  );
+});
+
 test('schema applies defaults and rejects malformed slugs and kinds', () => {
   const minimal = {
     slug: 'pageviews-by-path',
@@ -115,6 +137,7 @@ test('every committed dashboard and insight parses, matches its file name, and s
   const insightSlugs = new Set(parsedInsights.map(({ value }) => value.slug));
 
   expect(parsedDashboards.map(({ value }) => value.slug).sort()).toEqual([
+    'data-quality',
     'developer-funnel',
     'growth-overview',
     'threadplane-handoff',
