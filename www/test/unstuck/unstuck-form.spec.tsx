@@ -66,6 +66,7 @@ test('renders two fields, the hint, the count and the email fallback beside Send
   const link = screen.getByRole('link', { name: UNSTUCK_FALLBACK_ADDRESS });
 
   expect(email.closest('form')?.noValidate).toBe(true);
+  expect(email.closest('form.ph-no-capture')).not.toBeNull();
   expect(screen.queryByLabelText('Framework')).toBeNull();
   expect(message.tagName).toBe('TEXTAREA');
   expect(hint.id).toBe('unstuck-hint');

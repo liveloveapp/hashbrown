@@ -50,3 +50,21 @@ test('shouldCaptureAnalytics needs a token, and a capture-local opt-in on local 
     true,
   ]);
 });
+
+test('only explicit production hosts or opted-in loopback hosts can capture', () => {
+  const config = { token: 'tok', captureLocal: true };
+  const blocked = [
+    undefined,
+    'hashbrown.dev:4000',
+    'hashbrown.dev.example',
+    'preview.vercel.app',
+    '[::1].example',
+  ];
+
+  expect(
+    shouldCaptureAnalytics({ token: 'tok', host: 'www.hashbrown.dev' }),
+  ).toBe(true);
+  for (const host of blocked) {
+    expect(shouldCaptureAnalytics({ ...config, host })).toBe(false);
+  }
+});

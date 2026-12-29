@@ -1,7 +1,8 @@
 'use client';
 
 import { useRef } from 'react';
-import { trackCtaClick } from '../../lib/analytics/client';
+import { track, trackCtaClick } from '../../lib/analytics/client';
+import { analyticsEvents } from '../../lib/analytics/events';
 import { toastService } from '../toast/toast-service';
 import { useSiteConfig } from '../use-site-config';
 import { copyText } from './copy-text';
@@ -66,6 +67,10 @@ export function InstallCommand({ centered = false }: { centered?: boolean }) {
   const copy = async () => {
     trackCtaClick({ cta_id: 'install_copy', surface: 'home' });
     if (await copyText(command, globalThis.navigator?.clipboard)) {
+      track(analyticsEvents.marketingInstallCommandCopied, {
+        surface: 'home',
+        framework: sdk,
+      });
       toastService.success('Install command copied', {
         position: 'top-center',
       });

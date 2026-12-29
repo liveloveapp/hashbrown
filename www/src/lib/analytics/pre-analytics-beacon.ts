@@ -69,12 +69,40 @@ export function installPreAnalyticsBeacon(
   // Mirror of shouldCaptureAnalytics / isLocalAnalyticsHost in
   // capture-gate.ts. Keep them identical.
   const host = String(location.host || '').toLowerCase();
-  const isLocal =
-    host === '::1' ||
-    host.indexOf('[::1]') === 0 ||
-    host.split(':')[0] === 'localhost' ||
-    host.split(':')[0] === '127.0.0.1';
-  if (!config.token || (isLocal && !config.captureLocal)) return;
+  const isLocal = /^(?:(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?|::1)$/.test(
+    host,
+  );
+  const production = host === 'hashbrown.dev' || host === 'www.hashbrown.dev';
+  const token = config.token.trim();
+  if (!token || !(production || (isLocal && config.captureLocal))) return;
+
+  function optedOut() {
+    const nav = navigator as Navigator & {
+      globalPrivacyControl?: boolean;
+      msDoNotTrack?: string;
+    };
+    if (
+      nav.globalPrivacyControl ||
+      [nav.doNotTrack, nav.msDoNotTrack, w.doNotTrack].some((value) =>
+        /^(1|yes)$/i.test(String(value)),
+      )
+    )
+      return true;
+    // The beacon runs before the SDK can consult its own opt-out store.
+    const key = '__ph_opt_in_out_' + token;
+    try {
+      return (
+        window.localStorage?.getItem(key) === '0' ||
+        document.cookie?.split(';').some((part) => {
+          const cookie = part.trim();
+          return cookie === 'site_analytics_opt_out=1' || cookie === key + '=0';
+        })
+      );
+    } catch {
+      return true;
+    }
+  }
+  if (optedOut()) return;
 
   let armed = true;
 
@@ -85,7 +113,7 @@ export function installPreAnalyticsBeacon(
     const nav = navigator as Navigator & {
       connection?: { effectiveType?: string };
     };
-    if (typeof nav.sendBeacon !== 'function') return;
+    if (typeof nav.sendBeacon !== 'function' || optedOut()) return;
     let referrerHost: string | null;
     try {
       referrerHost = document.referrer ? new URL(document.referrer).host : null;
@@ -99,11 +127,14 @@ export function installPreAnalyticsBeacon(
           Date.now().toString(36) +
           Math.random().toString(36).slice(2);
     const body = JSON.stringify({
-      api_key: config.token,
+      api_key: token,
       event: 'marketing:pre_analytics_exit',
       distinct_id: distinctId,
       timestamp: new Date().toISOString(),
       properties: {
+        project: 'hashbrown',
+        environment: isLocal ? 'local' : 'production',
+        schema_version: 2,
         $process_person_profile: false,
         $lib: 'hashbrown-pre-analytics-beacon',
         // Milliseconds since navigation start: how long the visitor stayed.

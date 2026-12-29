@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { isLocalAnalyticsHost } from '../../src/lib/analytics/capture-gate';
+import { shouldCaptureAnalytics } from '../../src/lib/analytics/capture-gate';
 import {
   installPreAnalyticsBeacon,
   PRE_ANALYTICS_EVENT,
@@ -63,6 +63,9 @@ test('beacon fires once on pagehide and is disarmed after init', async () => {
     properties: {
       $process_person_profile: false,
       $lib: 'hashbrown-pre-analytics-beacon',
+      project: 'hashbrown',
+      schema_version: 2,
+      environment: 'production',
       trigger: 'pagehide',
       source_page: '/docs',
       viewport_width: 1024,
@@ -136,7 +139,7 @@ test('beacon script escapes < as \\u003c', () => {
   expect(script).toContain('\\u003c/script>');
 });
 
-test('the beacon arms exactly where the capture gate is not local', () => {
+test('the inline beacon and SDK agree on the production allowlist', () => {
   const hosts = [
     'localhost',
     'localhost:3000',
@@ -145,6 +148,8 @@ test('the beacon arms exactly where the capture gate is not local', () => {
     '::1',
     'www.localhost:3000',
     'hashbrown.dev',
+    'www.hashbrown.dev',
+    'hashbrown.dev.evil',
     'preview-x.vercel.app',
   ];
 
@@ -154,7 +159,75 @@ test('the beacon arms exactly where the capture gate is not local', () => {
     return win.__hashbrownPreAnalytics !== undefined;
   });
 
-  expect(armed).toEqual(hosts.map((host) => !isLocalAnalyticsHost(host)));
+  expect(armed).toEqual(
+    hosts.map((host) => shouldCaptureAnalytics({ ...CONFIG, host })),
+  );
+});
+
+test('the inline beacon respects privacy preferences before arming and before sending', () => {
+  const script = preAnalyticsBeaconScript(CONFIG);
+  for (const signal of [
+    { doNotTrack: '1' },
+    { msDoNotTrack: 'yes' },
+    { globalPrivacyControl: true },
+  ]) {
+    setup('hashbrown.dev');
+    Object.assign(navigator, signal);
+    new Function(script)();
+    expect(win.__hashbrownPreAnalytics).toBeUndefined();
+  }
+
+  setup('hashbrown.dev');
+  new Function(script)();
+  win.doNotTrack = 'yes';
+  win.dispatch('pagehide');
+
+  expect(sendBeacon).not.toHaveBeenCalled();
+});
+
+test('the inline beacon respects the site opt-out before arming and on exit', () => {
+  const script = preAnalyticsBeaconScript(CONFIG);
+  const cookie = 'a=b; site_analytics_opt_out=1';
+  setup('hashbrown.dev');
+  doc.cookie = cookie;
+
+  new Function(script)();
+
+  expect(win.__hashbrownPreAnalytics).toBeUndefined();
+  setup('hashbrown.dev');
+  new Function(script)();
+  expect(win.__hashbrownPreAnalytics).toBeDefined();
+  doc.cookie = cookie;
+  win.dispatch('pagehide');
+  expect(sendBeacon).not.toHaveBeenCalled();
+});
+
+test('the early beacon honors an existing PostHog opt-out', () => {
+  const script = preAnalyticsBeaconScript(CONFIG);
+  setup('hashbrown.dev');
+  doc.cookie = 'a=b; __ph_opt_in_out_phc_test=0';
+  new Function(script)();
+  expect(win.__hashbrownPreAnalytics).toBeUndefined();
+
+  setup('hashbrown.dev');
+  win.localStorage = {
+    getItem: (key: string) => (key === '__ph_opt_in_out_phc_test' ? '0' : null),
+  };
+  new Function(script)();
+  expect(win.__hashbrownPreAnalytics).toBeUndefined();
+});
+
+test('local opt-in labels early exits as local and cannot enable previews', async () => {
+  const script = preAnalyticsBeaconScript({ ...CONFIG, captureLocal: true });
+  setup('preview.vercel.app');
+  new Function(script)();
+  expect(win.__hashbrownPreAnalytics).toBeUndefined();
+
+  setup('localhost:3000');
+  new Function(script)();
+  win.dispatch('pagehide');
+
+  expect((await sent()).body.properties.environment).toBe('local');
 });
 
 test('the beacon publishes its disarm handle under PRE_ANALYTICS_GLOBAL', () => {

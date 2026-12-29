@@ -133,7 +133,7 @@ function SearchDialog({ open, index, indexFailed, onClose }: SearchPanelProps) {
         onKeyDown={trapFocus}
       >
         <div className={styles.panel}>
-          <form onSubmit={onSubmit}>
+          <form className="ph-no-capture" onSubmit={onSubmit}>
             <label className={styles.visuallyHidden} htmlFor={inputId}>
               Search query
             </label>

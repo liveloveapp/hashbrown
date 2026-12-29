@@ -255,11 +255,13 @@ export function classifyRequest({
  * @param capture - The pending event.
  * @param apiKey - The PostHog project token.
  * @param timestamp - ISO timestamp.
+ * @param environment - Production or explicitly opted-in loopback.
  */
 export function buildCapturePayload(
   capture: PendingCapture,
   apiKey: string,
   timestamp: string,
+  environment: 'local' | 'production' = 'production',
 ) {
   return {
     api_key: apiKey,
@@ -268,6 +270,9 @@ export function buildCapturePayload(
     timestamp,
     properties: {
       ...capture.properties,
+      project: 'hashbrown',
+      environment,
+      schema_version: 2,
       $process_person_profile: false,
       $ip: null,
       $lib: 'hashbrown-website-middleware',

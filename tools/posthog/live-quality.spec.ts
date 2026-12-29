@@ -13,6 +13,29 @@ import { TELEMETRY_EVENT_CONTRACT } from './telemetry-contract.ts';
 
 const at = '2026-10-21T00:00:00Z';
 
+test('website context and successful install copies pass live quality checks', () => {
+  const context = {
+    project: 'hashbrown',
+    environment: 'production',
+    schema_version: 2,
+  };
+  const observations = [
+    { event: '$pageview', timestamp: at, properties: context },
+    {
+      event: 'marketing:install_command_copied',
+      timestamp: at,
+      properties: {
+        ...context,
+        surface: 'home',
+        framework: 'angular',
+        source_page: '/',
+      },
+    },
+  ];
+
+  expect(summary(observations)).toEqual([]);
+});
+
 function summary(events: LiveTelemetryEvent[]) {
   return analyzeTelemetryEvents(events).map(
     ({ severity, kind, event, property }) => ({

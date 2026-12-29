@@ -148,7 +148,11 @@ export function UnstuckForm({ fallbackAddress }: { fallbackAddress: string }) {
   const length = message.trim().length;
 
   return (
-    <form className={styles.form} noValidate onSubmit={handleSubmit}>
+    <form
+      className={`${styles.form} ph-no-capture`}
+      noValidate
+      onSubmit={handleSubmit}
+    >
       <div aria-hidden="true" className={styles.trap}>
         <input
           type="text"
