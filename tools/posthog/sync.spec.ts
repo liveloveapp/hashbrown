@@ -15,6 +15,7 @@ import {
   toPostHogDashboard,
   toPostHogInsight,
 } from './sync.ts';
+import { trafficProperties } from './traffic.ts';
 
 async function fixtureRoot(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'posthog-sync-'));
@@ -216,12 +217,14 @@ test('applyPlan wiring keeps manual memberships and detaches stale managed tiles
       tiles: [{ insight: 'i1' }],
     });
     await writeJson(root, 'insights/i1.json', insight('i1', 'I1', 1));
+    await writeJson(root, 'insights/stale.json', insight('stale', 'Stale', 2));
     const client = fakeClient({
       dashboards: [{ id: 10, name: 'D1' }],
       insights: [
         { id: 1, name: 'I1', dashboards: [99] },
         { id: 2, name: 'Stale', dashboards: [10, 99] },
-        { id: 3, name: 'Manual', dashboards: [99] },
+        { id: 3, name: 'Manual', dashboards: [10, 99] },
+        { id: 4, name: 'Unrelated' },
       ],
     });
     const plan = await computePlan({ root, client });
@@ -401,6 +404,63 @@ test('toPostHogDashboard drops slug, tiles and posthog_id', () => {
   const body = toPostHogDashboard(local);
 
   expect(body).toEqual({ name: 'D', description: 'x', tags: ['growth'] });
+});
+
+test('sync preserves the Web Vitals percentile property and its presence filter', () => {
+  const keys = [
+    '$web_vitals_LCP_value',
+    '$web_vitals_INP_value',
+    '$web_vitals_CLS_value',
+  ];
+  const definition = parseInsight({
+    ...insight('vitals', 'Vitals'),
+    events: keys.map((key) => ({
+      event: '$web_vitals',
+      math: 'p75',
+      math_property: key,
+      traffic: 'production',
+      properties: [{ key, operator: 'is_set' }],
+    })),
+  });
+
+  const { series } = toPostHogInsight(definition).query.source;
+
+  expect(series).toMatchObject(
+    keys.map((key) => ({
+      math: 'p75',
+      math_property: key,
+      properties: [
+        { key, operator: 'is_set', type: 'event' },
+        { key: expect.stringContaining('hashbrown.dev'), type: 'hogql' },
+      ],
+    })),
+  );
+});
+
+test('website trends distinguish production, audience, current and invalid context traffic', () => {
+  const host = "properties.$host IN ('hashbrown.dev', 'www.hashbrown.dev')";
+  const production = trafficProperties('$pageview', 'production')[0].key;
+  const audience = trafficProperties('$pageview', 'audience')[0].key;
+  const current = trafficProperties('$pageview', 'current')[0].key;
+  const invalid = trafficProperties('$pageview', 'invalid-context')[0].key;
+
+  expect(production).toBe(host);
+  expect(audience).toBe(
+    host + ' AND ' + trafficProperties('$pageview', 'filtered')[0].key,
+  );
+  for (const condition of [
+    host,
+    "properties.project = 'hashbrown'",
+    "properties.environment = 'production'",
+    "toString(properties.schema_version) = '2'",
+  ]) {
+    expect(current).toContain(condition);
+    expect(invalid).toContain(condition);
+  }
+  expect(invalid).toMatch(
+    /isNotNull\(properties\.project\)\s+OR isNotNull\(properties\.environment\)\s+OR isNotNull\(properties\.schema_version\)/,
+  );
+  expect(invalid).toMatch(/AND NOT coalesce\(\(.+\), false\)/s);
 });
 
 test('the sync client lists only saved insights', async () => {

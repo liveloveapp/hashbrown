@@ -48,8 +48,13 @@ const eventProperties: Readonly<Record<string, TelemetryEventContract>> = {
     requiredProperties: [],
     // `navigation_type` is set by posthog-js itself (navigate, reload,
     // back_forward); it carries no visitor data.
-    allowedProperties: ['$pathname', 'title', 'navigation_type'],
-    allowedBreakdowns: ['$pathname'],
+    allowedProperties: [
+      '$pathname',
+      '$referring_domain',
+      'title',
+      'navigation_type',
+    ],
+    allowedBreakdowns: ['$pathname', '$referring_domain'],
   },
   'marketing:cta_click': {
     requiredProperties: ['cta_id', 'surface'],
@@ -138,6 +143,30 @@ export const TELEMETRY_EVENT_CONTRACT: Readonly<
     },
   ]),
 );
+
+/** Numeric SDK properties that support 75th-percentile Web Vitals trends. */
+export const WEB_VITAL_PROPERTIES = [
+  '$web_vitals_LCP_value',
+  '$web_vitals_INP_value',
+  '$web_vitals_CLS_value',
+] as const;
+
+/** Additional SDK signals for aggregate trends stay outside event sampling. */
+export const DASHBOARD_EVENT_CONTRACT: Readonly<
+  Record<string, TelemetryEventContract>
+> = {
+  ...TELEMETRY_EVENT_CONTRACT,
+  $pageleave: {
+    requiredProperties: [],
+    allowedProperties: websiteContext,
+    allowedBreakdowns: websiteContext,
+  },
+  $web_vitals: {
+    requiredProperties: [],
+    allowedProperties: [...WEB_VITAL_PROPERTIES, ...websiteContext],
+    allowedBreakdowns: websiteContext,
+  },
+};
 
 /**
  * Shape of an event name the website sends: a PostHog built-in (`$name`) or

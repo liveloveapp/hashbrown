@@ -76,6 +76,17 @@ test('report marks funnels, unique counts, hidden-Other breakdowns and stale dat
       result: [{ days: days.slice(0, -1), data: Array(27).fill(0) }],
     },
     { id: 7, name: 'Missing', query: { source: daily } },
+    {
+      id: 8,
+      name: 'LCP p75',
+      query: {
+        source: {
+          ...daily,
+          series: [{ math: 'p75', math_property: '$web_vitals_LCP_value' }],
+        },
+      },
+      result: [{ days, data: Array(28).fill(1500) }],
+    },
   ];
 
   const rows = insights.flatMap((insight) => insightReportRows(insight, asOf));
@@ -92,8 +103,9 @@ test('report marks funnels, unique counts, hidden-Other breakdowns and stale dat
     expect.stringMatching(/stale/i),
     expect.stringMatching(/stale/i),
     expect.stringMatching(/missing/i),
+    expect.stringMatching(/non-additive/i),
   ]);
-  expect(markdown.match(/Unavailable:/g)).toHaveLength(7);
+  expect(markdown.match(/Unavailable:/g)).toHaveLength(insights.length);
   expect(markdown).not.toMatch(/\| 0 \|/);
 });
 

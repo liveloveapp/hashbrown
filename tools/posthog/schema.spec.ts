@@ -76,6 +76,29 @@ test('schema rejects unknown traffic rules and invalid percentage definitions', 
   );
 });
 
+test('only supported Web Vitals percentiles may specify a math property', () => {
+  const valid = {
+    event: '$web_vitals',
+    math: 'p75',
+    math_property: '$web_vitals_LCP_value',
+  };
+  const parse = (changes: object) =>
+    parseInsight({
+      slug: 'vitals',
+      name: 'Vitals',
+      kind: 'trends',
+      posthog_id: null,
+      events: [{ ...valid, ...changes }],
+    });
+
+  expect(() => parse({ event: '$pageview' })).toThrow(/math_property/);
+  expect(() => parse({ math_property: undefined })).toThrow(/math_property/);
+  expect(() => parse({ math_property: '$web_vitals_FCP_value' })).toThrow(
+    /math_property/,
+  );
+  expect(() => parse({ math: 'total' })).toThrow(/math_property/);
+});
+
 test('schema applies defaults and rejects malformed slugs and kinds', () => {
   const minimal = {
     slug: 'pageviews-by-path',
@@ -122,6 +145,32 @@ test('schema applies defaults and rejects malformed slugs and kinds', () => {
   ).toThrow(/tiles/);
 });
 
+test('Web Vitals samples and percentiles use matching production filters', async () => {
+  const definitions = (await committed('insights')).map(({ json }) =>
+    parseInsight(json),
+  );
+  const samples = definitions.find(
+    ({ slug }) => slug === 'health-samples',
+  )?.events;
+
+  for (const metric of ['lcp', 'inp', 'cls']) {
+    const key = `$web_vitals_${metric.toUpperCase()}_value`;
+    const measurement = {
+      event: '$web_vitals',
+      traffic: 'production',
+      properties: [{ key, operator: 'is_set' }],
+    };
+    const p75 = definitions.find(({ slug }) => slug === `health-${metric}`);
+
+    expect(p75?.events).toMatchObject([
+      { ...measurement, math: 'p75', math_property: key },
+    ]);
+    expect(samples).toContainEqual(
+      expect.objectContaining({ ...measurement, math: 'total' }),
+    );
+  }
+});
+
 test('every committed dashboard and insight parses, matches its file name, and starts unsynced or synced', async () => {
   const dashboards = await committed('dashboards');
   const insights = await committed('insights');
@@ -141,7 +190,61 @@ test('every committed dashboard and insight parses, matches its file name, and s
     'developer-funnel',
     'growth-overview',
     'threadplane-handoff',
+    'website-health',
+    'website-overview',
   ]);
+  const dashboardsBySlug = Object.fromEntries(
+    parsedDashboards.map(({ value }) => [value.slug, value]),
+  );
+  for (const [slug, id, tiles] of [
+    [
+      'data-quality',
+      2576144,
+      [
+        'quality-pageviews',
+        'quality-automation-share',
+        'quality-rules',
+        'quality-single',
+        'quality-coverage',
+        'quality-paths',
+      ],
+    ],
+    [
+      'developer-funnel',
+      2242196,
+      [
+        'pageviews-by-path',
+        'docs-reading-by-framework',
+        'code-copies-by-framework',
+        'cta-clicks-by-id',
+      ],
+    ],
+    [
+      'growth-overview',
+      2242197,
+      [
+        'pageviews-by-path',
+        'engaged-sessions',
+        'docs-reading-by-framework',
+        'pre-analytics-exits-by-trigger',
+      ],
+    ],
+    [
+      'threadplane-handoff',
+      2242198,
+      ['threadplane-handoff-by-surface', 'cta-clicks-by-id'],
+    ],
+  ] as const) {
+    expect(dashboardsBySlug[slug].posthog_id).toBe(id);
+    expect(dashboardsBySlug[slug].tiles.map((tile) => tile.insight)).toEqual(
+      expect.arrayContaining([...tiles]),
+    );
+  }
+  for (const slug of ['website-overview', 'website-health']) {
+    expect(
+      new Set(dashboardsBySlug[slug].tiles.map((tile) => tile.insight)).size,
+    ).toBe(6);
+  }
   for (const { file, value } of [...parsedDashboards, ...parsedInsights]) {
     expect(file).toBe(`${value.slug}.json`);
   }
@@ -152,7 +255,9 @@ test('every committed dashboard and insight parses, matches its file name, and s
   for (const { value } of parsedInsights) {
     expect(value).toMatchObject({
       kind: 'trends',
-      interval: 'day',
+      interval: /^health-(lcp|inp|cls|samples)$/.test(value.slug)
+        ? 'week'
+        : 'day',
       date_from: '-30d',
     });
   }

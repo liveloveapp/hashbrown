@@ -1,0 +1,29 @@
+[
+  {
+    "id": "01a2c36d-f662-7710-bef3-c503c4af8840",
+    "name": "Hashbrown · No filtered production pageviews",
+    "insight": "website-audience",
+    "series": "Pageviews",
+    "lower": 1,
+    "upper": null,
+    "series_index": 0
+  },
+  {
+    "id": "01a2c36d-f9f5-71c9-9678-75a82a2a7662",
+    "name": "Hashbrown · Incorrect production pageview context",
+    "insight": "health-issues",
+    "series": "Invalid context",
+    "lower": null,
+    "upper": 0,
+    "series_index": 0
+  },
+  {
+    "id": "01a2c36d-fdcc-7629-87cf-9ec8870bdea6",
+    "name": "Hashbrown · Five or more pageviews missing a session",
+    "insight": "health-issues",
+    "series": "Missing session",
+    "lower": null,
+    "upper": 4,
+    "series_index": 1
+  }
+]

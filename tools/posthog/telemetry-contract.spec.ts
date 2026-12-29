@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { type InsightLocal, parseInsight } from './schema.ts';
 import {
+  DASHBOARD_EVENT_CONTRACT,
   documentedEvents,
   TELEMETRY_EVENT_CONTRACT,
   TELEMETRY_FORBIDDEN_PROPERTIES,
@@ -44,7 +45,7 @@ function contractViolations(insight: InsightLocal): string[] {
   ];
   const breakdown = insight.breakdown;
   for (const item of series) {
-    const contract = TELEMETRY_EVENT_CONTRACT[item.event];
+    const contract = DASHBOARD_EVENT_CONTRACT[item.event];
     if (!contract) {
       violations.push(`${insight.slug}: ${item.event} is not in the contract`);
       continue;
@@ -68,7 +69,7 @@ function contractViolations(insight: InsightLocal): string[] {
   }
   if (breakdown !== undefined) {
     const usedBySomeSeries = series.some((item) =>
-      TELEMETRY_EVENT_CONTRACT[item.event]?.allowedBreakdowns.includes(
+      DASHBOARD_EVENT_CONTRACT[item.event]?.allowedBreakdowns.includes(
         breakdown,
       ),
     );
@@ -101,7 +102,7 @@ test('every insight event, breakdown and filter is allowed by the contract', asy
     }),
   );
 
-  expect(all.length).toBe(15);
+  expect(all.length).toBe(27);
   expect(violations).toEqual([]);
   expect(probe).toEqual([
     'probe: marketing:cta_click filters by prompt',
@@ -111,10 +112,30 @@ test('every insight event, breakdown and filter is allowed by the contract', asy
   ]);
 });
 
+test('dashboard-only SDK events keep the live quality sampling scope unchanged', () => {
+  const dashboard = Object.keys(DASHBOARD_EVENT_CONTRACT);
+  const live = Object.keys(TELEMETRY_EVENT_CONTRACT);
+
+  expect(dashboard.filter((name) => !live.includes(name)).sort()).toEqual([
+    '$pageleave',
+    '$web_vitals',
+  ]);
+  expect(DASHBOARD_EVENT_CONTRACT.$pageview.allowedBreakdowns).toContain(
+    '$referring_domain',
+  );
+  expect(DASHBOARD_EVENT_CONTRACT.$web_vitals.allowedProperties).toEqual(
+    expect.arrayContaining([
+      '$web_vitals_LCP_value',
+      '$web_vitals_INP_value',
+      '$web_vitals_CLS_value',
+    ]),
+  );
+});
+
 test('forbidden properties are the Global Constraints list and never allowed', () => {
   const forbidden = new Set<string>(TELEMETRY_FORBIDDEN_PROPERTIES);
 
-  const leaks = Object.entries(TELEMETRY_EVENT_CONTRACT).flatMap(
+  const leaks = Object.entries(DASHBOARD_EVENT_CONTRACT).flatMap(
     ([event, contract]) =>
       [
         ...contract.requiredProperties,
@@ -143,7 +164,7 @@ test('forbidden properties are the Global Constraints list and never allowed', (
 });
 
 test('each contract entry is internally consistent', () => {
-  const entries = Object.entries(TELEMETRY_EVENT_CONTRACT);
+  const entries = Object.entries(DASHBOARD_EVENT_CONTRACT);
 
   const problems = entries.flatMap(([event, contract]) => [
     ...contract.requiredProperties

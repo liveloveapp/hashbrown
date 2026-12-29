@@ -1,0 +1,23 @@
+{
+  "slug": "health-volume",
+  "name": "Production collection and schema rollout",
+  "description": "Unfiltered production pageviews and the subset with the expected project, production environment and schema version 2. Older clients may omit all three labels.",
+  "posthog_id": 16142278,
+  "kind": "trends",
+  "events": [
+    {
+      "event": "$pageview",
+      "name": "Production pageviews",
+      "traffic": "production",
+      "math": "total"
+    },
+    {
+      "event": "$pageview",
+      "name": "Valid v2 pageviews",
+      "traffic": "current",
+      "math": "total"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d"
+}

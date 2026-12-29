@@ -1,0 +1,23 @@
+{
+  "slug": "website-audience",
+  "name": "Production pageviews and sessions",
+  "description": "Daily views and distinct sessions after removing suspected automation. A session can appear on multiple days. Missing session IDs still contribute to views.",
+  "posthog_id": 16142261,
+  "kind": "trends",
+  "events": [
+    {
+      "event": "$pageview",
+      "name": "Pageviews",
+      "traffic": "audience",
+      "math": "total"
+    },
+    {
+      "event": "$pageview",
+      "name": "Sessions",
+      "traffic": "audience",
+      "math": "unique_session"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d"
+}

@@ -1,0 +1,19 @@
+{
+  "slug": "website-actions",
+  "name": "Calls to action by ID",
+  "description": "Filtered click counts for the most active production calls to action. Repeat clicks count separately.",
+  "posthog_id": 16142271,
+  "kind": "trends",
+  "events": [
+    {
+      "event": "marketing:cta_click",
+      "name": "Clicks",
+      "traffic": "audience",
+      "math": "total"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d",
+  "breakdown": "cta_id",
+  "breakdown_limit": 10
+}

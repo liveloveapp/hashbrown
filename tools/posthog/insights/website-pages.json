@@ -1,0 +1,19 @@
+{
+  "slug": "website-pages",
+  "name": "Most viewed production paths",
+  "description": "Top paths by filtered pageviews, including client-side navigation and repeat views.",
+  "posthog_id": 16142266,
+  "kind": "trends",
+  "events": [
+    {
+      "event": "$pageview",
+      "name": "Pageviews",
+      "traffic": "audience",
+      "math": "total"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d",
+  "breakdown": "$pathname",
+  "breakdown_limit": 10
+}

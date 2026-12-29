@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { parseInsight } from './schema.ts';
 import {
+  DASHBOARD_EVENT_CONTRACT,
   documentedEvents,
-  TELEMETRY_EVENT_CONTRACT,
 } from './telemetry-contract.ts';
 
 const HERE = import.meta.dirname;
@@ -42,7 +42,7 @@ test('every contract event is in the taxonomy', async () => {
   const documented = documentedEvents(taxonomy);
 
   expect(
-    Object.keys(TELEMETRY_EVENT_CONTRACT)
+    Object.keys(DASHBOARD_EVENT_CONTRACT)
       .filter((event) => !documented.has(event))
       .sort(),
   ).toEqual([]);
