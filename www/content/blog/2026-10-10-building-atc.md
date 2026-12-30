@@ -72,7 +72,7 @@ atc stands on the shoulders of a lot of open source and open data, and none of i
 - **[Leaflet](https://leafletjs.com)**, still the friendliest map library on the web, more than a decade on.
 - **[Angular](https://angular.dev)** and **[React](https://react.dev)**. atc runs on Angular 22 with signals and zoneless change detection, and on React 19 with `useSyncExternalStore`.
 - **[AG-UI](https://docs.ag-ui.com)**, the open protocol that carries every message between the browser and the server. Congrats again on 1.0!
-- **[OpenAI](https://platform.openai.com)** and the [`openai`](https://github.com/openai/openai-node) Node SDK. atc runs on `gpt-5-mini` by default.
+- **[OpenAI](https://platform.openai.com)** and the [`openai`](https://github.com/openai/openai-node) Node SDK. atc runs on `gpt-6-luna` by default.
 - **[aimock](https://github.com/CopilotKit/aimock)** from the CopilotKit team, which lets our end-to-end tests run against a scripted model with no API key.
 - **[Vite](https://vite.dev)**, **[Vitest](https://vitest.dev)**, **[Playwright](https://playwright.dev)** and **[Nx](https://nx.dev)**, for the build, the unit tests, the browser tests and the monorepo that holds them together.
 - **[Vercel](https://vercel.com)**, which hosts the app and its two functions.

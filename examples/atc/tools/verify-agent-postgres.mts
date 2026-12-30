@@ -75,7 +75,7 @@ async function worker(firstPath: string, secondPath: string): Promise<void> {
     const completed = {
       id: responseId,
       object: 'response',
-      model: 'gpt-5-mini',
+      model: 'gpt-6-luna',
       status: 'completed',
       output: [item],
       usage: { input_tokens: 10, output_tokens: 10, total_tokens: 20 },

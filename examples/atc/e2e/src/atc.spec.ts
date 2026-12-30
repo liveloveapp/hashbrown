@@ -42,7 +42,7 @@ test.beforeAll(async () => {
     run: {
       apiKey: 'fixture-only',
       baseURL: `${mock.url}/v1`,
-      model: 'gpt-5-mini',
+      model: 'gpt-6-luna',
     },
     statics: [
       { path: '/angular', dir: resolve(dist, 'angular/browser') },

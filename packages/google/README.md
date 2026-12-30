@@ -36,7 +36,7 @@ app.post('/run', async (req, res) => {
   res.once('close', () => abortController.abort());
   const stream = HashbrownGoogle.stream.text({
     apiKey: process.env.GOOGLE_API_KEY!,
-    model: process.env.GOOGLE_MODEL ?? 'gemini-2.5-flash',
+    model: process.env.GOOGLE_MODEL ?? 'gemini-4-hydrogen',
     input: req.body as RunAgentInput,
     signal: abortController.signal,
   });

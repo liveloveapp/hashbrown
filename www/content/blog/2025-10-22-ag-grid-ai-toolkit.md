@@ -72,7 +72,7 @@ The assistant itself is powered by `useChat`, which handles streaming responses 
 
 ```ts
 const { messages, sendMessage } = useChat({
-  model: 'gpt-5',
+  model: 'gpt-6.3-astra',
   tools: [updateGridState],
   system: `
       You are an expert data analyst working with a data grid. 

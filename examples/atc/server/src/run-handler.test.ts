@@ -147,7 +147,7 @@ test('readRunOptions requires a key and defaults the model and reasoning effort'
 
   expect(options).toEqual({
     apiKey: 'k',
-    model: 'gpt-5.4-mini',
+    model: 'gpt-6-luna',
     baseURL: undefined,
     reasoningEffort: 'low',
   });

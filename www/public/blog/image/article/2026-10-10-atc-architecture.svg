@@ -102,7 +102,7 @@
 
   <rect x="710" y="680" width="194" height="64" rx="10" fill="#D8ECEF" stroke="#64AFB5" stroke-width="1.5"/>
   <text x="726" y="708" class="sans title">OpenAI</text>
-  <text x="726" y="728" class="mono code">gpt-5-mini</text>
+  <text x="726" y="728" class="mono code">gpt-6-luna</text>
 
   <!-- Edges: caller to callee -->
   <path d="M153 376 V492" stroke="#774625" stroke-width="1.75" marker-end="url(#arrow)"/>

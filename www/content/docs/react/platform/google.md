@@ -36,7 +36,7 @@ The adapter supports two mutually exclusive authentication modes. The model is s
 ```ts
 HashbrownGoogle.stream.text({
   apiKey: process.env.GOOGLE_API_KEY!,
-  model: 'gemini-2.5-flash',
+  model: 'gemini-4-hydrogen',
   input,
 });
 ```
@@ -47,8 +47,8 @@ HashbrownGoogle.stream.text({
 HashbrownGoogle.stream.text({
   vertexai: true,
   project: 'your-gcp-project',
-  location: 'us-central1',
-  model: 'gemini-2.5-flash',
+  location: 'global',
+  model: process.env.GOOGLE_MODEL!,
   input,
 });
 ```
@@ -119,7 +119,7 @@ app.post('/run', async (req, res) => {
   res.once('close', () => abortController.abort());
   const stream = HashbrownGoogle.stream.text({
     apiKey: process.env.GOOGLE_API_KEY!,
-    model: process.env.GOOGLE_MODEL ?? 'gemini-2.5-flash',
+    model: process.env.GOOGLE_MODEL ?? 'gemini-4-hydrogen',
     input: req.body as RunAgentInput,
     signal: abortController.signal,
   });
@@ -160,7 +160,7 @@ fastify.post('/run', async (request, reply) => {
   reply.raw.once('close', () => abortController.abort());
   const stream = HashbrownGoogle.stream.text({
     apiKey: process.env.GOOGLE_API_KEY!,
-    model: process.env.GOOGLE_MODEL ?? 'gemini-2.5-flash',
+    model: process.env.GOOGLE_MODEL ?? 'gemini-4-hydrogen',
     input: request.body as RunAgentInput,
     signal: abortController.signal,
   });
@@ -206,7 +206,7 @@ export class RunController {
     res.once('close', () => abortController.abort());
     const stream = HashbrownGoogle.stream.text({
       apiKey: process.env.GOOGLE_API_KEY!,
-      model: process.env.GOOGLE_MODEL ?? 'gemini-2.5-flash',
+      model: process.env.GOOGLE_MODEL ?? 'gemini-4-hydrogen',
       input,
       signal: abortController.signal,
     });
@@ -244,7 +244,7 @@ app.post('/run', async (c) => {
   const input = (await c.req.json()) as RunAgentInput;
   const stream = HashbrownGoogle.stream.text({
     apiKey: process.env.GOOGLE_API_KEY!,
-    model: process.env.GOOGLE_MODEL ?? 'gemini-2.5-flash',
+    model: process.env.GOOGLE_MODEL ?? 'gemini-4-hydrogen',
     input,
     signal: c.req.raw.signal,
   });
@@ -285,7 +285,7 @@ import { HashbrownGoogle } from '@hashbrownai/google';
 
 const stream = HashbrownGoogle.stream.text({
   apiKey: process.env.GOOGLE_API_KEY!,
-  model: 'gemini-2.5-flash',
+  model: 'gemini-4-hydrogen',
   input,
   signal,
   activities: async ({ activity, model }) => {
@@ -318,13 +318,12 @@ The callback receives an `activity` writer, a `model` promise, and the run's `si
 ```ts
 const stream = HashbrownGoogle.stream.text({
   apiKey: process.env.GOOGLE_API_KEY!,
-  model: process.env.GOOGLE_MODEL ?? 'gemini-2.5-flash',
+  model: process.env.GOOGLE_MODEL ?? 'gemini-4-hydrogen',
   input,
   transformRequestOptions: (options) => ({
     ...options,
     config: {
       ...options.config,
-      temperature: 0.2,
       systemInstruction: {
         parts: [{ text: 'You are a helpful assistant.' }],
       },

@@ -57,7 +57,7 @@ async function fixture(overrides: Partial<RequestTransformOptions> = {}) {
   outer.use(
     createRequestTransformApp({
       apiKey: 'fixture-not-a-key',
-      model: 'gpt-5-mini',
+      model: 'gpt-6-luna',
       baseURL,
       origin,
       authenticate: async () => ({ userId: 'demo', workspaceId: 'northstar' }),
@@ -103,7 +103,7 @@ test('the checked endpoint transforms an actual provider request and streams its
     expect(body).toContain('RUN_FINISHED');
     expect(f.requests).toHaveLength(1);
     expect(f.requests[0]).toMatchObject({
-      model: 'gpt-5-mini',
+      model: 'gpt-6-luna',
       store: false,
       stream: true,
       include: ['reasoning.encrypted_content'],

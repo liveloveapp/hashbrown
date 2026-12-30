@@ -36,7 +36,7 @@ app.post('/run', async (req, res) => {
   res.once('close', () => abortController.abort());
   const stream = HashbrownOpenAI.stream.text({
     apiKey: process.env.OPENAI_API_KEY!,
-    model: process.env.OPENAI_MODEL ?? 'gpt-5-nano',
+    model: process.env.OPENAI_MODEL ?? 'gpt-6-luna',
     input: req.body as RunAgentInput,
     signal: abortController.signal,
   });

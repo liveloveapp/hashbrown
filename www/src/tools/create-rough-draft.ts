@@ -79,7 +79,7 @@ const FORCE = Boolean(argv.force);
 /* OPENAI CONFIG                                                       */
 /* ------------------------------------------------------------------ */
 const openai = new OpenAI();
-const MODEL = 'gpt-4.1';
+const MODEL = 'gpt-6.3-astra';
 
 /* ------------------------------------------------------------------ */
 /* CONFIG & HELPERS                                                    */

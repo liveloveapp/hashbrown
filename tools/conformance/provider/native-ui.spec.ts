@@ -55,7 +55,7 @@ for (const toolRound of [false, true]) {
       server = createApi({
         apiKey: 'fixture-only',
         baseURL: `${mock.url}/v1`,
-        model: 'gpt-4.1-mini',
+        model: 'gpt-6-luna',
       }).listen(0, '127.0.0.1');
       await once(server, 'listening');
       const { port } = server.address() as AddressInfo;
@@ -122,7 +122,7 @@ for (const toolRound of [false, true]) {
       // schema's wire mapping is covered by packages/openai's own tests.
       expect(mock.getRequests()[0].path).toMatch(/^\/v1\/responses/);
       expect(mock.getRequests()[0].body).toMatchObject({
-        model: 'gpt-4.1-mini',
+        model: 'gpt-6-luna',
         stream: true,
       });
       if (toolRound) {
@@ -182,7 +182,7 @@ test('lists a provider activity before the answer with its patched content', asy
     server = createApi({
       apiKey: 'fixture-only',
       baseURL: `${mock.url}/v1`,
-      model: 'gpt-4.1-mini',
+      model: 'gpt-6-luna',
       activities: true,
     }).listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -243,7 +243,7 @@ test("gives each turn its own provider activity before that turn's answer", asyn
     server = createApi({
       apiKey: 'fixture-only',
       baseURL: `${mock.url}/v1`,
-      model: 'gpt-4.1-mini',
+      model: 'gpt-6-luna',
       activities: true,
     }).listen(0, '127.0.0.1');
     await once(server, 'listening');

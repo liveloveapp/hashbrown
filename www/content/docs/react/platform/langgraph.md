@@ -37,7 +37,7 @@ import type { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { tool } from '@langchain/core/tools';
 import { type AgentMiddleware, createAgent } from 'langchain';
 
-/** Build a plain agent with an application-supplied model (for example gpt-5-mini). */
+/** Build a plain agent with an application-supplied model (for example gpt-6-luna). */
 export function createLookupAgent(
   model: BaseChatModel,
   approvalGate: AgentMiddleware,

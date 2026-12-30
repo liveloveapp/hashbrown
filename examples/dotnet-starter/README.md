@@ -63,7 +63,7 @@ export LocalOrigin=http://127.0.0.1:5190
 export ConnectionStrings__NativeJournal='Host=127.0.0.1;Database=hashbrown;Username=postgres;Password=your-local-password'
 export Provider=openai
 export ModelEndpoint=https://api.openai.com/v1/
-export Model=gpt-4.1-mini
+export Model=gpt-6-luna
 export OPENAI_API_KEY='your-server-only-key'
 npx nx serve dotnet-starter --metadata=/absolute/new-starter.json --framework=react
 ```

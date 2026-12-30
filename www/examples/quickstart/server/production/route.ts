@@ -6,7 +6,7 @@ import { agent, type B4ToolContext } from '@b4run/sdk';
 /** Builds the fixed native agent route with one server-owned approval-gated tool. */
 export function createProductionRoute(
   acceptPlan: (input: unknown, ctx: B4ToolContext) => Promise<unknown>,
-  model = 'gpt-4.1-mini',
+  model = 'gpt-6-luna',
 ) {
   // B4 caches prepared modules by routeFile. Give each embedding its own cache identity so tool closures retain its request fence.
   const instanceDirectory = resolve(
@@ -28,6 +28,10 @@ export function createProductionRoute(
       default: agent({
         model,
         provider: 'openai',
+        // Luna requires no reasoning for Chat Completions tool calls.
+        ...(model === 'gpt-6-luna'
+          ? { reasoning: { openai: { effort: 'none' as const } } }
+          : {}),
         maxOutputTokens: 600,
         retry: { maxAttempts: 1 },
         tools: {

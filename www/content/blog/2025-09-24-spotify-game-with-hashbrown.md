@@ -121,7 +121,7 @@ export class GameSetupComponent implements ChatService {
 
   // 2. Create the UI chat resource to connect to OpenAI
   ui = uiChatResource({
-    model: 'gpt-4.1',
+    model: 'gpt-6-luna',
 
     // 3. The debug name enables the use of the Redux devtools
     debugName: 'Game Setup',
@@ -233,7 +233,7 @@ export class GameSetupComponent implements ChatService {
 
 Let's review the code above.
 
-- First, we create a `uiChatResource` to connect to OpenAI's GPT-4.1 model.
+- First, we create a `uiChatResource` to connect to OpenAI's GPT-6 Luna model.
 - We set a `system` prompt that defines the role of the agent and the steps it needs to take to gather the required information.
 - We expose a set of Angular components that the model can render to interact with the user.
 - We wire up a few MCP tools, including a custom tool to check if the user is authenticated with Spotify.
@@ -301,7 +301,7 @@ export class GameLoopComponent implements ChatService {
 
   // 3. Create the game master agent
   gameMaster = uiChatResource({
-    model: 'gpt-4.1',
+    model: 'gpt-6-luna',
 
     // 4. The debug name enables the use of the Redux devtools
     debugName: 'Game Master',
@@ -397,7 +397,7 @@ export class GameLoopComponent implements ChatService {
 
 Let's review the code above.
 
-- We create another `uiChatResource` to connect to OpenAI's GPT-4.1 model.
+- We create another `uiChatResource` to connect to OpenAI's GPT-6 Luna model.
 - We set a `system` prompt that defines the role of the agent and its responsibilities during the game.
 - We expose two Angular components that the model can render to interact with the user during the game.
 - We wire up the `queue_track` MCP tool to allow the model to queue selected tracks on the user's Spotify device.
@@ -538,7 +538,7 @@ export class SongPickerViewComponent {
       createRuntimeFunction({
         name: 'getCompletion',
         description: `
-          Synchronously uses gpt-4.1-mini to get a completion for the given prompt
+          Synchronously uses gpt-6-luna to get a completion for the given prompt
           and input data.
         `,
         args: s.object('The args for the function', {
@@ -605,7 +605,7 @@ export class SongPickerViewComponent {
 
   // 3. Create the song picker agent
   songPickerUi = uiChatResource({
-    model: 'gpt-4.1',
+    model: 'gpt-6-luna',
 
     // 4. The debug name enables the use of the Redux devtools
     debugName: 'Song Picker',

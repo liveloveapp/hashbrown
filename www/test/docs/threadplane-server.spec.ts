@@ -53,7 +53,7 @@ async function fixture() {
   const server = createServer(
     createThreadplaneApp({
       apiKey: 'fixture-not-a-key',
-      model: 'gpt-5-mini',
+      model: 'gpt-6-luna',
       baseURL,
     }),
   );
@@ -109,7 +109,7 @@ test('installed-consumer endpoint pins canonical plan instructions and preserves
     expect(stream).toContain('RUN_FINISHED');
     expect(f.bodies).toHaveLength(1);
     expect(f.bodies[0]).toMatchObject({
-      model: 'gpt-5-mini',
+      model: 'gpt-6-luna',
       store: false,
       instructions: expect.stringContaining('two-step plan'),
     });

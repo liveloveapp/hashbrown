@@ -21,7 +21,7 @@ export async function startNativeProviderFixture() {
       id: 'chatcmpl-local-native-integration',
       object: 'chat.completion.chunk',
       created: 1,
-      model: 'gpt-4.1-mini',
+      model: 'gpt-6-luna',
     };
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     res.write(

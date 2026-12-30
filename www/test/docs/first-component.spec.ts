@@ -20,7 +20,7 @@ test.each(SDKS)(
     expect(body).toContain('two-step plan');
     expect(body).not.toContain('WelcomeCard');
     expect(body).toContain('OPENAI_API_KEY');
-    expect(body).toContain('OPENAI_MODEL');
+    expect(body).toContain('OPENAI_MODEL=gpt-6-luna');
     expect(body).toContain('/api/chat');
     expect(body).toContain('## Before we start');
     expect(body.indexOf('<hb-workbench lesson="first-plan">')).toBeGreaterThan(

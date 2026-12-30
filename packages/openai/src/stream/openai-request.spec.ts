@@ -88,7 +88,7 @@ test('maps the response schema to text.format', () => {
 test('requests summaries and encrypted reasoning for reasoning models', () => {
   const input = createInput();
 
-  const reasoning = createOpenAIRequestOptions(input, 'gpt-5-mini', undefined);
+  const reasoning = createOpenAIRequestOptions(input, 'gpt-6-luna', undefined);
   const plain = createOpenAIRequestOptions(input, 'gpt-4.1', undefined);
 
   expect(reasoning.reasoning).toEqual({ summary: 'auto' });
@@ -100,8 +100,8 @@ test('requests summaries and encrypted reasoning for reasoning models', () => {
 test('honours reasoning: false and an explicit object', () => {
   const input = createInput();
 
-  const off = createOpenAIRequestOptions(input, 'gpt-5-mini', false);
-  const explicit = createOpenAIRequestOptions(input, 'gpt-5-mini', {
+  const off = createOpenAIRequestOptions(input, 'gpt-6-luna', false);
+  const explicit = createOpenAIRequestOptions(input, 'gpt-6-luna', {
     effort: 'low',
   });
 
@@ -136,7 +136,7 @@ test('webSearch adds the web_search tool and requests its sources', () => {
 test('webSearch keeps the reasoning include', () => {
   const input = createInput();
 
-  const options = createOpenAIRequestOptions(input, 'gpt-5-mini', undefined, {
+  const options = createOpenAIRequestOptions(input, 'gpt-6-luna', undefined, {
     webSearch: true,
   });
 
@@ -257,7 +257,7 @@ test('codeExecution coexists with app tools, web search, reasoning and structure
     forwardedProps: { hashbrown: { responseSchema: schema } },
   });
 
-  const options = createOpenAIRequestOptions(input, 'gpt-5-mini', undefined, {
+  const options = createOpenAIRequestOptions(input, 'gpt-6-luna', undefined, {
     webSearch: true,
     codeExecution: true,
   });

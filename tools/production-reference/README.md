@@ -9,7 +9,7 @@ export PRODUCTION_DATABASE_URL='postgresql://localhost/hashbrown_reference'
 export PRODUCTION_COOKIE_SECRET='replace-with-a-random-secret-of-at-least-32-characters'
 export PRODUCTION_ORIGIN='http://localhost:4310'
 export OPENAI_API_KEY='your-server-key'
-export OPENAI_MODEL='gpt-4.1-mini'
+export OPENAI_MODEL='gpt-6-luna'
 npx nx workbench-build www
 npx nx serve production-reference
 ```
