@@ -35,7 +35,7 @@ const REASONING_EFFORTS: Record<ReasoningEffort, true> = {
 const DEFAULT_REASONING_EFFORT: ReasoningEffort = 'low';
 
 /** Shared default for map filters and both ATC chat backends. */
-export const DEFAULT_ATC_MODEL = 'gpt-5.4-mini';
+export const DEFAULT_ATC_MODEL = 'gpt-6-luna';
 
 /** Model settings for `/api/run`. The client never chooses the model. */
 export interface RunHandlerOptions {

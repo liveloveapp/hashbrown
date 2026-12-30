@@ -67,7 +67,7 @@
 
   <rect x="768" y="112" width="160" height="56" rx="10" fill="#D8ECEF" stroke="#64AFB5" stroke-width="1.5"/>
   <text x="848" y="137" text-anchor="middle" class="sans who">OpenAI</text>
-  <text x="848" y="156" text-anchor="middle" class="mono where">gpt-5-mini</text>
+  <text x="848" y="156" text-anchor="middle" class="mono where">gpt-6-luna</text>
 
   <!-- Activations on the tools lifeline -->
   <rect x="474" y="392" width="12" height="64" rx="3" fill="#FFFFFF" stroke="#AD907C" stroke-width="1.5"/>

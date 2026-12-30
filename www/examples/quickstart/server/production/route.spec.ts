@@ -30,3 +30,12 @@ test('isolates static module cache identities for independent runtime instances'
   expect(left.routeFile).not.toBe(right.routeFile);
   expect(left.assistantId).toBe(right.assistantId);
 });
+
+test('uses Luna with function calling enabled for Chat Completions', () => {
+  const route = createProductionRoute(async () => 'accepted');
+
+  const config = JSON.stringify(route.module);
+
+  expect(config).toContain('"model":"gpt-6-luna"');
+  expect(config).toContain('"reasoning":{"openai":{"effort":"none"}}');
+});

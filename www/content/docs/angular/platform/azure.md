@@ -350,7 +350,7 @@ const stream = HashbrownAzure.stream.text({
 });
 ```
 
-Pass `true` for the provider defaults, or the tool's own configuration (for example `search_context_size`, `user_location` or `filters`), which is sent unchanged: `builtInTools: { webSearch: { search_context_size: 'low' } }`. Web search works with Azure OpenAI deployments that support the Responses API `web_search` tool; it ran on a `gpt-4.1-mini` deployment when we tested it. Availability depends on your Azure resource and region, and a request fails if the deployment does not support it. Sources and citations use the same mapping as the OpenAI adapter.
+Pass `true` for the provider defaults, or the tool's own configuration (for example `search_context_size`, `user_location` or `filters`), which is sent unchanged: `builtInTools: { webSearch: { search_context_size: 'low' } }`. Web search works with Azure OpenAI deployments that support the Responses API `web_search` tool. Availability depends on your Azure resource and region, and a request fails if the deployment does not support it. Sources and citations use the same mapping as the OpenAI adapter.
 
 On the client, each search arrives as an entry in the assistant message's `serverToolCalls`, with `kind: 'provider'` and `builtin: 'web_search'`. Hashbrown never runs it, and a client tool with the same name is never called in its place. The entry carries a ready-to-show `label` (for example `Searched 'hashbrown ai' · 3 sources`), the `queries` it ran, the `sources` it found, and its `outcome`. A failed search settles as `complete` with `outcome: 'failure'` and an `error`. See [Server-Executed Tool Calls](/docs/angular/concept/functions#server-executed-tool-calls) for every field.
 

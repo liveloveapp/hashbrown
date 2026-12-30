@@ -110,7 +110,7 @@ test('filter handler pins the system prompt and the map filter schema', async ()
   expect(wireBody.text.format.schema).toEqual(
     JSON.parse(JSON.stringify(s.toJsonSchema(mapFilterSchema))),
   );
-  expect(wireBody.model).toBe('gpt-5.4-mini');
+  expect(wireBody.model).toBe('gpt-6-luna');
   expect(wireBody.reasoning.effort).toBe('low');
   expect(wireBody.max_output_tokens).toBe(512);
   server.close();

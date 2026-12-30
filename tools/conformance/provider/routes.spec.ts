@@ -69,7 +69,7 @@ test('OpenAI Express route streams canonical AG-UI SSE to HttpTransport', async 
     server = createApi({
       apiKey: 'test-not-used',
       baseURL: aimock.openAiBaseUrl,
-      model: 'gpt-4.1-mini',
+      model: 'gpt-6-luna',
     }).listen(0, '127.0.0.1');
     await new Promise<void>((resolveListening, reject) => {
       server?.once('listening', resolveListening);
@@ -98,6 +98,10 @@ test('OpenAI Express route streams canonical AG-UI SSE to HttpTransport', async 
     await response.dispose?.();
 
     expect(observedContentType).toMatch(/^text\/event-stream(?:;|$)/);
+    const reasoning = events[1];
+    if (reasoning?.type !== EventType.REASONING_MESSAGE_START)
+      throw new Error('Expected reasoning before the assistant answer');
+    const reasoningId = reasoning.messageId;
     expect(events).toEqual([
       {
         type: EventType.RUN_STARTED,
@@ -105,11 +109,30 @@ test('OpenAI Express route streams canonical AG-UI SSE to HttpTransport', async 
         runId: 'express-run',
       },
       {
+        type: EventType.REASONING_MESSAGE_START,
+        messageId: reasoningId,
+        role: 'reasoning',
+        metadata: { openai: { itemId: reasoningId } },
+      },
+      {
+        type: EventType.REASONING_ENCRYPTED_VALUE,
+        entityId: reasoningId,
+        subtype: 'message',
+        encryptedValue: expect.any(String),
+      },
+      {
+        type: EventType.REASONING_MESSAGE_END,
+        messageId: reasoningId,
+      },
+      {
         type: EventType.TEXT_MESSAGE_START,
         messageId: 'express-run:assistant',
         role: 'assistant',
         metadata: {
-          openai: { itemId: expect.any(String), reasoningItemIds: [] },
+          openai: {
+            itemId: expect.any(String),
+            reasoningItemIds: [reasoningId],
+          },
         },
       },
       {
@@ -152,7 +175,7 @@ test('OpenAI worker route streams canonical AG-UI SSE to HttpTransport', async (
         options: {
           apiKey: 'test-not-used',
           baseURL: aimock.openAiBaseUrl,
-          model: 'gpt-4.1-mini',
+          model: 'gpt-6-luna',
         },
       });
       observedContentType = response.headers.get('content-type');
@@ -175,12 +198,15 @@ test('OpenAI worker route streams canonical AG-UI SSE to HttpTransport', async (
     expect(observedContentType).toMatch(/^text\/event-stream(?:;|$)/);
     expect(events.map((event) => event.type)).toEqual([
       EventType.RUN_STARTED,
+      EventType.REASONING_MESSAGE_START,
+      EventType.REASONING_ENCRYPTED_VALUE,
+      EventType.REASONING_MESSAGE_END,
       EventType.TEXT_MESSAGE_START,
       EventType.TEXT_MESSAGE_CONTENT,
       EventType.TEXT_MESSAGE_END,
       EventType.RUN_FINISHED,
     ]);
-    expect(events.at(2)).toMatchObject({
+    expect(events.at(5)).toMatchObject({
       type: EventType.TEXT_MESSAGE_CONTENT,
       delta: 'Hello from aimock.',
     });
@@ -199,7 +225,7 @@ test('OpenAI Express route serves AG-UI through its native provider without proc
     server = createApi({
       apiKey: 'fixture-only',
       baseURL: aimock.openAiBaseUrl,
-      model: 'gpt-4.1-mini',
+      model: 'gpt-6-luna',
     }).listen(0, '127.0.0.1');
     await once(server, 'listening');
     const { port } = server.address() as AddressInfo;

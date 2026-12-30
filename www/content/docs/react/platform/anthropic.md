@@ -94,7 +94,7 @@ app.post('/run', async (req, res) => {
   res.once('close', () => abortController.abort());
   const stream = HashbrownAnthropic.stream.text({
     apiKey: process.env.ANTHROPIC_API_KEY!,
-    model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001',
+    model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
     input: req.body as RunAgentInput,
     signal: abortController.signal,
   });
@@ -135,7 +135,7 @@ fastify.post('/run', async (request, reply) => {
   reply.raw.once('close', () => abortController.abort());
   const stream = HashbrownAnthropic.stream.text({
     apiKey: process.env.ANTHROPIC_API_KEY!,
-    model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001',
+    model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
     input: request.body as RunAgentInput,
     signal: abortController.signal,
   });
@@ -181,7 +181,7 @@ export class RunController {
     res.once('close', () => abortController.abort());
     const stream = HashbrownAnthropic.stream.text({
       apiKey: process.env.ANTHROPIC_API_KEY!,
-      model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001',
+      model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
       input,
       signal: abortController.signal,
     });
@@ -219,7 +219,7 @@ app.post('/run', async (c) => {
   const input = (await c.req.json()) as RunAgentInput;
   const stream = HashbrownAnthropic.stream.text({
     apiKey: process.env.ANTHROPIC_API_KEY!,
-    model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001',
+    model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
     input,
     signal: c.req.raw.signal,
   });
@@ -258,12 +258,12 @@ Enable provider-owned reasoning settings with `transformRequestOptions`. Hashbro
 ```ts
 const stream = HashbrownAnthropic.stream.text({
   apiKey: process.env.ANTHROPIC_API_KEY!,
-  model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001',
+  model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
   input,
   transformRequestOptions: (options) => ({
     ...options,
     max_tokens: 4096,
-    thinking: { type: 'enabled', budget_tokens: 1024 },
+    thinking: { type: 'adaptive', display: 'summarized' },
   }),
 });
 ```
@@ -339,7 +339,7 @@ import { HashbrownAnthropic } from '@hashbrownai/anthropic';
 
 const stream = HashbrownAnthropic.stream.text({
   apiKey: process.env.ANTHROPIC_API_KEY!,
-  model: 'claude-haiku-4-5-20251001',
+  model: 'claude-haiku-5-5',
   input,
   signal,
   activities: async ({ activity, model }) => {
@@ -372,7 +372,7 @@ Use `transformRequestOptions` for server-owned provider settings such as token l
 ```ts
 const stream = HashbrownAnthropic.stream.text({
   apiKey: process.env.ANTHROPIC_API_KEY!,
-  model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001',
+  model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
   input,
   transformRequestOptions: (options) => ({
     ...options,

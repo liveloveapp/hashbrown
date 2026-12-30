@@ -88,7 +88,7 @@ Report what you actually ran and any errors. Don't commit.
 Already downloaded the starter? Here's all that's left. If you're [writing the app yourself](#before-we-start), skip this section.
 
 1. In a new terminal at the root of the extracted folder, run `cd plan-server` and `npm ci`.
-2. Copy `.env.example` to `.env` **inside plan-server**. Set `OPENAI_API_KEY` privately. Check that your account can use `OPENAI_MODEL=gpt-4.1-mini` or choose another model with structured output. **Live requests can cost money.**
+2. Copy `.env.example` to `.env` **inside plan-server**. Set `OPENAI_API_KEY` privately. Check that your account can use `OPENAI_MODEL=gpt-6-luna` or choose another model with structured output. **Live requests can cost money.**
 3. Run `npm start`. Leave the server running on port 3001.
 4. In your original terminal, inside `plan-react`, run `npm start`. Open the new frontend URL it prints. The scripted replay label should be gone.
 
@@ -137,7 +137,7 @@ You should be in `plan-server`. Add `.env` to its `.gitignore` before creating t
 
 ```sh
 OPENAI_API_KEY=replace-me
-OPENAI_MODEL=gpt-4.1-mini
+OPENAI_MODEL=gpt-6-luna
 ```
 
 </hb-code-example>

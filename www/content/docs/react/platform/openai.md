@@ -57,7 +57,7 @@ Use the `reasoning` option to change this:
 ```ts
 const stream = HashbrownOpenAI.stream.text({
   apiKey: process.env.OPENAI_API_KEY!,
-  model: 'gpt-5',
+  model: 'gpt-6.3-astra',
   input,
   reasoning: { effort: 'low', summary: 'detailed' },
 });
@@ -118,7 +118,7 @@ app.post('/run', async (req, res) => {
   res.once('close', () => abortController.abort());
   const stream = HashbrownOpenAI.stream.text({
     apiKey: process.env.OPENAI_API_KEY!,
-    model: process.env.OPENAI_MODEL ?? 'gpt-5-nano',
+    model: process.env.OPENAI_MODEL ?? 'gpt-6-luna',
     input: req.body as RunAgentInput,
     signal: abortController.signal,
   });
@@ -159,7 +159,7 @@ fastify.post('/run', async (request, reply) => {
   reply.raw.once('close', () => abortController.abort());
   const stream = HashbrownOpenAI.stream.text({
     apiKey: process.env.OPENAI_API_KEY!,
-    model: process.env.OPENAI_MODEL ?? 'gpt-5-nano',
+    model: process.env.OPENAI_MODEL ?? 'gpt-6-luna',
     input: request.body as RunAgentInput,
     signal: abortController.signal,
   });
@@ -205,7 +205,7 @@ export class RunController {
     res.once('close', () => abortController.abort());
     const stream = HashbrownOpenAI.stream.text({
       apiKey: process.env.OPENAI_API_KEY!,
-      model: process.env.OPENAI_MODEL ?? 'gpt-5-nano',
+      model: process.env.OPENAI_MODEL ?? 'gpt-6-luna',
       input,
       signal: abortController.signal,
     });
@@ -243,7 +243,7 @@ app.post('/run', async (c) => {
   const input = (await c.req.json()) as RunAgentInput;
   const stream = HashbrownOpenAI.stream.text({
     apiKey: process.env.OPENAI_API_KEY!,
-    model: process.env.OPENAI_MODEL ?? 'gpt-5-nano',
+    model: process.env.OPENAI_MODEL ?? 'gpt-6-luna',
     input,
     signal: c.req.raw.signal,
   });
@@ -282,7 +282,7 @@ Built-in tools run on the model provider instead of in your app or on your serve
 ```ts
 const stream = HashbrownOpenAI.stream.text({
   apiKey: process.env.OPENAI_API_KEY!,
-  model: 'gpt-4.1-mini',
+  model: 'gpt-6-luna',
   input,
   signal,
   builtInTools: { webSearch: true },
@@ -335,7 +335,7 @@ Enable the provider's Code Interpreter with `builtInTools.codeExecution`. Pass `
 ```ts
 const stream = HashbrownOpenAI.stream.text({
   apiKey: process.env.OPENAI_API_KEY!,
-  model: 'gpt-5',
+  model: 'gpt-6.3-astra',
   input,
   signal,
   builtInTools: { codeExecution: true },
@@ -396,7 +396,7 @@ import { HashbrownOpenAI } from '@hashbrownai/openai';
 
 const stream = HashbrownOpenAI.stream.text({
   apiKey: process.env.OPENAI_API_KEY!,
-  model: 'gpt-5-nano',
+  model: 'gpt-6-luna',
   input,
   signal,
   activities: async ({ activity, model }) => {
@@ -429,7 +429,7 @@ The callback receives an `activity` writer, a `model` promise, and the run's `si
 ```ts
 const stream = HashbrownOpenAI.stream.text({
   apiKey: process.env.OPENAI_API_KEY!,
-  model: process.env.OPENAI_MODEL ?? 'gpt-5-nano',
+  model: process.env.OPENAI_MODEL ?? 'gpt-6-luna',
   input,
   transformRequestOptions: (options) => ({
     ...options,

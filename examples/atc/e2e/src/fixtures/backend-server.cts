@@ -54,7 +54,7 @@ async function main(): Promise<void> {
   const run = {
     apiKey: 'fixture-only',
     baseURL: `${mock.url}/v1`,
-    model: 'gpt-5-mini',
+    model: 'gpt-6-luna',
   };
   const chat = await createChatService({
     run,

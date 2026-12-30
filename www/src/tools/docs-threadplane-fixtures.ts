@@ -32,7 +32,7 @@ export function createThreadplaneProviderEvents(
         object: 'response',
         created_at: 0,
         status: 'in_progress',
-        model: 'gpt-5-mini',
+        model: 'gpt-6-luna',
         output: [],
       },
     },

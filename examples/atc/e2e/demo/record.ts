@@ -233,7 +233,7 @@ async function startServers(directorDir: string): Promise<{
     run: {
       apiKey: 'demo-only',
       baseURL: `${mock.url}/v1`,
-      model: 'gpt-5-mini',
+      model: 'gpt-6-luna',
     },
     statics: [
       { path: '/angular', dir: resolve(DIST, 'angular/browser') },

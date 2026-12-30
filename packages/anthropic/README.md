@@ -36,7 +36,7 @@ app.post('/run', async (req, res) => {
   res.once('close', () => abortController.abort());
   const stream = HashbrownAnthropic.stream.text({
     apiKey: process.env.ANTHROPIC_API_KEY!,
-    model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001',
+    model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
     input: req.body as RunAgentInput,
     signal: abortController.signal,
   });

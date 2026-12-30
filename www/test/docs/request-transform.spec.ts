@@ -10,7 +10,7 @@ const context = {
 
 test('adds trusted workspace instructions without changing provider semantics or mutating options', () => {
   const options: OpenAI.Responses.ResponseCreateParamsStreaming = {
-    model: 'gpt-5-mini',
+    model: 'gpt-6-luna',
     stream: true,
     store: false,
     input: [

@@ -6,7 +6,7 @@ import chalk from 'chalk';
 
 const openai = new OpenAI();
 
-const MODEL = 'gpt-4.1';
+const MODEL = 'gpt-6.3-astra';
 
 async function review({
   apiReports,
@@ -26,7 +26,6 @@ async function review({
 }> {
   const res = await openai.chat.completions.create({
     model: MODEL,
-    temperature: 0,
     response_format: {
       type: 'json_schema',
       json_schema: {
