@@ -18,6 +18,8 @@ Your components and client APIs stay in your application. Choose where the model
 
 These adapters translate provider responses into the AG-UI events your Hashbrown client consumes. They map text, tool calls and structured-output requests. The selected model or deployment must support the features you request; an adapter does not add a missing model capability.
 
+See the [model compatibility matrix](/docs/react/guide/choosing-model#model-compatibility) for live test results across OpenAI, Anthropic, and Google.
+
 | Provider setup                                 | Hashbrown package        |
 | ---------------------------------------------- | ------------------------ |
 | [OpenAI](/docs/react/platform/openai)          | `@hashbrownai/openai`    |

@@ -14,6 +14,24 @@ A model turns context into a response. Choosing one starts with the job your app
 
 Hashbrown separates that choice from your Angular interface. The client sends a run to your endpoint; your server selects the provider and model. You can compare models while keeping the same application contract.
 
+## Model compatibility
+
+All four models passed the same live checks on December 30–31, 2026. The tests used Hashbrown's server adapters and chat runtime, which React and Angular share. The reasoning column shows what the adapter returned during the test.
+
+| Model               | Streaming | Structured output | Tool calling | Reasoning             |
+| ------------------- | --------- | ----------------- | ------------ | --------------------- |
+| `gpt-6-luna`        | Passed    | Passed            | Passed       | Encrypted             |
+| `gpt-6.3-astra`     | Passed    | Passed            | Passed       | Encrypted             |
+| `claude-haiku-5-5`  | Passed    | Passed            | Passed       | Summary and encrypted |
+| `gemini-4-hydrogen` | Passed    | Passed            | Passed       | Summary               |
+
+- **Streaming** — The answer arrived in multiple text chunks before the run finished.
+- **Structured output** — The model returned a JSON object with the requested `code` value and no extra properties.
+- **Tool calling** — The model called a local lookup tool once with the expected argument and used its result in the next response.
+- **Reasoning** — The adapter emitted start and end events with summary text, an encrypted value, or both. Only the summary is readable. An encrypted value can carry provider state across turns.
+
+These results apply to the tested prompts and settings. Try your own schema and tools before choosing a deployment. To repeat the checks, follow the [live provider test instructions](https://github.com/liveloveapp/hashbrown/blob/main/tools/conformance/README.md#live-provider-checks). The tests make paid API requests.
+
 ## Start with the task
 
 Write down a small set of representative inputs before comparing models. Include an ordinary request, an ambiguous request, a long conversation, and a request the application should decline. Keep the schema, tools, and instructions the same during the comparison.

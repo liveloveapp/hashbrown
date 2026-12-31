@@ -9,6 +9,8 @@ meta:
 
 Connect your application's chat endpoint to OpenAI's Responses API. The browser sends conversation history and feature contracts as AG-UI input. Our server chooses the model, holds the key, and maps the provider's stream back to AG-UI events. This lets the same React screen use text, tools, and structured output through one endpoint.
 
+Compare GPT-6 Luna and GPT-6.3 Astra with other models in the [model compatibility matrix](/docs/react/guide/choosing-model#model-compatibility).
+
 <hb-diagram diagram="request-boundary">
 </hb-diagram>
 
