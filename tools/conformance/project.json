@@ -56,6 +56,14 @@
       ],
       "dependsOn": ["agent-framework-harness-test", "agent-framework-test"]
     },
+    "live-providers": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --import tsx --test tools/conformance/provider/frontier.live.ts",
+        "env": { "TSX_TSCONFIG_PATH": "tsconfig.base.json" }
+      }
+    },
     "conformance-e2e": {
       "executor": "nx:run-commands",
       "cache": false,

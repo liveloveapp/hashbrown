@@ -39,6 +39,24 @@ npx nx example-e2e conformance      # both, with one shared host lifecycle
 The e2e targets build both hosts first. CI runs `example-e2e` through
 `nx affected`.
 
+## Live provider checks
+
+These opt-in tests make paid requests. Set the selected provider’s server-side
+API key, then run one model or the full matrix from the workspace root.
+
+```sh
+HASHBROWN_LIVE_TESTS=1 HASHBROWN_LIVE_MODEL=gpt-6-luna npx nx live-providers conformance
+HASHBROWN_LIVE_TESTS=1 npx nx live-providers conformance
+```
+
+The full run uses `OPENAI_API_KEY` for `gpt-6-luna` and `gpt-6.3-astra`,
+`ANTHROPIC_API_KEY` for `claude-haiku-5-5`, and `GOOGLE_API_KEY` for
+`gemini-4-hydrogen`. Each model gets four requests before any SDK retries.
+The suite validates streamed text and reasoning events, a closed JSON object,
+and a local tool call followed by a second turn with the tool result.
+It prints event types, text chunk counts and usage. Output token limits apply
+per request. Set provider spending limits separately.
+
 ## Skillet unions
 
 The structured output suite streams a tag after the identifier in React and Angular. The worker route tests also exercise the OpenAI adapter with synthetic responses and tool arguments. See the [union verification notes](../../docs/skillet-union-verification.md) for the cases, prompts and separate live observations.
