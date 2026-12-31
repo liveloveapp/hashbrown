@@ -60,7 +60,7 @@
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "node --import tsx --test tools/conformance/provider/frontier.live.ts",
+        "command": "node --import tsx --test tools/conformance/harness/frontier.live.ts",
         "env": { "TSX_TSCONFIG_PATH": "tsconfig.base.json" }
       }
     },

@@ -17,7 +17,6 @@
     "pydantic-ai/**/*.ts",
     "specs/**/*.ts",
     "provider/native-ui.spec.ts",
-    "provider/frontier.live.ts",
     "local-models.playwright.config.ts",
     "local-models/**/*.ts",
     "local-provider.playwright.config.ts",
