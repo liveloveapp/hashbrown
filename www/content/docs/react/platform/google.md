@@ -14,6 +14,8 @@ Connect Hashbrown to Gemini through the Developer API or Vertex AI. Both paths a
 
 The client example uses OpenAI. Gemini grounding, credentials, and Vertex AI configuration require separate tests against the selected backend.
 
+Compare Gemini 4 Hydrogen with other models in the [model compatibility matrix](/docs/react/guide/choosing-model#model-compatibility).
+
 <hb-diagram diagram="request-boundary">
 </hb-diagram>
 

@@ -14,6 +14,8 @@ Connect an AG-UI endpoint to Anthropic's Messages API when your application uses
 
 The client example uses OpenAI. Verify extended thinking and built-in tools against your Anthropic deployment.
 
+Compare Claude Haiku 5.5 with other models in the [model compatibility matrix](/docs/angular/guide/choosing-model#model-compatibility).
+
 <hb-diagram diagram="request-boundary">
 </hb-diagram>
 
